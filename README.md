@@ -1,6 +1,6 @@
 # Gestor de Fútbol
 
-Juego de gestión de fútbol para el navegador: la experiencia de un modo carrera, con la profundidad de un simulador de entrenador. Todo está en español, con ligas, clubes y jugadores ficticios.
+Juego de gestión de fútbol para el navegador: la experiencia de un modo carrera, con la profundidad de un simulador de entrenador. Todo está en español, con los clubes del fútbol argentino (definidos en `nombres.js`) y jugadores, clubes extranjeros y copas inventados.
 
 ## Cómo jugar
 
@@ -41,7 +41,7 @@ El juego guarda automáticamente en el `localStorage` del navegador (cada partid
 index.html        arranque y carga de scripts
 css/style.css     estilos
 js/core.js        utilidades, atributos, posiciones, formaciones, valoración
-js/data.js        nombres, nacionalidades, clubes ficticios, lesiones
+js/data.js        nombres, nacionalidades, clubes por defecto (los reemplaza nombres.js), lesiones
 js/gen.js         generación de jugadores, clubes y mundo
 js/engine.js      motor de partido
 js/world.js       calendario, tablas, resultados, desarrollo, finanzas, directiva, fin de temporada

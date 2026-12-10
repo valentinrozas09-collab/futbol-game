@@ -226,7 +226,7 @@ U.startScreen = function () {
       }).join('') + '</div>';
     }).join('');
   };
-  document.body.innerHTML = '<div class="start"><h1>Gestor de Fútbol</h1><p class="lead">Elegí un club de una liga ficticia y llevalo a la gloria: armá el plantel, entrená, definí la táctica, viví cada partido minuto a minuto y manejá las finanzas y el mercado de pases temporada tras temporada.</p>' +
+  document.body.innerHTML = '<div class="start"><h1>Gestor de Fútbol</h1><p class="lead">Elegí un club del fútbol argentino y llevalo a la gloria: armá el plantel, entrená, definí la táctica, viví cada partido minuto a minuto y manejá las finanzas y el mercado de pases temporada tras temporada.</p>' +
     (Object.keys(slots).length ? '<div class="startbox"><h3>Continuar una partida</h3>' + Object.keys(slots).map(function (k) { return '<div class="row" style="margin-bottom:6px"><span>' + G.esc(slots[k].name) + ' <span class="small" style="opacity:.8">' + G.esc(slots[k].date) + '</span></span><span class="sp"></span><button class="pri" data-ld="' + k + '">Cargar</button><button data-del="' + k + '">Borrar</button></div>'; }).join('') + '</div>' : '') +
     '<div class="startbox"><h3>Nueva partida</h3><div class="row"><label>Tu nombre <input type="text" id="mn" value="Entrenador" maxlength="30"></label><button class="pri" id="st" disabled>Elegí un club</button></div><div id="cl">' + cards() + '</div></div>' +
     '<div class="startbox"><h3>Importar partida</h3><textarea id="imp" placeholder="Pegá acá el texto exportado" style="width:100%;height:70px"></textarea><button id="impb">Importar</button></div></div>';
