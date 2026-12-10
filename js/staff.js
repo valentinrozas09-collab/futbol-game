@@ -204,6 +204,7 @@ G.returnAllLoans = function () { Object.values(G.S.players).forEach(function (p)
 G.migrate = function (S) {
   G.S = S;
   if (!S.staff) G.initStaff();
+  if (G.migrateIntl) G.migrateIntl();
   S.clubs.forEach(function (c) { if (!c.loanOut) c.loanOut = []; if (!c.staff) c.staff = {}; });
   return S;
 };

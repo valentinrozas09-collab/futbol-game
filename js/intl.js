@@ -1,0 +1,160 @@
+/* Copa continental: 16 clubes, 4 grupos, cuartos y semis a ida y vuelta, final única en cancha neutral */
+G.INTL_NAME = 'Copa Continental de Clubes';
+G.LEAGUES[2] = { id: 2, n: 'Liga extranjera', short: 'Exterior' };
+/* clubes ficticios del exterior: [nombre, abreviatura, color1, color2, ciudad, nacionalidad, reputación] */
+G.FOREIGN = [
+  ['Esporte Clube Vale Dourado', 'EVD', '#0b8a3e', '#ffd400', 'Vale Dourado', 'BRA', 86],
+  ['Sociedade Atlética Porto Azul', 'SPA', '#0d3c91', '#ffffff', 'Porto Azul', 'BRA', 82],
+  ['Clube Regatas Serra Alta', 'CRS', '#111111', '#e10600', 'Serra Alta', 'BRA', 78],
+  ['Club Nacional de Bahía Celeste', 'NBC', '#4fb3e8', '#ffffff', 'Bahía Celeste', 'URU', 80],
+  ['Wanderers del Cerro', 'WDC', '#1b1b1b', '#ffffff', 'El Cerro', 'URU', 70],
+  ['Club Deportivo Cordillera', 'CDC', '#d0021b', '#1a2b6d', 'Cordillera', 'CHI', 74],
+  ['Universitario del Pacífico', 'UDP', '#0a3d91', '#e30613', 'Pacífico', 'CHI', 68],
+  ['Atlético Cafetero', 'ACF', '#b0001e', '#ffffff', 'Valle Cafetero', 'COL', 76],
+  ['Independiente Sabana Verde', 'ISV', '#00843d', '#ffffff', 'Sabana Verde', 'COL', 71],
+  ['Club Guaraní del Este', 'CGE', '#ffd000', '#111111', 'Ciudad del Este', 'PAR', 69],
+  ['Sporting Inca', 'SPI', '#ffffff', '#c8102e', 'Valle Sagrado', 'PER', 66],
+  ['Liga Deportiva Volcán', 'LDV', '#ffffff', '#0b2d6b', 'Volcán', 'ECU', 70]
+];
+G.addForeignClubs = function () {
+  var S = G.S;
+  if (S.clubs.some(function (c) { return c.div === 2; })) return;
+  G.FOREIGN.forEach(function (d) {
+    var c = G.newClub(S.clubs.length, d, 2, d[6] + G.ri(-2, 2));
+    c.nat = d[5]; c.country = G.NATS[d[5]].n;
+    S.clubs.push(c);
+    G.buildSquad(c);
+    G.autoLineup(c);
+  });
+};
+G.leagueShort = function (c) { return c.div === 2 ? c.country : G.LEAGUES[c.div].short; };
+
+/* clasificados: 3 primeros de Primera + campeón de copa (o el 4º) */
+G.intlQualifiers = function () {
+  var S = G.S, q = (S.intlQual || []).filter(function (id) { return S.clubs[id] && S.clubs[id].div !== 2; });
+  if (q.length < 4) {
+    var dom = S.clubs.filter(function (c) { return c.div === 0 && q.indexOf(c.id) < 0; }).sort(function (a, b) { return G.clubStrength(b) - G.clubStrength(a); });
+    while (q.length < 4 && dom.length) q.push(dom.shift().id);
+  }
+  return q.slice(0, 4);
+};
+G.intlSetup = function () {
+  var S = G.S, dates = S.leagueDates;
+  var dom = G.intlQualifiers(), fr = S.clubs.filter(function (c) { return c.div === 2; }).sort(function (a, b) { return b.rep - a.rep; }).map(function (c) { return c.id; });
+  // bombos: un club argentino por grupo; el resto por reputación
+  var groups = [[], [], [], []];
+  G.shuffle(dom).forEach(function (id, i) { groups[i].push(id); });
+  [fr.slice(0, 4), fr.slice(4, 8), fr.slice(8, 12)].forEach(function (pot) { G.shuffle(pot).forEach(function (id, i) { groups[i].push(id); }); });
+  S.intl = { groups: groups, tables: groups.map(function (g) { var t = {}; g.forEach(function (id) { t[id] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }; }); return t; }), stage: 'groups', champion: null, dates: { g: [3, 5, 7, 9, 11, 13].map(function (i) { return dates[i] + 3; }), qf: [dates[20] + 3, dates[21] + 3], sf: [dates[24] + 3, dates[25] + 3], f: dates[27] + 3 } };
+  groups.forEach(function (g, gi) {
+    G.roundRobin(g).forEach(function (rd, r) {
+      rd.forEach(function (m) { S.fixtures.push({ id: S.fixtures.length, comp: 'INT', r: r + 1, g: gi, day: S.intl.dates.g[r], h: m[0], a: m[1], done: false }); });
+    });
+  });
+  G.intlGroupMsg();
+};
+G.intlGroupMsg = function () {
+  var S = G.S, groups = S.intl.groups, gi = groups.findIndex(function (g) { return g.indexOf(S.user) >= 0; });
+  if (gi >= 0 && S.user >= 0) G.msg('Confederación', 'Sorteo de la ' + G.INTL_NAME, '¡Jugamos la ' + G.INTL_NAME + '! Nos tocó el <b>Grupo ' + 'ABCD'.charAt(gi) + '</b> con ' + groups[gi].filter(function (id) { return id !== S.user; }).map(function (id) { var c = S.clubs[id]; return '<a data-c="' + id + '">' + G.esc(c.n) + '</a> (' + G.esc(G.leagueShort(c)) + ')'; }).join(', ') + '. Avanzan los dos primeros de cada grupo a cuartos de final.', true);
+};
+G.intlGroupTable = function (gi) {
+  var t = G.S.intl.tables[gi];
+  return Object.keys(t).map(function (id) { return Object.assign({ id: +id }, t[id]); }).sort(function (a, b) { return b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || G.S.clubs[b.id].rep - G.S.clubs[a.id].rep; });
+};
+G.INTL_PRIZE = { win: 300000, draw: 100000, qf: 1500000, sf: 2500000, final: 3000000, champ: 6000000 };
+/* se llama desde applyResult para partidos de la copa continental */
+G.intlResult = function (fx, m) {
+  var S = G.S, I = S.intl;
+  if (fx.g != null && fx.r <= 6) {
+    var T = I.tables[fx.g], th = T[fx.h], ta = T[fx.a];
+    th.p++; ta.p++; th.gf += fx.hg; th.ga += fx.ag; ta.gf += fx.ag; ta.ga += fx.hg;
+    if (fx.hg > fx.ag) { th.w++; th.pts += 3; ta.l++; G.income(S.clubs[fx.h], 'Premios', G.INTL_PRIZE.win); }
+    else if (fx.hg < fx.ag) { ta.w++; ta.pts += 3; th.l++; G.income(S.clubs[fx.a], 'Premios', G.INTL_PRIZE.win); }
+    else { th.d++; ta.d++; th.pts++; ta.pts++; G.income(S.clubs[fx.h], 'Premios', G.INTL_PRIZE.draw); G.income(S.clubs[fx.a], 'Premios', G.INTL_PRIZE.draw); }
+    if (!S.fixtures.some(function (f) { return f.comp === 'INT' && !f.done; })) G.intlDrawQF();
+    return;
+  }
+  if (fx.leg === 2 || fx.stage === 'f') {
+    var w = fx.stage === 'f' ? (m.winner === 0 ? fx.h : fx.a) : (m.tieWinner === 0 ? fx.h : fx.a);
+    fx.tw = w;
+    if (fx.stage === 'f') {
+      fx.winner = w; I.champion = w; I.stage = 'done';
+      G.income(S.clubs[w], 'Premios', G.INTL_PRIZE.champ); G.income(S.clubs[w === fx.h ? fx.a : fx.h], 'Premios', G.INTL_PRIZE.final);
+      S.clubs[w].rep = Math.min(95, S.clubs[w].rep + 3);
+      G.news(S.clubs[w].n + ' se consagra campeón de la ' + G.INTL_NAME + '.');
+      if (w === S.user) { S.manager.trophies.push(G.INTL_NAME + ' ' + G.seasonLabel(S.year)); G.msg('Directiva', '¡Campeones del continente!', '¡Histórico! Ganamos la <b>' + G.INTL_NAME + '</b>. Toda la ciudad está de fiesta. La directiva y la hinchada te lo van a agradecer siempre.', true); S.clubs[w].conf = Math.min(100, S.clubs[w].conf + 30); }
+      return;
+    }
+    var loser = w === fx.h ? fx.a : fx.h;
+    if (loser === S.user) G.msg('Confederación', G.INTL_NAME + ': eliminados', 'Quedamos afuera de la ' + G.INTL_NAME + ' en ' + (fx.stage === 'qf' ? 'cuartos de final' : 'semifinales') + ' ante ' + G.esc(S.clubs[w].n) + '.', true);
+    var stage = fx.stage, left = S.fixtures.some(function (f) { return f.comp === 'INT' && f.stage === stage && !f.done; });
+    if (!left) { if (stage === 'qf') G.intlDrawSF(); else if (stage === 'sf') G.intlDrawFinal(); }
+  }
+};
+G.intlTie = function (stage, a, b, days, tieNo) { // a local en la ida, b en la vuelta
+  var S = G.S, l1 = { id: S.fixtures.length, comp: 'INT', stage: stage, tie: tieNo, leg: 1, day: days[0], h: a, a: b, done: false, r: stage === 'qf' ? 7 : 8 };
+  S.fixtures.push(l1);
+  S.fixtures.push({ id: S.fixtures.length, comp: 'INT', stage: stage, tie: tieNo, leg: 2, pair: l1.id, day: days[1], h: b, a: a, done: false, ko: true, r: stage === 'qf' ? 7 : 8 });
+};
+G.intlDrawQF = function () {
+  var S = G.S, I = S.intl, first = [], second = [];
+  I.groups.forEach(function (g, gi) { var t = G.intlGroupTable(gi); first.push([t[0].id, gi]); second.push([t[1].id, gi]); });
+  var sec = G.shuffle(second.slice()), pairs = [];
+  // evitar cruces del mismo grupo
+  for (var tries = 0; tries < 30; tries++) { if (first.every(function (f, i) { return f[1] !== sec[i][1]; })) break; sec = G.shuffle(second.slice()); }
+  first.forEach(function (f, i) { G.intlTie('qf', sec[i][0], f[0], I.dates.qf, i); pairs.push([f[0], sec[i][0]]); });
+  I.stage = 'qf';
+  pairs.forEach(function (p) { G.income(S.clubs[p[0]], 'Premios', G.INTL_PRIZE.qf); G.income(S.clubs[p[1]], 'Premios', G.INTL_PRIZE.qf); });
+  G.intlDrawNews('Cuartos de final');
+};
+G.intlWinners = function (stage) { return G.S.fixtures.filter(function (f) { return f.comp === 'INT' && f.stage === stage && f.leg === 2; }).sort(function (a, b) { return a.tie - b.tie; }).map(function (f) { return f.tw; }); };
+G.intlDrawSF = function () {
+  var S = G.S, w = G.shuffle(G.intlWinners('qf'));
+  G.intlTie('sf', w[0], w[1], S.intl.dates.sf, 0); G.intlTie('sf', w[2], w[3], S.intl.dates.sf, 1);
+  w.forEach(function (id) { G.income(S.clubs[id], 'Premios', G.INTL_PRIZE.sf); });
+  S.intl.stage = 'sf'; G.intlDrawNews('Semifinales');
+};
+G.intlDrawFinal = function () {
+  var S = G.S, w = G.intlWinners('sf');
+  S.fixtures.push({ id: S.fixtures.length, comp: 'INT', stage: 'f', r: 9, day: S.intl.dates.f, h: w[0], a: w[1], done: false, ko: true, neutral: true });
+  S.intl.stage = 'f'; G.intlDrawNews('Final');
+};
+G.intlDrawNews = function (name) {
+  var S = G.S, mine = S.fixtures.filter(function (f) { return f.comp === 'INT' && !f.done && (f.h === S.user || f.a === S.user); }).sort(function (a, b) { return a.day - b.day; })[0];
+  if (mine) {
+    var opp = S.clubs[mine.h === S.user ? mine.a : mine.h];
+    G.msg('Confederación', G.INTL_NAME + ': ' + name, (name === 'Final' ? '¡Estamos en la final! ' : '') + 'Rival: <b>' + G.esc(opp.n) + '</b> (' + G.esc(G.leagueShort(opp)) + '). ' + (mine.stage === 'f' ? 'Partido único en cancha neutral el ' + G.fmtDate(mine.day, true) + '.' : 'Ida el ' + G.fmtDate(mine.day, true) + (mine.h === S.user ? ' de local' : ' de visitante') + ', vuelta una semana después. Si el global termina igualado, hay alargue y penales.'), true);
+  } else if (S.intl.groups.some(function (g) { return g.indexOf(S.user) >= 0; }) && name === 'Cuartos de final') G.msg('Confederación', G.INTL_NAME + ': eliminados', 'No pudimos superar la fase de grupos de la ' + G.INTL_NAME + '.', true);
+};
+G.intlStageName = function (fx) {
+  if (fx.stage === 'f') return 'Final';
+  if (fx.stage) return (fx.stage === 'qf' ? 'Cuartos de final' : 'Semifinal') + (fx.leg === 1 ? ' (ida)' : ' (vuelta)');
+  return 'Grupo ' + 'ABCD'.charAt(fx.g) + ' · Fecha ' + fx.r;
+};
+/* goles de la ida acomodados al local y visitante de la vuelta */
+G.aggFor = function (fx) {
+  if (fx.leg !== 2) return null;
+  var l1 = G.S.fixtures[fx.pair];
+  return l1 && l1.done ? [l1.ag, l1.hg] : [0, 0];
+};
+/* clasificación al terminar la temporada (antes de ascensos y descensos) */
+G.intlQualify = function (t0) {
+  var S = G.S, q = t0.slice(0, 3).map(function (r) { return r.id; });
+  var cupW = S.cup.champion;
+  if (cupW != null && q.indexOf(cupW) < 0) q.push(cupW); else q.push(t0[3].id);
+  S.intlQual = q;
+  if (q.indexOf(S.user) >= 0) G.msg('Confederación', 'Clasificados a la ' + G.INTL_NAME, '¡Felicitaciones! El club jugará la <b>' + G.INTL_NAME + '</b> la próxima temporada' + (cupW === S.user && t0.slice(0, 3).every(function (r) { return r.id !== S.user; }) ? ' como campeón de la ' + G.CUP_NAME : '') + '.', true);
+};
+G.migrateIntl = function () {
+  var S = G.S;
+  if (!S.clubs.some(function (c) { return c.div === 2; })) {
+    G.addForeignClubs();
+    G.initStaff();
+    S.clubs.forEach(function (c) { if (c.div === 2 && !c.wBud) { c.wBud = Math.round(G.wageBill(c) * 1.1 / 100) * 100; c.tBud = Math.round(c.bal * 0.35 / 10000) * 10000; c.seasonFin = { inc: 0, exp: 0 }; } });
+  }
+  if (!S.intl) {
+    // si la fase de grupos ya empezó, la copa arranca la temporada que viene
+    if (S.leagueDates && S.day < S.leagueDates[3] + 3) G.intlSetup();
+    else S.intl = { skip: true, groups: [], tables: [], stage: 'none' };
+  }
+};

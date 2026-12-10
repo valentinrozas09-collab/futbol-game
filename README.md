@@ -26,6 +26,7 @@ Abrí `index.html` en el navegador. No hace falta instalar nada ni usar un servi
 | Finanzas | Taquilla (según capacidad, reputación, forma y precio de la entrada), ingresos comerciales y de TV, premios, sueldos, ventas, y reparto del presupuesto entre fichajes y sueldos. |
 | Cuerpo técnico | Seis puestos con atributos propios: asistente (táctica, motivación, lectura de juego), entrenador de campo, preparador físico, jefe médico, jefe de ojeadores y coordinador de inferiores. Cada uno modifica una parte concreta del juego, y la pantalla muestra el efecto en números. Se contratan, renuevan y despiden, con indemnización. |
 | Préstamos | Se puede pedir un jugador a préstamo (porcentaje del sueldo a cargo, cargo por préstamo, opción de compra y rol prometido) y ofrecer tus jugadores para que otros clubes los pidan. Muestra las estadísticas del jugador durante el préstamo, el regreso automático a fin de temporada y el sueldo compartido en la masa salarial. Los clubes de la IA también se prestan juveniles entre ellos. |
+| Copa Continental de Clubes | Torneo internacional ficticio de 16 clubes: 4 argentinos (los 3 primeros de Primera y el campeón de la Copa Federal) y 12 clubes inventados de Brasil, Uruguay, Chile, Colombia, Paraguay, Perú y Ecuador. Grupos de 4 a ida y vuelta, cuartos y semifinales a dos partidos con marcador global (alargue y penales si hay igualdad) y final única en cancha neutral. Da premios por partido y por fase, sube la reputación y cuenta en las vitrinas. |
 | Directiva | Un objetivo por temporada según la fuerza del plantel, y una confianza que sube o baja con cada partido. Si cae demasiado, te despiden y podés aceptar ofertas de otros clubes. |
 | Vestuario | Charlas antes del partido y en el entretiempo, y elogios o críticas individuales. Los jugadores se enojan si no se cumple el rol prometido. |
 | Temporadas | Envejecimiento, retiros, vencimiento de contratos, juveniles de la cantera cada año, historial y carrera del entrenador. |
@@ -46,6 +47,7 @@ js/engine.js      motor de partido
 js/world.js       calendario, tablas, resultados, desarrollo, finanzas, directiva, fin de temporada
 js/market.js      ojeo, ofertas, contratos e IA del mercado
 js/staff.js       cuerpo técnico, préstamos y actualización de partidas viejas
+js/intl.js        Copa Continental: clubes extranjeros, sorteo, grupos, llaves y clasificación
 js/ui.js          interfaz: inicio, plantel, ficha de jugador, negociación
 js/ui2.js         interfaz: táctica, entrenamiento, calendario, torneos, fichajes, finanzas, club
 js/match_ui.js    previa, partido en vivo, entretiempo y resumen

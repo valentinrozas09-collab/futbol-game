@@ -101,11 +101,14 @@ G.Match.prototype.step = function () {
   if (m === 45) { this.half = true; this.log(45, -1, 'ht', 'Final del primer tiempo: ' + G.esc(H.club.n) + ' ' + this.score[0] + '-' + this.score[1] + ' ' + G.esc(A.club.n) + '.'); }
   if (m >= this.maxMin) this.endCheck();
 };
+/* marcador global (suma la ida en series de ida y vuelta) */
+G.Match.prototype.tot = function () { var g = this.opt.agg || [0, 0]; return [this.score[0] + g[0], this.score[1] + g[1]]; };
 G.Match.prototype.endCheck = function () {
-  if (this.opt.ko && this.score[0] === this.score[1] && this.maxMin === 90) {
-    this.maxMin = 120; this.log(90, -1, 'et', 'Empate al cabo de los 90: se juega el alargue.'); return;
+  var t = this.tot();
+  if (this.opt.ko && t[0] === t[1] && this.maxMin === 90) {
+    this.maxMin = 120; this.log(90, -1, 'et', (this.opt.agg ? 'Igualdad en el global (' + t[0] + '-' + t[1] + ')' : 'Empate al cabo de los 90') + ': se juega el alargue.'); return;
   }
-  if (this.opt.ko && this.score[0] === this.score[1]) { this.penalties(); }
+  if (this.opt.ko && t[0] === t[1]) { this.penalties(); }
   this.finish();
 };
 
@@ -300,7 +303,7 @@ G.Match.prototype.aiSubs = function (side) {
 };
 G.Match.prototype.aiAdjust = function (side, idx) {
   if (side.user) return;
-  var diff = this.score[idx] - this.score[1 - idx], m = this.min;
+  var tt = this.tot(), diff = tt[idx] - tt[1 - idx], m = this.min;
   if (!side.baseMent && side.baseMent !== 0) side.baseMent = side.tac.ment;
   if (m >= 65 && diff < 0) side.tac.ment = Math.min(4, side.baseMent + (m >= 80 ? 2 : 1));
   else if (m >= 75 && diff > 0) side.tac.ment = Math.max(0, side.baseMent - 1);
@@ -331,7 +334,9 @@ G.Match.prototype.penalties = function () {
 G.Match.prototype.finish = function () {
   this.done = true;
   var sc = this.score, self = this;
-  var win = this.pen ? (this.pen[0] > this.pen[1] ? 0 : 1) : sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
+  var tt = this.tot(), byPen = this.pen ? (this.pen[0] > this.pen[1] ? 0 : 1) : -1;
+  this.tieWinner = byPen >= 0 ? byPen : tt[0] > tt[1] ? 0 : tt[1] > tt[0] ? 1 : -1;
+  var win = this.opt.agg ? (sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1) : (byPen >= 0 ? byPen : sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1);
   this.winner = win;
   [0, 1].forEach(function (i) {
     var side = self.sides[i], all = side.on.concat(side.gone);
@@ -349,6 +354,6 @@ G.Match.prototype.finish = function () {
   this.mom = best;
   var tot = this.st[0].pos + this.st[1].pos || 1;
   this.poss = [Math.round(this.st[0].pos / tot * 100), 100 - Math.round(this.st[0].pos / tot * 100)];
-  this.log(this.min, -1, 'ft', 'Final del partido: ' + G.esc(this.sides[0].club.n) + ' ' + sc[0] + '-' + sc[1] + ' ' + G.esc(this.sides[1].club.n) + (this.pen ? ' (penales ' + this.pen[0] + '-' + this.pen[1] + ')' : '') + '. Figura: ' + this.nm(best) + ' (' + best.rt.toFixed(1) + ').');
+  this.log(this.min, -1, 'ft', 'Final del partido: ' + G.esc(this.sides[0].club.n) + ' ' + sc[0] + '-' + sc[1] + ' ' + G.esc(this.sides[1].club.n) + (this.opt.agg ? ' (global ' + tt[0] + '-' + tt[1] + ')' : '') + (this.pen ? ' (penales ' + this.pen[0] + '-' + this.pen[1] + ')' : '') + '. Figura: ' + this.nm(best) + ' (' + best.rt.toFixed(1) + ').');
 };
 G.Match.prototype.runAll = function () { while (!this.done) this.step(); return this; };

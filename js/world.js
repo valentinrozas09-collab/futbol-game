@@ -82,13 +82,13 @@ G.setupSeason = function () {
   });
   // copa: 32 equipos, eliminación directa a partido único
   S.cupDates = [4, 10, 16, 23, 28].map(function (i) { return dates[i] + 4; });
-  S.cup.alive = S.clubs.map(function (c) { return c.id; });
+  S.cup.alive = S.clubs.filter(function (c) { return c.div <= 1; }).map(function (c) { return c.id; });
   G.cupDraw();
   S.seasonEnd = dates[29] + 14;
   S.clubs.forEach(function (c) { c.conf = c.conf || 60; c.seasonFin = { inc: 0, exp: 0 }; });
   G.setObjectives();
   S.clubs.forEach(function (c) { G.squadOf(c).forEach(function (p) { p.st = G.emptyStats(); p.minsSeason = 0; p.o0 = G.ovr(p); }); });
-  S.freeAgents && 0;
+  G.intlSetup();
 };
 G.CUP_ROUNDS = ['Dieciseisavos', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
 G.cupDraw = function () {
@@ -99,8 +99,8 @@ G.cupDraw = function () {
     S.fixtures.push({ id: S.fixtures.length, comp: 'CUP', r: r + 1, day: S.cupDates[r], h: h, a: a, done: false, ko: true, neutral: r === 4 });
   }
 };
-G.compName = function (comp) { return comp === 'CUP' ? G.CUP_NAME : G.LEAGUES[+comp.charAt(1)].n; };
-G.roundName = function (fx) { return fx.comp === 'CUP' ? G.CUP_ROUNDS[fx.r - 1] : 'Fecha ' + fx.r; };
+G.compName = function (comp) { return comp === 'CUP' ? G.CUP_NAME : comp === 'INT' ? G.INTL_NAME : G.LEAGUES[+comp.charAt(1)].n; };
+G.roundName = function (fx) { return fx.comp === 'CUP' ? G.CUP_ROUNDS[fx.r - 1] : fx.comp === 'INT' ? G.intlStageName(fx) : 'Fecha ' + fx.r; };
 
 /* ---------- Tablas ---------- */
 G.sortedTable = function (div) {
@@ -109,7 +109,7 @@ G.sortedTable = function (div) {
     return b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || G.S.clubs[a.id].n.localeCompare(G.S.clubs[b.id].n);
   });
 };
-G.posOf = function (cid) { var c = G.S.clubs[cid]; var t = G.sortedTable(c.div); for (var i = 0; i < t.length; i++) if (t[i].id === cid) return i + 1; return 0; };
+G.posOf = function (cid) { var c = G.S.clubs[cid]; if (!G.S.tables[c.div]) return 0; var t = G.sortedTable(c.div); for (var i = 0; i < t.length; i++) if (t[i].id === cid) return i + 1; return 0; };
 
 /* ---------- Jugar un partido ---------- */
 G.sideFor = function (c, isUser) {
@@ -120,7 +120,7 @@ G.makeMatch = function (fx, live) {
   var S = G.S, h = S.clubs[fx.h], a = S.clubs[fx.a];
   if (h.id === S.user) G.validateLineup(h); else G.autoLineup(h);
   if (a.id === S.user) G.validateLineup(a); else G.autoLineup(a);
-  return new G.Match(G.sideFor(h, h.id === S.user), G.sideFor(a, a.id === S.user), { live: live, ko: fx.ko, neutral: fx.neutral, stadium: fx.neutral ? 'Estadio Nacional' : h.stadium });
+  return new G.Match(G.sideFor(h, h.id === S.user), G.sideFor(a, a.id === S.user), { live: live, ko: fx.ko, agg: fx.comp === 'INT' ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.neutral ? 'Estadio Nacional' : h.stadium });
 };
 G.applyResult = function (fx, m) {
   var S = G.S;
@@ -132,14 +132,14 @@ G.applyResult = function (fx, m) {
   var involved = fx.h === S.user || fx.a === S.user;
   if (involved) fx.rat = [0, 1].map(function (i) { return m.sides[i].on.concat(m.sides[i].gone).map(function (s) { return [s.id, s.rt, s.pos, s.on, s.off]; }); });
   // tabla
-  if (fx.comp !== 'CUP') {
+  if (fx.comp.charAt(0) === 'L') {
     var div = +fx.comp.charAt(1), T = S.tables[div], th = T[fx.h], ta = T[fx.a];
     th.p++; ta.p++; th.gf += fx.hg; th.ga += fx.ag; ta.gf += fx.ag; ta.ga += fx.hg;
     if (fx.hg > fx.ag) { th.w++; th.pts += 3; ta.l++; th.f.push('G'); ta.f.push('P'); }
     else if (fx.hg < fx.ag) { ta.w++; ta.pts += 3; th.l++; th.f.push('P'); ta.f.push('G'); }
     else { th.d++; ta.d++; th.pts++; ta.pts++; th.f.push('E'); ta.f.push('E'); }
     if (th.f.length > 5) th.f.shift(); if (ta.f.length > 5) ta.f.shift();
-  } else {
+  } else if (fx.comp === 'CUP') {
     var w = m.winner === 0 ? fx.h : fx.a, l = m.winner === 0 ? fx.a : fx.h;
     S.cup.alive = S.cup.alive.filter(function (id) { return id !== l; });
     fx.winner = w;
@@ -174,6 +174,7 @@ G.applyResult = function (fx, m) {
     if (club.id !== S.user) G.boardAfterMatch(club, fx, i, m); else G.boardAfterMatch(club, fx, i, m);
     if (!fx.neutral && i === 0) G.gate(club, fx);
   });
+  if (fx.comp === 'INT') G.intlResult(fx, m);
   if (fx.comp === 'CUP') {
     var pending = S.fixtures.filter(function (f) { return f.comp === 'CUP' && f.r === fx.r && !f.done; });
     if (!pending.length) {
@@ -204,7 +205,7 @@ G.gate = function (c, fx) {
   var t = G.S.tables[c.div] && G.S.tables[c.div][c.id];
   var formB = t ? t.f.filter(function (x) { return x === 'G'; }).length * 0.02 : 0;
   var priceF = Math.pow(Math.round(3 + c.rep * 0.12) / Math.max(1, c.ticket), 0.6);
-  var fill = G.clamp((0.32 + c.rep / 150 + formB + (fx.comp === 'CUP' ? 0.08 * fx.r : 0) + G.rf(-0.05, 0.05)) * priceF, 0.1, 1);
+  var fill = G.clamp((0.32 + c.rep / 150 + formB + (fx.comp === 'CUP' ? 0.08 * fx.r : fx.comp === 'INT' ? 0.15 + 0.05 * fx.r : 0) + G.rf(-0.05, 0.05)) * priceF, 0.1, 1);
   var att = Math.round(c.cap * fill);
   fx.att = att;
   G.income(c, 'Taquilla', att * c.ticket);
@@ -214,7 +215,8 @@ G.weeklyFinance = function (c) {
   G.expense(c, 'Cuerpo técnico', G.staffBill(c));
   G.expense(c, 'Operación del club', Math.round(c.rep * 300 + 3000));
   G.income(c, 'Comercial', Math.round(c.rep * c.rep * 5));
-  G.income(c, 'Televisión', c.div === 0 ? 55000 : 14000);
+  G.income(c, 'Televisión', c.div === 1 ? 14000 : 55000);
+  if (c.div === 2) G.income(c, 'Liga local', Math.round(G.wageBill(c) * 1.05 + c.rep * 300 + 3000)); // su campeonato no se simula
 };
 
 /* ---------- Directiva ---------- */
@@ -300,6 +302,9 @@ G.weeklyClub = function (c) {
   Object.keys(c.fam).forEach(function (f) { if (f !== c.tactic.form) c.fam[f] = Math.max(0, c.fam[f] - 1); });
   c.fam[c.tactic.form] = Math.min(100, (c.fam[c.tactic.form] || 20) + (tr.focus === 'Táctico' ? 9 : 4) * (0.6 + G.sv(c, 'AT', 'tac') / 25));
   var ps = G.squadOf(c);
+  if (c.div === 2) { // minutos de su liga local (no simulada)
+    ps.slice().sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 14).forEach(function (p) { if (!p.inj) { p.minsW += 90; p.sharp = Math.min(100, p.sharp + 8); } });
+  }
   ps.forEach(function (p) {
     G.develop(p, c);
     // riesgo de lesión en entrenamiento
@@ -378,7 +383,7 @@ G.calendarEvents = function (o) {
     if (exp.length) G.msg('Secretaría técnica', 'Contratos que vencen en junio', 'Estos jugadores terminan contrato a fin de temporada y se irán libres si no renuevan:<ul>' + exp.map(function (p) { return '<li><a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a> (' + p.age + ' años, MED ' + G.ovr(p) + ')</li>'; }).join('') + '</ul>', true);
   }
   // despido
-  var c = S.clubs[S.user], played = S.fixtures.filter(function (f) { return f.done && f.comp !== 'CUP' && (f.h === S.user || f.a === S.user); }).length;
+  var c = S.clubs[S.user], played = S.fixtures.filter(function (f) { return f.done && f.comp.charAt(0) === 'L' && (f.h === S.user || f.a === S.user); }).length;
   if (c.conf < 10 && played >= 8 && !S.sacked) { S.sacked = true; S.stop = true; }
 };
 
@@ -402,6 +407,7 @@ G.endSeason = function () {
   S.manager.hist.push({ y: G.seasonLabel(Y), club: uc.n, div: G.LEAGUES[div].short, pos: pos, obj: uc.obj, cup: S.cup.champion === S.user });
   if (pos === 1) S.manager.trophies.push(G.LEAGUES[div].n + ' ' + G.seasonLabel(Y));
   if (S.cup.champion === S.user) S.manager.trophies.push(G.CUP_NAME + ' ' + G.seasonLabel(Y));
+  G.intlQualify(t0);
   // ascensos y descensos
   var down = t0.slice(-3).map(function (r) { return r.id; }), up = t1.slice(0, 3).map(function (r) { return r.id; });
   down.forEach(function (id) { S.clubs[id].div = 1; S.clubs[id].rep = Math.max(25, S.clubs[id].rep - 5); });
@@ -482,7 +488,7 @@ G.youthIntake = function (c) {
   var S = G.S, ciY = G.sv(c, 'CI', 'yth'), ciC = G.sv(c, 'CI', 'cap');
   var n = G.ri(2, 4) + (ciC >= 12 ? 1 : 0) + (ciC >= 16 ? 1 : 0), list = [];
   for (var i = 0; i < n; i++) {
-    var p = G.newPlayer(G.pick(G.SQUAD_TEMPLATE), G.clamp(22 + c.youth * 1.3 + (ciY - 10) * 0.6 + G.gauss() * 5, 20, 58), G.ri(16, 17), G.rand() < 0.85 ? 'ARG' : null);
+    var p = G.newPlayer(G.pick(G.SQUAD_TEMPLATE), G.clamp(22 + c.youth * 1.3 + (ciY - 10) * 0.6 + G.gauss() * 5, 20, 58), G.ri(16, 17), G.rand() < 0.85 ? (c.nat || 'ARG') : null);
     p.pa = G.clamp(G.ovr(p) + G.ri(10, 22) + Math.round(c.youth * 0.9) + Math.round((ciY - 10) * 0.7) + (G.rand() < 0.03 + ciC / 400 ? 12 : 0), 30, 95);
     S.players[p.id] = p;
     G.signPlayer(p, c, 300 + c.rep * 6, 3, 'Promesa');

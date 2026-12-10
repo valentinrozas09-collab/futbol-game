@@ -94,7 +94,7 @@ G.buildSquad = function (c) {
     if (G.rand() < 0.15) age = G.ri(17, 20);
     var t = mean + G.gauss() * 4 - depth * 4 - (age <= 20 ? 6 : 0) - (age >= 33 ? 2 : 0);
     if (pos === 'POR' && idx === 2) { t -= 10; age = G.ri(17, 21); }
-    var p = G.newPlayer(pos, G.clamp(t, 30, 90), age);
+    var p = G.newPlayer(pos, G.clamp(t, 30, 90), age, c.nat && G.rand() < 0.8 ? c.nat : null);
     G.S.players[p.id] = p;
     var role = 2;
     G.signPlayer(p, c, G.calcWage(p, c.rep), G.ri(1, 4), G.ROLES[role]);
@@ -141,6 +141,7 @@ G.newWorld = function (managerName) {
     S.clubs.push(c);
     G.buildSquad(c);
   });
+  G.addForeignClubs();
   // agentes libres
   for (var k = 0; k < 60; k++) {
     var p = G.newPlayer(G.pick(G.SQUAD_TEMPLATE), G.ri(38, 62), G.ri(19, 34));

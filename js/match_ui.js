@@ -23,7 +23,7 @@ U.preMatch = function (fx) {
   var ms = G.clubStrength(c), os = G.clubStrength(opp), diff = ms - os + (home ? 1.5 : -1.5);
   var ctx = diff > 2.5 ? 0 : diff < -2.5 ? 2 : 1;
   var keys = opp.xi.map(function (s) { return S.players[s.id]; }).sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 3);
-  var oppPos = opp.div === c.div && fx.comp !== 'CUP' ? G.posOf(opp.id) + 'º' : G.LEAGUES[opp.div].short;
+  var oppPos = opp.div === c.div && fx.comp.charAt(0) === 'L' ? G.posOf(opp.id) + 'º' : G.leagueShort(opp);
   var tired = c.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return p.cond < 78; });
   var advice = ctx === 0 ? 'Somos favoritos. Conviene tener la pelota y presionar.' : ctx === 2 ? 'Son superiores en el papel. Un bloque bajo con contragolpe puede sorprenderlos.' : 'Partido parejo: los detalles y la pelota parada van a pesar.';
   var jud = G.sv(c, 'AT', 'jud');
@@ -51,7 +51,7 @@ U.live = function (fx) {
   U.curMatch = m;
   var H = S.clubs[fx.h], A = S.clubs[fx.a];
   $('#tabs').style.display = 'none'; $('#top').style.display = 'none';
-  $('#view').innerHTML = '<div class="mhead"><div class="t">' + U.crest(H, 40) + '<span>' + G.esc(H.n) + '</span></div><div><div class="sc" id="sc">0 - 0</div><div class="mn" id="mn">0\'</div></div><div class="t r"><span>' + G.esc(A.n) + '</span>' + U.crest(A, 40) + '</div></div>' +
+  $('#view').innerHTML = '<div class="mhead"><div class="t">' + U.crest(H, 40) + '<span>' + G.esc(H.n) + '</span></div><div><div class="sc" id="sc">0 - 0</div><div class="mn" id="mn">0\'</div><div class="small" id="agg"></div></div><div class="t r"><span>' + G.esc(A.n) + '</span>' + U.crest(A, 40) + '</div></div>' +
     '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><span class="sp"></span><span class="small mute">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
     '<div class="mgrid"><div class="box"><h3>Relato</h3><div class="feed" id="feed"></div></div><div><div class="pitch" id="mp">' + U.pitchLines + '<div id="dots"></div><div class="ball" id="ball" style="left:50%;top:50%"></div></div><div class="momentum" title="Dominio"><i id="momb"></i></div><table class="mst" id="mst"></table></div>' +
     '<div class="box"><h3>Tu equipo</h3><div class="row small" style="margin-bottom:6px">Mentalidad</div><div class="row" id="ment"></div><div class="row" style="margin-top:8px"><label class="small">Presión <select id="lpress">' + G.TACT_OPTS.press.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label><label class="small">Ritmo <select id="ltempo">' + G.TACT_OPTS.tempo.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label></div><h3 style="margin-top:12px">Cambios <span class="small mute" id="subc"></span></h3><p class="small mute" style="margin-top:0">Tocá un jugador en cancha y después un suplente.</p><div id="subs"></div></div></div>';
@@ -80,6 +80,7 @@ U.live = function (fx) {
     for (var i = m.ev.length - 1; i >= 0; i--) { var e = m.ev[i]; out += '<p class="' + e.t + '"><span class="m">' + (e.m ? e.m + '\'' : '') + '</span>' + e.x + '</p>'; }
     f.innerHTML = out;
     $('#sc').textContent = m.score[0] + ' - ' + m.score[1];
+    if (m.opt.agg) $('#agg').textContent = 'Global ' + m.tot()[0] + '-' + m.tot()[1];
     $('#mn').textContent = m.done ? 'Final' : m.min + '\'';
     var st = m.st, tot = st[0].pos + st[1].pos || 1, pc = Math.round(st[0].pos / tot * 100);
     var row = function (n, a, b) { return '<tr><td class="num">' + a + '</td><td style="text-align:center" class="small mute">' + n + '</td><td>' + b + '</td></tr>'; };

@@ -2,6 +2,7 @@
 var U = G.U = { view: 'inicio', sel: null, sort: { k: 'pos', d: 1 }, msgSel: null, tSel: null, search: { pos: '', maxAge: '', minOvr: '', maxVal: '', div: '', free: false, listed: false, q: '' }, compTab: 'L0' };
 var $ = function (s) { return document.querySelector(s); };
 G.SAVE_KEY = 'futbol_manager_partidas_v1';
+G.dump = function (S) { return JSON.stringify(S, function (k, v) { return typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v; }); };
 
 /* ---------- utilidades de dibujo ---------- */
 U.crest = function (c, sz) {
@@ -35,7 +36,7 @@ U.slots = function () { try { return JSON.parse(localStorage.getItem(G.SAVE_KEY)
 U.save = function (quiet) {
   try {
     var all = U.slots(), S = G.S, key = 'p' + (S.slot || (S.slot = Date.now()));
-    all[key] = { name: S.manager.name + ' · ' + U.uc().n, date: G.fmtDate(S.day, true), data: JSON.stringify(S) };
+    all[key] = { name: S.manager.name + ' · ' + U.uc().n, date: G.fmtDate(S.day, true), data: G.dump(S) };
     localStorage.setItem(G.SAVE_KEY, JSON.stringify(all));
     if (!quiet) U.toast('Partida guardada.');
   } catch (e) { if (!quiet) U.toast('No se pudo guardar en este navegador. Usá “Exportar partida”.'); }
@@ -111,7 +112,7 @@ U.vInicio = function () {
   if (!U.msgSel && S.inbox[0]) U.msgSel = S.inbox[0].id;
   U.showMsg();
 };
-U.formHtml = function (cid) { var c = G.S.clubs[cid], r = G.S.tables[c.div][cid]; return '<span class="frm">' + (r ? r.f : []).map(function (x) { return '<i class="f' + x + '">' + x + '</i>'; }).join('') + '</span>'; };
+U.formHtml = function (cid) { var c = G.S.clubs[cid], r = G.S.tables[c.div] && G.S.tables[c.div][cid]; return '<span class="frm">' + (r ? r.f : []).map(function (x) { return '<i class="f' + x + '">' + x + '</i>'; }).join('') + '</span>'; };
 U.showMsg = function () {
   var S = G.S, m = S.inbox.filter(function (x) { return x.id === U.msgSel; })[0], el = $('#mr');
   if (!el) return;
@@ -281,6 +282,6 @@ U.negotiate = function (pid, fee, renew) {
 };
 U.clubView = function (cid) {
   var S = G.S, c = S.clubs[cid], ps = G.squadOf(c).sort(function (a, b) { return G.POS.indexOf(a.pos) - G.POS.indexOf(b.pos) || G.ovr(b) - G.ovr(a); });
-  var html = '<div class="mdh">' + U.crest(c, 54) + '<div><h2 style="margin:0">' + G.esc(c.n) + '</h2><div class="small">' + G.esc(c.stadium) + ' · ' + c.cap.toLocaleString('es-AR') + ' espectadores · ' + G.LEAGUES[c.div].n + ' · ' + (G.posOf(cid) || '-') + 'º</div></div><button class="x">✕</button></div><div class="mdb"><div class="kv"><div><small>Reputación</small><b>' + U.stars(c.rep / 20) + '</b></div><div><small>Formación</small><b>' + c.tactic.form + '</b></div><div><small>Fuerza (14 mejores)</small><b>' + G.clubStrength(c).toFixed(1) + '</b></div><div><small>Objetivo</small><b style="font-size:15px">' + G.esc(c.obj) + '</b></div></div><div class="scroll"><table><thead><tr><th>Pos</th><th>Jugador</th><th class="num">Edad</th><th class="num">MED</th><th class="num">PJ</th><th class="num">G</th><th class="num">Valor</th></tr></thead><tbody>' + ps.map(function (p) { return '<tr class="cl" data-p="' + p.id + '"><td>' + U.pos(p.pos) + '</td><td class="nm">' + G.esc(G.fullname(p)) + ' ' + (p.listed ? '<span class="tag y">Transferible</span>' : '') + '</td><td class="num">' + p.age + '</td><td class="num">' + U.ovr(p) + '</td><td class="num">' + (p.st.apps + p.st.sub) + '</td><td class="num">' + p.st.g + '</td><td class="num">' + G.money(p.value) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  var html = '<div class="mdh">' + U.crest(c, 54) + '<div><h2 style="margin:0">' + G.esc(c.n) + '</h2><div class="small">' + G.esc(c.stadium) + ' · ' + c.cap.toLocaleString('es-AR') + ' espectadores · ' + (c.div === 2 ? 'Club de ' + G.esc(c.country || 'exterior') : G.LEAGUES[c.div].n + ' · ' + (G.posOf(cid) || '-') + 'º') + '</div></div><button class="x">✕</button></div><div class="mdb"><div class="kv"><div><small>Reputación</small><b>' + U.stars(c.rep / 20) + '</b></div><div><small>Formación</small><b>' + c.tactic.form + '</b></div><div><small>Fuerza (14 mejores)</small><b>' + G.clubStrength(c).toFixed(1) + '</b></div><div><small>' + (c.div === 2 ? 'Copa Continental' : 'Objetivo') + '</small><b style="font-size:15px">' + (c.div === 2 ? (G.S.intl && G.S.intl.groups.some(function (g) { return g.indexOf(cid) >= 0; }) ? 'Participa' : 'No clasificó') : G.esc(c.obj)) + '</b></div></div><div class="scroll"><table><thead><tr><th>Pos</th><th>Jugador</th><th class="num">Edad</th><th class="num">MED</th><th class="num">PJ</th><th class="num">G</th><th class="num">Valor</th></tr></thead><tbody>' + ps.map(function (p) { return '<tr class="cl" data-p="' + p.id + '"><td>' + U.pos(p.pos) + '</td><td class="nm">' + G.esc(G.fullname(p)) + ' ' + (p.listed ? '<span class="tag y">Transferible</span>' : '') + '</td><td class="num">' + p.age + '</td><td class="num">' + U.ovr(p) + '</td><td class="num">' + (p.st.apps + p.st.sub) + '</td><td class="num">' + p.st.g + '</td><td class="num">' + G.money(p.value) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   U.modal(html);
 };

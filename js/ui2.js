@@ -111,15 +111,17 @@ U.report = function (f) {
   var row = function (n, k, pct) { if (!st[k]) return ''; return '<tr><td class="num">' + st[k][0] + (pct ? '%' : '') + '</td><td style="text-align:center" class="small mute">' + n + '</td><td>' + st[k][1] + (pct ? '%' : '') + '</td></tr>'; };
   var rat = function (i) { return f.rat ? '<table class="small"><tbody>' + f.rat[i].map(function (r) { var p = S.players[r[0]]; return '<tr><td>' + U.pos(r[2]) + '</td><td class="nm">' + (p ? G.esc(G.pname(p)) : '—') + (r[3] > 0 ? ' <span class="mute">(' + r[3] + '\')</span>' : '') + '</td><td class="num"><b>' + r[1].toFixed(1) + '</b></td></tr>'; }).join('') + '</tbody></table>' : ''; };
   var mom = S.players[f.mom];
-  U.modal('<div class="mdh">' + U.crest(h, 44) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(f.comp) + ' · ' + G.roundName(f) + (f.att ? ' · ' + f.att.toLocaleString('es-AR') + ' espectadores' : '') + '</div><h2 style="margin:0;font-size:40px">' + f.hg + ' - ' + f.ag + (f.pen ? ' <span style="font-size:20px">(' + f.pen[0] + '-' + f.pen[1] + ' pen)</span>' : '') + '</h2><div class="small">' + G.esc(h.n) + ' vs ' + G.esc(a.n) + '</div></div>' + U.crest(a, 44) + '<button class="x">✕</button></div><div class="mdb"><div class="grid2e"><p class="small">' + gl(0) + '</p><p class="small" style="text-align:right">' + gl(1) + '</p></div>' + (mom ? '<p class="small">Figura: <b>' + G.esc(G.fullname(mom)) + '</b></p>' : '') + '<table class="mst" style="max-width:420px;margin:0 auto">' + row('Posesión', 'poss', 1) + row('Remates', 'sh') + row('Al arco', 'sot') + row('Goles esperados (xG)', 'xg') + row('Córners', 'cor') + row('Faltas', 'fl') + '</table><div class="grid2e" style="margin-top:12px"><div>' + rat(0) + '</div><div>' + rat(1) + '</div></div></div>');
+  U.modal('<div class="mdh">' + U.crest(h, 44) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(f.comp) + ' · ' + G.roundName(f) + (f.comp === 'INT' && f.leg === 2 && G.aggFor(f) ? ' · Global ' + (f.hg + G.aggFor(f)[0]) + '-' + (f.ag + G.aggFor(f)[1]) : '') + (f.att ? ' · ' + f.att.toLocaleString('es-AR') + ' espectadores' : '') + '</div><h2 style="margin:0;font-size:40px">' + f.hg + ' - ' + f.ag + (f.pen ? ' <span style="font-size:20px">(' + f.pen[0] + '-' + f.pen[1] + ' pen)</span>' : '') + '</h2><div class="small">' + G.esc(h.n) + ' vs ' + G.esc(a.n) + '</div></div>' + U.crest(a, 44) + '<button class="x">✕</button></div><div class="mdb"><div class="grid2e"><p class="small">' + gl(0) + '</p><p class="small" style="text-align:right">' + gl(1) + '</p></div>' + (mom ? '<p class="small">Figura: <b>' + G.esc(G.fullname(mom)) + '</b></p>' : '') + '<table class="mst" style="max-width:420px;margin:0 auto">' + row('Posesión', 'poss', 1) + row('Remates', 'sh') + row('Al arco', 'sot') + row('Goles esperados (xG)', 'xg') + row('Córners', 'cor') + row('Faltas', 'fl') + '</table><div class="grid2e" style="margin-top:12px"><div>' + rat(0) + '</div><div>' + rat(1) + '</div></div></div>');
 };
 
 /* ---------- TORNEOS ---------- */
 U.vTorneos = function () {
-  var S = G.S, tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span>' + [['L0', G.LEAGUES[0].short], ['L1', G.LEAGUES[1].short], ['CUP', 'Copa'], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  var S = G.S, tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span>' + [['L0', G.LEAGUES[0].short], ['L1', G.LEAGUES[1].short], ['CUP', 'Copa'], ['INT', 'Continental'], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
   if (tab === 'L0' || tab === 'L1') {
     var div = +tab.charAt(1);
     html += '<div class="grid2"><div class="box"><h3>' + G.LEAGUES[div].n + '</h3>' + U.tableHtml(G.sortedTable(div), 0, div) + '<p class="small mute">' + (div === 0 ? 'Amarillo: campeón. Rojo: descienden los últimos tres.' : 'Verde: ascienden los tres primeros.') + '</p></div><div class="box"><h3>Resultados</h3><select id="rd">' + S.leagueDates.map(function (d, i) { return '<option value="' + (i + 1) + '">Fecha ' + (i + 1) + ' · ' + G.fmtDate(d) + '</option>'; }).join('') + '</select><div id="rdl" style="margin-top:8px"></div></div></div>';
+  } else if (tab === 'INT') {
+    html += U.intlView();
   } else if (tab === 'CUP') {
     html += '<div class="bracket">' + G.CUP_ROUNDS.map(function (rn, i) {
       var fx = S.fixtures.filter(function (f) { return f.comp === 'CUP' && f.r === i + 1; });
@@ -162,7 +164,7 @@ U.vFichajes = function () {
     '<label class="small">Edad máx.<br><input type="number" id="fage" value="' + G.esc(f.maxAge) + '" style="width:80px"></label>' +
     '<label class="small">MED mín.<br><input type="number" id="fovr" value="' + G.esc(f.minOvr) + '" style="width:80px"></label>' +
     '<label class="small">Valor máx.<br><input type="number" id="fval" step="100000" value="' + G.esc(f.maxVal) + '" style="width:120px"></label>' +
-    '<label class="small">Liga<br><select id="fdiv"><option value="">Todas</option><option value="0" ' + (f.div === '0' ? 'selected' : '') + '>Primera</option><option value="1" ' + (f.div === '1' ? 'selected' : '') + '>Nacional</option></select></label>' +
+    '<label class="small">Liga<br><select id="fdiv"><option value="">Todas</option><option value="0" ' + (f.div === '0' ? 'selected' : '') + '>Primera</option><option value="1" ' + (f.div === '1' ? 'selected' : '') + '>Nacional</option><option value="2" ' + (f.div === '2' ? 'selected' : '') + '>Exterior</option></select></label>' +
     '<label class="small"><input type="checkbox" id="ffree" ' + (f.free ? 'checked' : '') + '> Libres</label><label class="small"><input type="checkbox" id="flist" ' + (f.listed ? 'checked' : '') + '> Transferibles</label><label class="small"><input type="checkbox" id="floan" ' + (f.loanable ? 'checked' : '') + '> Cedibles</label><button class="grn" id="fgo">Buscar</button></div></div>';
   html += '<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Pos</th><th>Jugador</th><th class="num">Edad</th><th class="hide-s">Club</th><th class="num">MED</th><th class="num">Valor</th></tr></thead><tbody>' + res.map(function (p) {
     return '<tr class="cl" data-p="' + p.id + '"><td>' + U.pos(p.pos) + '</td><td class="nm">' + G.esc(G.fullname(p)) + ' ' + (p.listed ? '<span class="tag y">Transferible</span>' : '') + (S.know[p.id] >= 100 ? '<span class="tag g">Ojeado</span>' : '') + '</td><td class="num">' + p.age + '</td><td class="hide-s small">' + (p.club >= 0 ? G.esc(S.clubs[p.club].n) : '<b>Libre</b>') + '</td><td class="num">' + U.ovr(p) + '</td><td class="num">' + G.money(p.value) + '</td></tr>';
@@ -206,7 +208,7 @@ U.vClub = function () {
     '<div class="box" style="margin-top:12px"><h3>Partidas guardadas</h3>' + (Object.keys(slots).length ? Object.keys(slots).map(function (k) { return '<div class="row small" style="margin-bottom:6px"><span>' + G.esc(slots[k].name) + '<br><span class="mute">' + G.esc(slots[k].date) + '</span></span><span class="sp"></span><button data-ld="' + k + '">Cargar</button></div>'; }).join('') : '<p class="small mute">Sin partidas guardadas.</p>') + '</div>' +
     '<div class="box" style="margin-top:12px"><h3>Club</h3><p class="small">' + G.esc(c.stadium) + ' · ' + c.cap.toLocaleString('es-AR') + ' lugares<br>Reputación ' + U.stars(c.rep / 20) + '<br>Instalaciones de entrenamiento ' + c.facil + '/20 · Cantera ' + c.youth + '/20</p></div></div></div>';
   $('#sv').onclick = function () { U.save(); };
-  $('#ex').onclick = function () { var t = JSON.stringify(G.S); $('#exo').innerHTML = '<textarea id="ext" readonly style="width:100%;height:110px;font-size:12px"></textarea><button id="cp">Copiar</button>'; $('#ext').value = t; $('#cp').onclick = function () { navigator.clipboard.writeText(t).then(function () { U.toast('Copiado al portapapeles.'); }, function () { $('#ext').select(); U.toast('Seleccioná el texto y copialo.'); }); }; };
+  $('#ex').onclick = function () { var t = G.dump(G.S); $('#exo').innerHTML = '<textarea id="ext" readonly style="width:100%;height:110px;font-size:12px"></textarea><button id="cp">Copiar</button>'; $('#ext').value = t; $('#cp').onclick = function () { navigator.clipboard.writeText(t).then(function () { U.toast('Copiado al portapapeles.'); }, function () { $('#ext').select(); U.toast('Seleccioná el texto y copialo.'); }); }; };
   $('#nw').onclick = function () { U.startScreen(); };
   document.querySelectorAll('[data-ld]').forEach(function (b) { b.onclick = function () { U.load(U.slots()[b.dataset.ld].data); }; });
 };
@@ -238,6 +240,7 @@ U.startScreen = function () {
     G.msg('Directiva', 'Bienvenido a ' + c.n, '<p>Hola, ' + G.esc(S.manager.name) + '. Te damos la bienvenida como nuevo entrenador de <b>' + G.esc(c.n) + '</b>.</p><p>Para esta temporada esperamos: <b>' + G.esc(c.obj) + '</b>.</p><p>Presupuesto de fichajes: <b>' + G.money(c.tBud) + '</b>. Masa salarial: <b>' + G.money(c.wBud) + '/sem</b>.</p><p>El mercado de pases está abierto hasta el 31 de agosto. La liga empieza el ' + G.fmtDate(S.leagueDates[0], true) + '.</p>', false);
     G.msg('Asistente', 'Informe del plantel', '<p>Repasé el plantel. Nuestros mejores jugadores:</p><ul>' + G.squadOf(c).sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 5).map(function (p) { return '<li><a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a> (' + G.POS_NAME[p.pos].toLowerCase() + ', MED ' + G.ovr(p) + ')</li>'; }).join('') + '</ul><p>Te recomiendo revisar la táctica y definir el plan de entrenamiento antes del primer partido.</p>', false);
     G.squadOf(c).forEach(function (p) { S.know[p.id] = 100; });
+    G.intlGroupMsg();
     U.view = 'inicio'; U.boot(); U.save(true);
   };
   document.querySelectorAll('[data-ld]').forEach(function (b) { b.onclick = function () { U.load(slots[b.dataset.ld].data); }; });
@@ -248,7 +251,7 @@ U.startScreen = function () {
 /* ---------- DESPIDO ---------- */
 U.sackedView = function () {
   var S = G.S, old = U.uc();
-  var offers = S.clubs.filter(function (c) { return c.id !== S.user && c.rep <= old.rep + 2; }).sort(function (a, b) { return a.conf - b.conf; }).slice(0, 3);
+  var offers = S.clubs.filter(function (c) { return c.id !== S.user && c.div <= 1 && c.rep <= old.rep + 2; }).sort(function (a, b) { return a.conf - b.conf; }).slice(0, 3);
   document.body.innerHTML = '<div class="start"><h1>Fuiste despedido</h1><p class="lead">La directiva de ' + G.esc(old.n) + ' decidió prescindir de tus servicios. Algunos clubes se interesan en vos:</p><div class="clubs">' + offers.map(function (c) { return '<button class="cc" data-job="' + c.id + '">' + U.crest(c, 40) + '<span><b>' + G.esc(c.n) + '</b><small>' + G.LEAGUES[c.div].short + ' · ' + (G.posOf(c.id) || '-') + 'º · ' + G.esc(c.obj) + '</small></span></button>'; }).join('') + '</div><div class="startbox"><button id="nw">Empezar una partida nueva</button></div></div>';
   document.querySelectorAll('[data-job]').forEach(function (b) {
     b.onclick = function () {
@@ -319,4 +322,28 @@ U.staffMarket = function (role) {
       };
     };
   });
+};
+
+/* ---------- COPA CONTINENTAL ---------- */
+U.intlView = function () {
+  var S = G.S, I = S.intl;
+  if (!I || I.skip || !I.groups.length) return '<p class="mute">La ' + G.INTL_NAME + ' arranca la próxima temporada. Clasifican los tres primeros de Primera División y el campeón de la ' + G.CUP_NAME + '.</p>';
+  var cl = function (id, bold) { var c = S.clubs[id]; return U.crest(c, 18) + ' ' + (bold ? '<b>' : '') + G.esc(c.n) + (bold ? '</b>' : '') + ' <span class="small mute">' + G.esc(G.leagueShort(c)) + '</span>'; };
+  var html = '<p class="small mute">16 clubes del continente. Fase de grupos a ida y vuelta: avanzan los dos primeros. Cuartos y semifinales a dos partidos (si el global queda igualado, alargue y penales). Final única en cancha neutral.' + (I.champion != null ? ' <b style="color:var(--ink)">Campeón: ' + G.esc(S.clubs[I.champion].n) + '</b>' : '') + '</p><div class="grid2e">';
+  html += I.groups.map(function (g, gi) {
+    var t = G.intlGroupTable(gi), fx = S.fixtures.filter(function (f) { return f.comp === 'INT' && f.g === gi; }).sort(function (a, b) { return a.day - b.day; });
+    return '<div class="box"><h3>Grupo ' + 'ABCD'.charAt(gi) + '</h3><table><thead><tr><th>#</th><th>Equipo</th><th class="num">PJ</th><th class="num">DG</th><th class="num">Pts</th></tr></thead><tbody>' + t.map(function (r, i) { return '<tr class="cl ' + (r.id === S.user ? 'me' : '') + '" data-c="' + r.id + '"><td style="box-shadow:inset 3px 0 ' + (i < 2 ? 'var(--good)' : 'transparent') + '">' + (i + 1) + '</td><td class="nm">' + cl(r.id) + '</td><td class="num">' + r.p + '</td><td class="num">' + (r.gf - r.ga) + '</td><td class="num"><b>' + r.pts + '</b></td></tr>'; }).join('') + '</tbody></table>' +
+      '<details style="margin-top:6px"><summary class="small">Partidos del grupo</summary><table class="small"><tbody>' + fx.map(function (f) { return '<tr class="' + (f.done ? 'cl' : '') + '" data-fx="' + f.id + '"><td class="mute">' + G.fmtDate(f.day) + '</td><td class="nm" style="text-align:right">' + G.esc(S.clubs[f.h].ab) + '</td><td class="num" style="text-align:center"><b>' + (f.done ? f.hg + '-' + f.ag : 'vs') + '</b></td><td class="nm">' + G.esc(S.clubs[f.a].ab) + '</td></tr>'; }).join('') + '</tbody></table></details></div>';
+  }).join('') + '</div>';
+  var tieBox = function (stage, tie) {
+    var l = S.fixtures.filter(function (f) { return f.comp === 'INT' && f.stage === stage && f.tie === tie; }).sort(function (a, b) { return a.leg - b.leg; });
+    if (!l.length) return '';
+    var A = l[0].h, B = l[0].a, ga = 0, gb = 0, fin = l[1] && l[1].done;
+    l.forEach(function (f) { if (f.done) { ga += f.h === A ? f.hg : f.ag; gb += f.h === B ? f.hg : f.ag; } });
+    var w = fin ? l[1].tw : null;
+    return '<div class="fx">' + [A, B].map(function (id, i) { return '<div class="' + (w === id ? 'w' : '') + '"><span>' + cl(id) + '</span><b>' + (l[0].done ? (i ? gb : ga) : '') + '</b></div>'; }).join('') + '<div class="small mute">' + l.map(function (f) { return (f.leg === 1 ? 'Ida ' : 'Vuelta ') + (f.done ? f.hg + '-' + f.ag + (f.pen ? ' (pen ' + f.pen[0] + '-' + f.pen[1] + ')' : '') : G.fmtDate(f.day)); }).join(' · ') + '</div></div>';
+  };
+  var fin = S.fixtures.filter(function (f) { return f.comp === 'INT' && f.stage === 'f'; })[0];
+  html += '<h3 style="margin-top:18px">Fase final</h3><div class="bracket"><div><h3>Cuartos de final</h3>' + ([0, 1, 2, 3].map(function (t) { return tieBox('qf', t); }).join('') || '<p class="small mute">Se sortean al terminar los grupos.</p>') + '</div><div><h3>Semifinales</h3>' + ([0, 1].map(function (t) { return tieBox('sf', t); }).join('') || '<p class="small mute">Pendiente</p>') + '</div><div><h3>Final</h3>' + (fin ? '<div class="fx cl" data-fx="' + fin.id + '">' + [fin.h, fin.a].map(function (id, i) { return '<div class="' + (fin.winner === id ? 'w' : '') + '"><span>' + cl(id) + '</span><b>' + (fin.done ? (i ? fin.ag : fin.hg) : '') + '</b></div>'; }).join('') + '<div class="small mute">' + (fin.done ? (fin.pen ? 'Penales ' + fin.pen[0] + '-' + fin.pen[1] : 'Estadio Nacional') : G.fmtDate(fin.day, true) + ' · cancha neutral') + '</div></div>' : '<p class="small mute">Pendiente</p>') + '</div></div>';
+  return html;
 };
