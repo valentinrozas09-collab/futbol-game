@@ -166,6 +166,7 @@ td.nm{white-space:normal;min-width:130px}
 .stars{color:var(--card);letter-spacing:1px}
 .startbox{background:rgba(0,0,0,.3);border-radius:14px;padding:16px;margin-top:18px}
 .startbox input{background:#fff;color:#111}
+.startbox button:not(.pri):not(.cc){color:var(--ink)}
 
 /* finanzas */
 .fin td.v{width:40%}
@@ -186,3 +187,5 @@ td.nm{white-space:normal;min-width:130px}
 
 .saveerr{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;background:#7a1010;color:#fff;border-radius:10px;padding:12px 14px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .saveerr button{margin-left:8px}
+.filebtn{display:inline-block;padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.1);color:#fff;font-weight:600;cursor:pointer}
+.filebtn:focus-within{outline:2px solid var(--card)}

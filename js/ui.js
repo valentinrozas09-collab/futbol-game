@@ -136,6 +136,21 @@ U.save = function (quiet) {
   }).catch(function (e) { U.saveFail(e); return false; }).then(function (ok) { if (ok) U.migrateSlots(); return ok; });
   return U.saveQ;
 };
+// descarga un texto como archivo
+U.download = function (name, text) {
+  var a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+};
+U.exportName = function (S) {
+  var c = S.clubs[S.user], d = G.dateOf(S.day);
+  var clean = function (t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase(); };
+  return 'gestor-futbol_' + clean(c ? c.n : 'partida') + '_' + d.y + '-' + ('0' + d.m).slice(-2) + '-' + ('0' + d.d).slice(-2) + '.json';
+};
+U.exportGame = function () { U.download(U.exportName(G.S), G.pack(G.S)); U.toast('Partida exportada a un archivo.'); };
+U.exportSlot = function (k) {
+  U.readSlot(k).then(function (json) { var S = JSON.parse(json); U.download(U.exportName(S), json); }, function () { U.toast('No se pudo leer esa partida.'); });
+};
 U.loadSlot = function (k) {
   U.readSlot(k).then(function (json) { U.load(json, k); }, function () { U.toast('No se pudo leer esa partida.'); }).catch(function (e) { console.error(e); U.toast('La partida guardada está dañada y no se pudo cargar.'); });
 };
