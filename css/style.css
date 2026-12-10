@@ -115,6 +115,7 @@ td.nm{white-space:normal;min-width:130px}
 .feed p.rc .m::after,.feed p.yc .m::after{content:"";display:inline-block;width:8px;height:11px;margin-left:3px;border-radius:2px;background:var(--card);vertical-align:-1px}
 .feed p.rc .m::after{background:var(--red)}
 .mst td{padding:5px 6px}
+.mst-h td{font:700 14px/1 "Barlow Condensed",sans-serif;white-space:nowrap}.mst-h svg{vertical-align:middle}
 .mst .bar{min-width:0}
 .ball{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #222;transform:translate(-50%,-50%);transition:left .5s,top .5s}
 .mdot{position:absolute;width:24px;height:24px;border-radius:50%;transform:translate(-50%,-50%);font:700 11px/20px Barlow;text-align:center;color:#fff;border:2px solid #fff;transition:left .6s,top .6s}

@@ -84,7 +84,7 @@ U.live = function (fx) {
     $('#mn').textContent = m.done ? 'Final' : m.min + '\'';
     var st = m.st, tot = st[0].pos + st[1].pos, pc = tot ? Math.round(st[0].pos / tot * 100) : 50;
     var row = function (n, a, b) { return '<tr><td class="num">' + a + '</td><td style="text-align:center" class="small mute">' + n + '</td><td>' + b + '</td></tr>'; };
-    $('#mst').innerHTML = row('Posesión', pc + '%', (100 - pc) + '%') + row('Remates', st[0].sh, st[1].sh) + row('Al arco', st[0].sot, st[1].sot) + row('xG', st[0].xg.toFixed(2), st[1].xg.toFixed(2)) + row('Córners', st[0].cor, st[1].cor) + row('Faltas', st[0].fl, st[1].fl) + row('Amarillas', st[0].yc, st[1].yc);
+    $('#mst').innerHTML = '<tr class="mst-h"><td class="num">' + G.esc(H.ab) + ' ' + U.crest(H, 18) + '</td><td></td><td>' + U.crest(A, 18) + ' ' + G.esc(A.ab) + '</td></tr>' + row('Posesión', pc + '%', (100 - pc) + '%') + row('Remates', st[0].sh, st[1].sh) + row('Al arco', st[0].sot, st[1].sot) + row('xG', st[0].xg.toFixed(2), st[1].xg.toFixed(2)) + row('Córners', st[0].cor, st[1].cor) + row('Faltas', st[0].fl, st[1].fl) + row('Amarillas', st[0].yc, st[1].yc);
     var fl = m.flow || 0; var mb = $('#momb'); mb.style.left = fl >= 0 ? '50%' : (50 + fl * 50) + '%'; mb.style.width = Math.abs(fl) * 50 + '%';
   };
   var bx = 50;
