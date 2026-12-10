@@ -210,7 +210,7 @@ U.vClub = function () {
   $('#sv').onclick = function () { U.save(); };
   $('#ex').onclick = function () { var t = G.dump(G.S); $('#exo').innerHTML = '<textarea id="ext" readonly style="width:100%;height:110px;font-size:12px"></textarea><button id="cp">Copiar</button>'; $('#ext').value = t; $('#cp').onclick = function () { navigator.clipboard.writeText(t).then(function () { U.toast('Copiado al portapapeles.'); }, function () { $('#ext').select(); U.toast('Seleccioná el texto y copialo.'); }); }; };
   $('#nw').onclick = function () { U.startScreen(); };
-  document.querySelectorAll('[data-ld]').forEach(function (b) { b.onclick = function () { U.load(U.slots()[b.dataset.ld].data); }; });
+  document.querySelectorAll('[data-ld]').forEach(function (b) { b.onclick = function () { U.loadSlot(b.dataset.ld); }; });
 };
 
 /* ---------- PANTALLA DE INICIO ---------- */
@@ -243,8 +243,8 @@ U.startScreen = function () {
     G.intlGroupMsg();
     U.view = 'inicio'; U.boot(); U.save(true);
   };
-  document.querySelectorAll('[data-ld]').forEach(function (b) { b.onclick = function () { U.load(slots[b.dataset.ld].data); }; });
-  document.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { if (b.dataset.sure) { delete slots[b.dataset.del]; try { localStorage.setItem(G.SAVE_KEY, JSON.stringify(slots)); } catch (e) { } U.startScreen(); } else { b.dataset.sure = 1; b.textContent = '¿Seguro?'; } }; });
+  document.querySelectorAll('[data-ld]').forEach(function (b) { b.onclick = function () { U.loadSlot(b.dataset.ld); }; });
+  document.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { if (b.dataset.sure) { U.deleteSlot(b.dataset.del); U.startScreen(); } else { b.dataset.sure = 1; b.textContent = '¿Seguro?'; } }; });
   $('#impb').onclick = function () { try { U.load($('#imp').value.trim()); } catch (e) { U.toast('El texto no es una partida válida.'); } };
 };
 

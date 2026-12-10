@@ -2,7 +2,6 @@
 var U = G.U = { view: 'inicio', sel: null, sort: { k: 'pos', d: 1 }, msgSel: null, tSel: null, search: { pos: '', maxAge: '', minOvr: '', maxVal: '', div: '', free: false, listed: false, q: '' }, compTab: 'L0' };
 var $ = function (s) { return document.querySelector(s); };
 G.SAVE_KEY = 'futbol_manager_partidas_v1';
-G.dump = function (S) { return JSON.stringify(S, function (k, v) { return typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v; }); };
 
 /* ---------- utilidades de dibujo ---------- */
 U.crestN = 0;
@@ -42,25 +41,114 @@ U.toast = function (t) { var d = document.createElement('div'); d.className = 't
 U.uc = function () { return G.S.clubs[G.S.user]; };
 U.pitchLines = '<svg class="lines" viewBox="0 0 68 100" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="rgba(255,255,255,.55)" stroke-width=".4"><rect x="1.5" y="1.5" width="65" height="97"/><line x1="1.5" y1="50" x2="66.5" y2="50"/><circle cx="34" cy="50" r="9"/><rect x="14" y="1.5" width="40" height="16"/><rect x="24" y="1.5" width="20" height="6"/><rect x="14" y="82.5" width="40" height="16"/><rect x="24" y="92.5" width="20" height="6"/></g></svg>';
 
-/* ---------- guardado ---------- */
-U.slots = function () { try { return JSON.parse(localStorage.getItem(G.SAVE_KEY) || '{}'); } catch (e) { return {}; } };
-U.save = function (quiet) {
-  try {
-    var all = U.slots(), S = G.S, key = 'p' + (S.slot || (S.slot = Date.now()));
-    all[key] = { name: S.manager.name + ' · ' + U.uc().n, date: G.fmtDate(S.day, true), data: G.dump(S) };
-    localStorage.setItem(G.SAVE_KEY, JSON.stringify(all));
-    if (!quiet) U.toast('Partida guardada.');
-  } catch (e) { if (!quiet) U.toast('No se pudo guardar en este navegador. Usá “Exportar partida”.'); }
+/* ---------- guardado ----------
+   Índice en G.SAVE_KEY: { pXXXX: { name, date, v: 2 } }.
+   Cada partida va en su propia clave (G.SAVE_KEY + '_' + pXXXX):
+   'gz1:' + base64(gzip(json compacto)) o, si el navegador no comprime, 'js1:' + json.
+   Las partidas viejas (v1) tenían el json entero dentro del índice en "data". */
+G.ATTR_KEYS = G.ATTRS.map(function (a) { return a[0]; });
+G.pack = function (S) {
+  return JSON.stringify(S, function (k, v) {
+    if (k === 'a' && v && this && this.hid && !Array.isArray(v)) return G.ATTR_KEYS.map(function (x) { return Math.round((v[x] || 0) * 100); });
+    return typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v;
+  });
 };
-U.load = function (json) {
-  G.migrate(JSON.parse(json));
+G.dump = G.pack;
+G.unpack = function (S) {
+  if (S && S.players) Object.keys(S.players).forEach(function (id) {
+    var p = S.players[id];
+    if (p && Array.isArray(p.a)) { var o = {}; G.ATTR_KEYS.forEach(function (x, i) { o[x] = (p.a[i] || 0) / 100; }); p.a = o; }
+  });
+  return S;
+};
+U.canZip = typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
+U.zip = function (str) {
+  var cs = new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Response(cs).arrayBuffer().then(function (buf) {
+    var b = new Uint8Array(buf), out = '', CH = 0x8000;
+    for (var i = 0; i < b.length; i += CH) out += String.fromCharCode.apply(null, b.subarray(i, i + CH));
+    return 'gz1:' + btoa(out);
+  });
+};
+U.unzip = function (val) {
+  if (val.slice(0, 4) === 'js1:') return Promise.resolve(val.slice(4));
+  if (val.slice(0, 4) !== 'gz1:') return Promise.resolve(val);
+  var bin = atob(val.slice(4)), b = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+};
+U.slots = function () { try { return JSON.parse(localStorage.getItem(G.SAVE_KEY) || '{}'); } catch (e) { return {}; } };
+U.slotKey = function (k) { return G.SAVE_KEY + '_' + k; };
+// devuelve una promesa con el json de la partida
+U.readSlot = function (k) {
+  var meta = U.slots()[k];
+  if (!meta) return Promise.reject(new Error('no existe'));
+  if (meta.data) return Promise.resolve(meta.data);
+  var v = localStorage.getItem(U.slotKey(k));
+  return v ? U.unzip(v) : Promise.reject(new Error('sin datos'));
+};
+U.deleteSlot = function (k) {
+  var all = U.slots(); delete all[k];
+  try { localStorage.removeItem(U.slotKey(k)); localStorage.setItem(G.SAVE_KEY, JSON.stringify(all)); } catch (e) { }
+};
+U.isQuota = function (e) { return e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014); };
+U.saveFail = function (e) {
+  U.saveErr = U.isQuota(e) ? 'El navegador se quedó sin espacio y la partida NO se guardó. Borrá partidas viejas desde la pantalla de inicio o usá “Exportar partida” en Club para bajarla a un archivo.' : 'La partida NO se pudo guardar en este navegador (' + (e && e.message ? e.message : 'error desconocido') + '). Usá “Exportar partida” en Club para no perderla.';
+  U.showSaveErr();
+};
+U.showSaveErr = function () {
+  var el = document.getElementById('saveerr');
+  if (!U.saveErr) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'saveerr'; el.className = 'saveerr'; document.body.appendChild(el); }
+  el.innerHTML = '<b>⚠ Guardado fallido.</b> ' + G.esc(U.saveErr) + ' <button id="saveerrx">Entendido</button>';
+  document.getElementById('saveerrx').onclick = function () { U.saveErr = null; U.showSaveErr(); };
+};
+// pasa las partidas viejas (json dentro del índice) a su propia clave comprimida
+U.migrateSlots = function () {
+  var all = U.slots(), ks = Object.keys(all).filter(function (k) { return all[k].data; });
+  return ks.reduce(function (pr, k) {
+    return pr.then(function () {
+      var json = all[k].data;
+      return (U.canZip ? U.zip(json) : Promise.resolve('js1:' + json)).then(function (val) {
+        localStorage.setItem(U.slotKey(k), val);
+        var a2 = U.slots(); if (a2[k]) { delete a2[k].data; a2[k].v = 2; localStorage.setItem(G.SAVE_KEY, JSON.stringify(a2)); }
+      });
+    });
+  }, Promise.resolve()).catch(function () { });
+};
+U.saveQ = Promise.resolve();
+U.save = function (quiet) {
+  var S = G.S, key, json, meta;
+  try {
+    key = 'p' + (S.slot || (S.slot = Date.now()));
+    json = G.pack(S);
+    meta = { name: S.manager.name + ' · ' + U.uc().n, date: G.fmtDate(S.day, true), v: 2 };
+  } catch (e) { U.saveFail(e); return Promise.resolve(false); }
+  U.saveQ = U.saveQ.then(function () {
+    return (U.canZip ? U.zip(json) : Promise.resolve('js1:' + json)).then(function (val) {
+      localStorage.setItem(U.slotKey(key), val);
+      var all = U.slots(); all[key] = meta;
+      localStorage.setItem(G.SAVE_KEY, JSON.stringify(all));
+      if (U.saveErr) { U.saveErr = null; U.showSaveErr(); }
+      if (!quiet) U.toast('Partida guardada.');
+      return true;
+    });
+  }).catch(function (e) { U.saveFail(e); return false; }).then(function (ok) { if (ok) U.migrateSlots(); return ok; });
+  return U.saveQ;
+};
+U.loadSlot = function (k) {
+  U.readSlot(k).then(function (json) { U.load(json, k); }, function () { U.toast('No se pudo leer esa partida.'); }).catch(function (e) { console.error(e); U.toast('La partida guardada está dañada y no se pudo cargar.'); });
+};
+U.load = function (json, k) {
+  G.migrate(G.unpack(JSON.parse(json)));
+  if (k && /^p\d+$/.test(k)) G.S.slot = +k.slice(1);
   U.view = 'inicio'; U.msgSel = null; U.boot();
 };
 
 /* ---------- arranque ---------- */
 U.boot = function () {
   document.body.innerHTML = '<header class="top" id="top"></header><nav class="tabs" id="tabs"></nav><main id="view"></main>';
-  U.render();
+  U.render(); U.showSaveErr();
 };
 U.render = function () {
   var S = G.S, c = U.uc();
