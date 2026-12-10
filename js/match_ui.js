@@ -50,7 +50,7 @@ U.live = function (fx) {
   var S = G.S, m = G.makeMatch(fx, true), ui = m.sides[0].user ? 0 : 1, speed = 450, timer = null, shown = 0, paused = false, selOut = null, htDone = false;
   U.curMatch = m;
   var H = S.clubs[fx.h], A = S.clubs[fx.a];
-  $('#tabs').style.display = 'none'; $('#top').style.display = 'none';
+  $('#tabsw').style.display = 'none'; $('#top').style.display = 'none';
   $('#view').innerHTML = '<div class="mhead"><div class="t">' + U.crest(H, 40) + '<span>' + G.esc(H.n) + '</span></div><div><div class="sc" id="sc">0 - 0</div><div class="mn" id="mn">0\'</div><div class="small" id="agg"></div></div><div class="t r"><span>' + G.esc(A.n) + '</span>' + U.crest(A, 40) + '</div></div>' +
     '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><button id="nms" aria-pressed="false">Nombres</button><span class="sp"></span><span class="small mute">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
     '<div class="mgrid"><div class="box"><h3>Relato</h3><div class="feed" id="feed"></div></div><div><div class="pitch" id="mp">' + U.pitchLines + '<div id="dots"></div><div class="ball" id="ball" style="left:50%;top:50%"></div></div><div class="momentum" title="Dominio"><i id="momb"></i></div><table class="mst" id="mst"></table></div>' +
@@ -123,7 +123,7 @@ U.live = function (fx) {
     clearTimeout(timer);
     G.applyResult(fx, m);
     $('#pp').outerHTML = '<button class="pri" id="fin">Ver resumen y salir</button>';
-    $('#fin').onclick = function () { $('#tabs').style.display = ''; $('#top').style.display = ''; U.curMatch = null; U.afterMatch(fx, m); };
+    $('#fin').onclick = function () { $('#tabsw').style.display = ''; $('#top').style.display = ''; U.curMatch = null; U.afterMatch(fx, m); };
   };
   $('#pp').onclick = function () { setPause(!paused); };
   bindNames();

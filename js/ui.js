@@ -146,8 +146,11 @@ U.load = function (json, k) {
 };
 
 /* ---------- arranque ---------- */
+// degradé con flecha en el borde derecho de las pestañas mientras haya más para deslizar
+U.tabsEdge = function () { var n = $('#tabs'), w = $('#tabsw'); if (!n || !w) return; w.classList.toggle('more', n.scrollLeft + n.clientWidth < n.scrollWidth - 4); };
+window.addEventListener('resize', function () { U.tabsEdge(); });
 U.boot = function () {
-  document.body.innerHTML = '<header class="top" id="top"></header><nav class="tabs" id="tabs"></nav><main id="view"></main>';
+  document.body.innerHTML = '<header class="top" id="top"></header><div class="tabsw" id="tabsw"><nav class="tabs" id="tabs"></nav></div><main id="view"></main>';
   U.render(); U.showSaveErr();
 };
 U.render = function () {
@@ -159,6 +162,8 @@ U.render = function () {
   var tabs = [['inicio', 'Inicio'], ['plantel', 'Plantel'], ['tactica', 'Táctica'], ['entreno', 'Entrenamiento'], ['calendario', 'Calendario'], ['torneos', 'Torneos'], ['fichajes', 'Fichajes'], ['staff', 'Cuerpo técnico'], ['finanzas', 'Finanzas'], ['club', 'Club']];
   $('#tabs').innerHTML = tabs.map(function (t) { return '<a href="#' + t[0] + '" class="' + (U.view === t[0] ? 'on' : '') + '" data-v="' + t[0] + '">' + t[1] + (t[0] === 'inicio' && unread ? '<span class="bd">' + unread + '</span>' : '') + '</a>'; }).join('');
   $('#go').onclick = U.cont;
+  U.tabsEdge();
+  $('#tabs').onscroll = U.tabsEdge;
   $('#tabs').onclick = function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); U.go(a.dataset.v); };
   ({ inicio: U.vInicio, plantel: U.vPlantel, tactica: U.vTactica, entreno: U.vEntreno, calendario: U.vCal, torneos: U.vTorneos, fichajes: U.vFichajes, staff: U.vStaff, finanzas: U.vFin, club: U.vClub }[U.view] || U.vInicio)();
   U.bindLinks($('#view'));
