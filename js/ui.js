@@ -5,8 +5,19 @@ G.SAVE_KEY = 'futbol_manager_partidas_v1';
 G.dump = function (S) { return JSON.stringify(S, function (k, v) { return typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v; }); };
 
 /* ---------- utilidades de dibujo ---------- */
+U.crestN = 0;
 U.crest = function (c, sz) {
   sz = sz || 34;
+  if (c.kit) {
+    var id = 'cr' + (++U.crestN), sh = 'M20 1 L38 7 V22 C38 34 29 41 20 45 C11 41 2 34 2 22 V7 Z', p = '', c2 = c.c2;
+    if (c.kit === 'franjas') { var cols = c.c3 ? [c.c1, c2, c.c3] : [c.c1, c2]; for (var i = 0; i < 7; i++) p += '<rect x="' + (i * 6 - 1) + '" y="0" width="6" height="46" fill="' + cols[i % cols.length] + '"/>'; }
+    else if (c.kit === 'banda') p = '<path d="M-4 40 L30 -4 L42 -4 L8 40 Z" fill="' + c2 + '"/>';
+    else if (c.kit === 'faja') p = '<rect x="0" y="15" width="40" height="11" fill="' + c2 + '"/>';
+    else if (c.kit === 'mitades') p = '<rect x="20" y="0" width="20" height="46" fill="' + c2 + '"/>';
+    else if (c.kit === 'v') p = '<path d="M2 7 L20 30 L38 7 L38 13 L20 36 L2 13 Z" fill="' + c2 + '"/>';
+    var ring = c.kit === 'liso' ? c2 : '#0b1f14', lt = c.kit === 'liso' && U.light(c.c1);
+    return '<svg class="crest" width="' + sz + '" height="' + Math.round(sz * 1.15) + '" viewBox="0 0 40 46" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + sh + '"/></clipPath></defs><g clip-path="url(#' + id + ')"><rect width="40" height="46" fill="' + c.c1 + '"/>' + p + '</g><path d="' + sh + '" fill="none" stroke="#0b1f14" stroke-width="2"/>' + (c.kit === 'liso' ? '<path d="M20 4 L35 9 V22 C35 32 27.5 38 20 41.5 C12.5 38 5 32 5 22 V9 Z" fill="none" stroke="' + ring + '" stroke-width="1.6"/>' : '') + '<text x="20" y="27" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="13" fill="' + (lt ? '#111' : '#fff') + '" stroke="' + (lt ? '#fff' : '#000') + '" stroke-width="' + (c.kit === 'liso' ? '.6' : '2.2') + '" paint-order="stroke">' + G.esc(c.ab) + '</text></svg>';
+  }
   return '<svg class="crest" width="' + sz + '" height="' + Math.round(sz * 1.15) + '" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 1 L38 7 V22 C38 34 29 41 20 45 C11 41 2 34 2 22 V7 Z" fill="' + c.c1 + '" stroke="#0b1f14" stroke-width="2"/><path d="M20 4 L35 9 V22 C35 32 27.5 38 20 41.5 Z" fill="' + c.c2 + '" opacity=".55"/><text x="20" y="27" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="13" fill="' + (U.light(c.c1) ? '#111' : '#fff') + '" stroke="' + (U.light(c.c1) ? '#fff' : '#000') + '" stroke-width=".6" paint-order="stroke">' + G.esc(c.ab) + '</text></svg>';
 };
 U.light = function (hex) { var n = parseInt(hex.slice(1), 16); return ((n >> 16) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114) > 160; };

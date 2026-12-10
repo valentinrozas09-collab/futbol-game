@@ -179,6 +179,8 @@ G.applyNameConfig = function () {
       var cs = Array.isArray(e.colores) ? e.colores : [];
       d[2] = col(cs[0], d[2]); d[3] = col(cs[1], d[3]);
       d[4] = txt(e.ciudad, d[4]);
+      d.c3 = col(cs[2], '');
+      d.kit = ['liso', 'franjas', 'banda', 'faja', 'mitades', 'v'].indexOf(e['diseño'] || e.diseno) >= 0 ? (e['diseño'] || e.diseno) : '';
       d.est = txt(e.estadio, '');
     });
   };
@@ -194,6 +196,8 @@ G.applyNamesToSave = function (S) {
     var d = c.div === 2 ? G.FOREIGN[c.id - nd] : G.CLUBS[c.id];
     if (!d || (c.div === 2) !== (c.id >= nd)) return;
     c.n = d[0]; c.ab = d[1]; c.c1 = d[2]; c.c2 = d[3];
+    if (d.kit) c.kit = d.kit; else delete c.kit;
+    if (d.c3) c.c3 = d.c3; else delete c.c3;
     if (d.est) c.stadium = d.est;
     else if (c.city && c.city !== d[4] && c.stadium.slice(-c.city.length) === c.city) c.stadium = c.stadium.slice(0, -c.city.length) + d[4];
     c.city = d[4];
