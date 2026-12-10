@@ -5,7 +5,9 @@ G.TALKS = {
 };
 /* contexto: 0 favorito/ganando, 1 parejo/empatando, 2 inferior/perdiendo */
 U.applyTalk = function (ids, opt, ctx) {
-  var S = G.S, eff = opt[1][ctx], good = 0, bad = 0;
+  var S = G.S, mot = G.sv(S.clubs[S.user], 'AT', 'mot'), base = opt[1][ctx], good = 0, bad = 0;
+  // un asistente motivador amplifica lo bueno y amortigua lo malo
+  var eff = base * (base > 0 ? 0.6 + mot / 25 : 1.4 - mot / 25);
   ids.forEach(function (id) {
     var p = S.players[id], d = eff + G.gauss() * 2.5 + (p.hid.pres - 10) / 6 * (eff < 0 ? 1 : 0.3);
     if (opt[0] === 'Esto es inaceptable' || opt[0] === 'Les exijo el máximo') d += (p.a.det - 11) / 3;
@@ -24,6 +26,13 @@ U.preMatch = function (fx) {
   var oppPos = opp.div === c.div && fx.comp !== 'CUP' ? G.posOf(opp.id) + 'º' : G.LEAGUES[opp.div].short;
   var tired = c.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return p.cond < 78; });
   var advice = ctx === 0 ? 'Somos favoritos. Conviene tener la pelota y presionar.' : ctx === 2 ? 'Son superiores en el papel. Un bloque bajo con contragolpe puede sorprenderlos.' : 'Partido parejo: los detalles y la pelota parada van a pesar.';
+  var jud = G.sv(c, 'AT', 'jud');
+  if (jud >= 12) {
+    var ot = opp.tactic;
+    advice += ' Suelen jugar con presión ' + G.TACT_OPTS.press.o[ot.press].toLowerCase() + ', línea ' + G.TACT_OPTS.line.o[ot.line].toLowerCase() + ' y pase ' + G.TACT_OPTS.pass.o[ot.pass].toLowerCase() + '.';
+    var wk = opp.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return G.LINE[p.pos] === 'D'; }).sort(function (a, b) { return a.a.pac - b.a.pac; })[0];
+    if (wk && jud >= 15) advice += ' Su punto débil: ' + G.esc(G.pname(wk)) + ' es lento (velocidad ' + Math.round(wk.a.pac) + ').';
+  } else if (jud < 8) advice += ' (Informe superficial: un asistente con mejor lectura de juego daría más detalles.)';
   if (keys[0] && keys[0].a.pac >= 15) advice += ' Ojo con la velocidad de ' + G.esc(G.pname(keys[0])) + ': una línea alta puede sufrir.';
   var html = '<div class="mdh">' + U.crest(S.clubs[fx.h], 46) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</div><h2 style="margin:0">' + G.esc(S.clubs[fx.h].n) + ' vs ' + G.esc(S.clubs[fx.a].n) + '</h2></div>' + U.crest(S.clubs[fx.a], 46) + '<button class="x">✕</button></div><div class="mdb">';
   html += '<div class="grid2e"><div class="box"><h3>Informe del asistente</h3><p class="small">Rival: <b>' + G.esc(opp.n) + '</b> (' + oppPos + ', forma ' + U.formHtml(opp.id) + ') juega con <b>' + opp.tactic.form + '</b>, mentalidad ' + G.TACT_OPTS.ment.o[opp.tactic.ment].toLowerCase() + '.</p><p class="small">Fuerza estimada: nosotros <b>' + ms.toFixed(1) + '</b> · ellos <b>' + os.toFixed(1) + '</b>.</p><p class="small">Jugadores a vigilar: ' + keys.map(function (p) { return '<a data-p="' + p.id + '">' + G.esc(G.pname(p)) + '</a> (' + p.pos + ')'; }).join(', ') + '.</p><p class="small"><b>Consejo:</b> ' + advice + '</p>' + (tired.length ? '<p class="small" style="color:var(--red)">Llegan cansados: ' + tired.map(function (p) { return G.esc(G.pname(p)) + ' ' + Math.round(p.cond) + '%'; }).join(', ') + '.</p>' : '') + (issues.length ? '<div class="note err small">' + issues.map(G.esc).join('<br>') + '</div>' : '') + '</div>';

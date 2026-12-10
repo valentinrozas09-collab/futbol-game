@@ -3,10 +3,11 @@
 /* ---------- Conocimiento (ojeo) ---------- */
 G.knowOf = function (p) {
   var S = G.S;
-  if (p.club === S.user) return 100;
+  if (p.club === S.user || (p.loan && p.loan.from === S.user)) return 100;
   if (S.know[p.id] != null) return S.know[p.id];
-  if (p.club >= 0 && S.clubs[p.club].div === S.clubs[S.user].div) return 55;
-  return 25;
+  var jca = G.sv(S.clubs[S.user], 'OJ', 'jca');
+  if (p.club >= 0 && S.clubs[p.club].div === S.clubs[S.user].div) return Math.min(80, 42 + jca);
+  return Math.min(60, 14 + jca);
 };
 G.attrShown = function (p, k) {
   var kn = G.knowOf(p), v = Math.round(p.a[k]);
@@ -25,17 +26,20 @@ G.potShown = function (p) {
   var kn = G.knowOf(p);
   if (kn < 70) return null;
   var stars = function (x) { return G.clamp(Math.round((x - 35) / 12 * 2) / 2, 0.5, 5); };
-  if (kn >= 100) return [stars(p.pa), stars(p.pa)];
+  var jpp = G.sv(G.S.clubs[G.S.user], 'OJ', 'jpp');
+  if (kn >= 100 && (jpp >= 12 || p.club === G.S.user)) return [stars(p.pa), stars(p.pa)];
+  if (kn >= 100) { var off = jpp >= 8 ? 0 : (p.id % 2 ? 0.5 : -0.5); var s0 = G.clamp(stars(p.pa) + off, 0.5, 5); return [Math.max(0.5, s0 - 0.5), Math.min(5, s0 + 0.5)]; }
   return [Math.max(0.5, stars(p.pa) - 0.5), Math.min(5, stars(p.pa) + 0.5)];
 };
 G.SCOUT_COST = 6000;
+G.maxScouts = function () { var r = G.sv(G.S.clubs[G.S.user], 'OJ', 'red'); return 2 + (r >= 10 ? 1 : 0) + (r >= 15 ? 1 : 0); };
 G.startScout = function (pid) {
   var S = G.S, c = S.clubs[S.user], p = S.players[pid];
-  if (S.scouts.length >= 3) return 'Tus tres ojeadores ya están ocupados.';
+  if (S.scouts.length >= G.maxScouts()) return 'Tus ' + G.maxScouts() + ' ojeadores ya están ocupados. Un jefe de ojeadores con más contactos permite más seguimientos.';
   if (S.scouts.some(function (s) { return s.pid === pid; })) return 'Ya hay un ojeador siguiendo a este jugador.';
   if (c.bal < G.SCOUT_COST) return 'No hay fondos para el viaje del ojeador.';
   G.expense(c, 'Ojeo', G.SCOUT_COST);
-  var days = p.club >= 0 && S.clubs[p.club].div === c.div ? 5 : 9;
+  var days = Math.max(2, Math.round((p.club >= 0 && S.clubs[p.club].div === c.div ? 5 : 9) * (1.3 - G.sv(c, 'OJ', 'red') / 35)));
   S.scouts.push({ pid: pid, d: days, tot: days });
   return null;
 };
@@ -76,7 +80,8 @@ G.makeBid = function (pid, fee) {
   var S = G.S, c = S.clubs[S.user], p = S.players[pid];
   if (!G.windowOpen()) return 'El mercado de pases está cerrado. Solo podés fichar agentes libres.';
   if (fee > c.tBud) return 'La oferta supera tu presupuesto de fichajes (' + G.money(c.tBud) + ').';
-  if (S.neg.some(function (n) { return n.pid === pid && n.t === 'bid'; })) return 'Ya hay una oferta en curso por este jugador.';
+  if (p.loan) return 'Está cedido: su club no lo puede vender hasta que vuelva del préstamo.';
+  if (S.neg.some(function (n) { return n.pid === pid; })) return 'Ya hay una negociación en curso por este jugador.';
   S.neg.push({ t: 'bid', pid: pid, fee: fee, due: S.day + G.ri(1, 3), club: p.club });
   return null;
 };
@@ -86,6 +91,7 @@ G.processNegotiations = function () {
     if (n.due > S.day) return true;
     var p = S.players[n.pid];
     if (!p || p.club !== n.club) return false;
+    if (n.t === 'loan') { G.loanAnswer(n); return false; }
     if (n.t === 'bid') {
       var ask = G.askingPrice(p), cl = S.clubs[p.club];
       var bigger = cl.rep > S.clubs[S.user].rep + 10 && G.squadOf(cl).sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).indexOf(p) < 5;
@@ -207,7 +213,7 @@ G.dailyTransfers = function () {
     });
     var bestNow = sq.filter(function (p) { return p.pos === weakest; }).map(G.ovr).sort(function (a, b) { return b - a; })[0] || 30;
     var cands = Object.keys(S.players).map(function (k) { return S.players[k]; }).filter(function (p) {
-      return p.pos === weakest && p.club !== c.id && p.age <= 31 && G.ovr(p) >= bestNow + 2 && G.ovr(p) <= str + 10 && (p.club < 0 || S.clubs[p.club].rep <= c.rep + 8);
+      return !p.loan && p.pos === weakest && p.club !== c.id && p.age <= 31 && G.ovr(p) >= bestNow + 2 && G.ovr(p) <= str + 10 && (p.club < 0 || S.clubs[p.club].rep <= c.rep + 8);
     });
     if (!cands.length) return;
     var p = G.pick(cands);
@@ -228,7 +234,7 @@ G.dailyTransfers = function () {
   });
   // ofertas por jugadores transferibles del usuario
   G.squadOf(S.clubs[S.user]).forEach(function (p) {
-    if (!p.listed || G.rand() > 0.04) return;
+    if (!p.listed || p.loan || G.rand() > 0.04) return;
     var buyers = S.clubs.filter(function (c) { return c.id !== S.user && c.tBud > p.value * 0.6 && Math.abs(G.clubStrength(c) - G.ovr(p)) < 9; });
     if (!buyers.length || S.inbox.some(function (m) { return m.pid === p.id && m.act === 'aioffer' && !m.done; })) return;
     var b = G.pick(buyers), fee = Math.round(Math.min(b.tBud, p.value * G.rf(0.65, 1.05)) / 10000) * 10000;
@@ -246,6 +252,8 @@ G.search = function (f) {
     if (f.maxAge && p.age > f.maxAge) return;
     if (f.free && p.club >= 0) return;
     if (f.listed && !p.listed) return;
+    if (f.loanable && !(p.loanListed || (p.club >= 0 && p.age <= 22 && !p.loan && G.squadOf(G.S.clubs[p.club]).filter(function (q) { return G.ovr(q) > G.ovr(p); }).length >= 14))) return;
+    if (p.loan && p.loan.from === S.user) return;
     if (f.div !== '' && f.div != null && (p.club < 0 || S.clubs[p.club].div !== +f.div)) return;
     if (f.maxVal && p.value > f.maxVal) return;
     var o = G.ovr(p), kn = G.knowOf(p);

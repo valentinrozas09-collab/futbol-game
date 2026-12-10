@@ -132,7 +132,7 @@ G.newWorld = function (managerName) {
   var S = G.S = {
     v: 1, day: G.dayNum(2026, 7, 1), year: 2026, user: -1, manager: { name: managerName || 'Entrenador', hist: [], trophies: [] },
     clubs: [], players: {}, nextPid: 1, comps: null, inbox: [], know: {}, scouts: [], neg: [], pending: [],
-    history: [], msgId: 1, fixtures: [], lastResults: [], news: []
+    history: [], msgId: 1, staff: {}, nextSid: 1, fixtures: [], lastResults: [], news: []
   };
   G.CLUBS.forEach(function (def, i) {
     var div = i < 16 ? 0 : 1;
@@ -146,11 +146,18 @@ G.newWorld = function (managerName) {
     var p = G.newPlayer(G.pick(G.SQUAD_TEMPLATE), G.ri(38, 62), G.ri(19, 34));
     p.contract = null; S.players[p.id] = p;
   }
+  G.initStaff();
   S.clubs.forEach(function (c) { c.wBud = Math.round(G.wageBill(c) * 1.1 / 100) * 100; c.tBud = Math.round(c.bal * 0.35 / 10000) * 10000; G.autoLineup(c); });
   G.setupSeason();
   return S;
 };
-G.wageBill = function (c) { return c.squad.reduce(function (s, id) { var p = G.S.players[id]; return s + (p && p.contract ? p.contract.wage : 0); }, 0); };
+G.playerBill = function (c) {
+  var S = G.S, t = c.squad.reduce(function (s, id) { var p = S.players[id]; return s + (p && p.contract ? p.contract.wage * (p.loan ? p.loan.pct / 100 : 1) : 0); }, 0);
+  (c.loanOut || []).forEach(function (id) { var p = S.players[id]; if (p && p.loan && p.contract) t += p.contract.wage * (1 - p.loan.pct / 100); });
+  return Math.round(t);
+};
+G.wageBill = function (c) { return G.playerBill(c) + (G.staffBill ? G.staffBill(c) : 0); };
+G.roleOf = function (p) { return p.loan ? p.loan.role : p.contract ? p.contract.role : ''; };
 G.squadOf = function (c) { return c.squad.map(function (id) { return G.S.players[id]; }).filter(Boolean); };
 G.clubStrength = function (c) {
   var ps = G.squadOf(c).map(G.ovr).sort(function (a, b) { return b - a; }).slice(0, 14);

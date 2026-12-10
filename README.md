@@ -24,6 +24,8 @@ Abrí `index.html` en el navegador. No hace falta instalar nada ni usar un servi
 | Mercado | Ventanas de pases (julio-agosto y enero), ofertas, contraofertas y negociación de contrato (sueldo, años y rol prometido). Los clubes de la IA compran, venden y te hacen ofertas. También hay agentes libres, lista de transferibles y rescisiones. |
 | Ojeo | Fuera de tu liga, los atributos se ven como rangos. Los ojeadores revelan los valores reales y el potencial, con un informe y una recomendación. |
 | Finanzas | Taquilla (según capacidad, reputación, forma y precio de la entrada), ingresos comerciales y de TV, premios, sueldos, ventas, y reparto del presupuesto entre fichajes y sueldos. |
+| Cuerpo técnico | Seis puestos con atributos propios: asistente (táctica, motivación, lectura de juego), entrenador de campo, preparador físico, jefe médico, jefe de ojeadores y coordinador de inferiores. Cada uno modifica una parte concreta del juego, y la pantalla muestra el efecto en números. Se contratan, renuevan y despiden, con indemnización. |
+| Préstamos | Se puede pedir un jugador a préstamo (porcentaje del sueldo a cargo, cargo por préstamo, opción de compra y rol prometido) y ofrecer tus jugadores para que otros clubes los pidan. Muestra las estadísticas del jugador durante el préstamo, el regreso automático a fin de temporada y el sueldo compartido en la masa salarial. Los clubes de la IA también se prestan juveniles entre ellos. |
 | Directiva | Un objetivo por temporada según la fuerza del plantel, y una confianza que sube o baja con cada partido. Si cae demasiado, te despiden y podés aceptar ofertas de otros clubes. |
 | Vestuario | Charlas antes del partido y en el entretiempo, y elogios o críticas individuales. Los jugadores se enojan si no se cumple el rol prometido. |
 | Temporadas | Envejecimiento, retiros, vencimiento de contratos, juveniles de la cantera cada año, historial y carrera del entrenador. |
@@ -43,6 +45,7 @@ js/gen.js         generación de jugadores, clubes y mundo
 js/engine.js      motor de partido
 js/world.js       calendario, tablas, resultados, desarrollo, finanzas, directiva, fin de temporada
 js/market.js      ojeo, ofertas, contratos e IA del mercado
+js/staff.js       cuerpo técnico, préstamos y actualización de partidas viejas
 js/ui.js          interfaz: inicio, plantel, ficha de jugador, negociación
 js/ui2.js         interfaz: táctica, entrenamiento, calendario, torneos, fichajes, finanzas, club
 js/match_ui.js    previa, partido en vivo, entretiempo y resumen

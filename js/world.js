@@ -156,6 +156,7 @@ G.applyResult = function (fx, m) {
       var mins = Math.max(0, s.off - s.on);
       p.st.apps += s.sub ? 0 : 1; if (s.sub) p.st.sub++;
       p.st.g += s.g; p.st.as += s.as; p.st.rt += s.rt; p.st.min += mins; p.st.cs += s.cs || 0;
+      if (p.loan && p.loanSt) { p.loanSt.apps++; p.loanSt.g += s.g; p.loanSt.as += s.as; p.loanSt.rt += s.rt; }
       p.st.yc += s.yc ? 1 : 0; p.st.rc += s.rc ? 1 : 0;
       if (m.mom === s) p.st.mom++;
       p.form.push(s.rt); if (p.form.length > 6) p.form.shift();
@@ -188,7 +189,8 @@ G.cupDrawNews = function () {
 };
 G.injure = function (p, club) {
   var inj = G.wpick(G.INJURIES, function (x) { return 60 / (x[1] + 5); });
-  var days = G.ri(inj[1], inj[2]);
+  var mdc = p.club >= 0 ? G.S.clubs[p.club] : null;
+  var days = Math.max(1, Math.round(G.ri(inj[1], inj[2]) * (1.25 - G.sv(mdc, 'MD', 'reh') / 40)));
   p.inj = { n: inj[0], d: days };
   if (club && club.id === G.S.user) G.msg('Cuerpo médico', 'Lesión: ' + G.fullname(p), '<b>' + G.esc(G.fullname(p)) + '</b> sufrió: ' + inj[0].toLowerCase() + '. Tiempo estimado de baja: <b>' + G.durTxt(days) + '</b>.', true, { pid: p.id });
 };
@@ -208,8 +210,9 @@ G.gate = function (c, fx) {
   G.income(c, 'Taquilla', att * c.ticket);
 };
 G.weeklyFinance = function (c) {
-  G.expense(c, 'Sueldos', G.wageBill(c));
-  G.expense(c, 'Personal y operación', Math.round(c.rep * 500 + 5000));
+  G.expense(c, 'Sueldos', G.playerBill(c));
+  G.expense(c, 'Cuerpo técnico', G.staffBill(c));
+  G.expense(c, 'Operación del club', Math.round(c.rep * 300 + 3000));
   G.income(c, 'Comercial', Math.round(c.rep * c.rep * 5));
   G.income(c, 'Televisión', c.div === 0 ? 55000 : 14000);
 };
@@ -262,19 +265,23 @@ G.develop = function (p, c) {
   var minF = 0.65 + 0.55 * Math.min(1, p.minsW / 180);
   var persF = 0.55 + p.hid.prof / 40 + p.a.det / 40;
   var facF = c ? 0.8 + c.facil / 50 : 0.7;
-  var gain = rest ? 0 : base * G.clamp((p.pa - o) / 6, 0, 1.6) * intF * minF * persF * facF;
+  // cuerpo técnico: entrenador de campo (técnica/mental, juveniles) y preparador físico
+  var coachF = 0.8 + (G.sv(c, 'ET', 'tec') + G.sv(c, 'ET', 'men')) / 100;
+  if (age <= 21) coachF *= 0.88 + G.sv(c, 'ET', 'yth') / 80;
+  var physF = 0.75 + G.sv(c, 'PF', 'fis') / 40;
+  var gain = rest ? 0 : base * G.clamp((p.pa - o) / 6, 0, 1.6) * intF * minF * persF * facF * coachF;
   var w = G.PW[p.pos], fk = G.FOCUS[tr.focus] || [], ind = p.train;
   if (gain > 0) {
     G.ATTRS.forEach(function (at) {
       var k = at[0], g = at[2];
       if (p.pos !== 'POR' && g === 'P') return;
-      var m = (w[k] ? 1 : 0.25) * (fk.indexOf(k) >= 0 ? 1.6 : 1) * (ind === g || ind === k ? 2 : 1);
+      var m = (w[k] ? 1 : 0.25) * (fk.indexOf(k) >= 0 ? 1.6 : 1) * (ind === g || ind === k ? 2 : 1) * (g === 'F' ? physF : 1);
       p.a[k] = Math.min(20, p.a[k] + gain / 5 * m * G.rf(0.3, 1.7));
     });
   }
   // declive por edad
   if (age >= 30) {
-    var dec = (age - 29) * 0.009 * (1.3 - p.hid.prof / 40);
+    var dec = (age - 29) * 0.009 * (1.3 - p.hid.prof / 40) * (1.2 - G.sv(c, 'PF', 'fis') / 50);
     G.PHYS.forEach(function (k) { p.a[k] = Math.max(1, p.a[k] - dec * G.rf(0.4, 1.6)); });
     if (age >= 33) ['tec', 'fir', 'dri'].forEach(function (k) { p.a[k] = Math.max(1, p.a[k] - dec * 0.4); });
     ['dec', 'pos', 'ant', 'cmp'].forEach(function (k) { p.a[k] = Math.min(20, p.a[k] + 0.006); });
@@ -291,22 +298,22 @@ G.weeklyClub = function (c) {
   var S = G.S, tr = c.train;
   // familiaridad táctica
   Object.keys(c.fam).forEach(function (f) { if (f !== c.tactic.form) c.fam[f] = Math.max(0, c.fam[f] - 1); });
-  c.fam[c.tactic.form] = Math.min(100, (c.fam[c.tactic.form] || 20) + (tr.focus === 'Táctico' ? 9 : 4));
+  c.fam[c.tactic.form] = Math.min(100, (c.fam[c.tactic.form] || 20) + (tr.focus === 'Táctico' ? 9 : 4) * (0.6 + G.sv(c, 'AT', 'tac') / 25));
   var ps = G.squadOf(c);
   ps.forEach(function (p) {
     G.develop(p, c);
     // riesgo de lesión en entrenamiento
-    if (!p.inj && G.rand() < 0.004 * [0.5, 1, 1.8][tr.int] * p.hid.inj / 10) G.injure(p, c);
+    if (!p.inj && G.rand() < 0.004 * [0.5, 1, 1.8][tr.int] * p.hid.inj / 10 * (1.35 - G.sv(c, 'PF', 'prev') / 30)) G.injure(p, c);
     if (tr.focus === 'Descanso') p.morale = Math.min(100, p.morale + 2);
     p.sharp = Math.max(30, p.sharp - 4);
     // felicidad: minutos vs rol prometido
     if (c.id === S.user && p.contract && !p.inj) {
-      var ri = G.ROLES.indexOf(p.contract.role), share = S.weekGames ? p.minsSeason / Math.max(90, S.userMins) : 1;
+      var ri = G.ROLES.indexOf(G.roleOf(p)), share = S.weekGames ? p.minsSeason / Math.max(90, S.userMins) : 1;
       var played = S.userMins > 300;
       if (played && ri <= 1 && share < G.ROLE_SHARE[ri] * 0.55) { p.unhappy++; p.morale = Math.max(5, p.morale - 3); }
       else p.unhappy = Math.max(0, p.unhappy - 1);
-      if (p.unhappy === 4) G.msg(G.fullname(p), 'Quiero jugar más', 'Míster, me prometieron un rol de <b>' + p.contract.role.toLowerCase() + '</b> y casi no estoy jugando. Si esto sigue así voy a pedir el transferible.', true, { pid: p.id });
-      if (p.unhappy >= 8 && !p.listed) { p.listed = true; G.msg(G.fullname(p), 'Pido salir del club', G.esc(G.fullname(p)) + ' hizo pública su intención de irse. Quedó en la lista de transferibles.', true, { pid: p.id }); }
+      if (p.unhappy === 4) G.msg(G.fullname(p), 'Quiero jugar más', 'Míster, me prometieron un rol de <b>' + G.roleOf(p).toLowerCase() + '</b> y casi no estoy jugando. Si esto sigue así voy a pedir el transferible.', true, { pid: p.id });
+      if (p.unhappy >= 8 && !p.listed && !p.loan) { p.listed = true; G.msg(G.fullname(p), 'Pido salir del club', G.esc(G.fullname(p)) + ' hizo pública su intención de irse. Quedó en la lista de transferibles.', true, { pid: p.id }); }
     }
     p.morale += (65 - p.morale) * 0.05;
     p.value = G.calcValue(p);
@@ -334,7 +341,7 @@ G.endDay = function () {
   Object.keys(S.players).forEach(function (id) {
     var p = S.players[id];
     if (p.inj) { p.inj.d--; if (p.inj.d <= 0) { p.inj = null; p.cond = 70; if (p.club === S.user) G.msg('Cuerpo médico', 'Alta médica: ' + G.fullname(p), G.esc(G.fullname(p)) + ' recibió el alta y vuelve a estar disponible.', false, { pid: p.id }); } return; }
-    var c = p.club >= 0 ? S.clubs[p.club] : null, intR = c ? [1.25, 1, 0.82][c.train.int] : 1;
+    var c = p.club >= 0 ? S.clubs[p.club] : null, intR = c ? [1.25, 1, 0.82][c.train.int] * (0.86 + G.sv(c, 'PF', 'rec') / 70) : 1;
     p.cond = Math.min(100, p.cond + (3.2 + p.a.sta / 20 * 2.5) * intR);
   });
   if (o.wd === 1) {
@@ -344,6 +351,7 @@ G.endDay = function () {
     G.weeklyUserReport();
   }
   G.dailyTransfers();
+  G.dailyLoans();
   G.dailyScouting();
   G.processNegotiations();
   G.calendarEvents(o);
@@ -364,7 +372,9 @@ G.calendarEvents = function (o) {
   if (o.m === 1 && o.d === 1) G.msg('Asociación de Fútbol', 'Se abre el mercado de invierno', 'El mercado de pases permanece abierto hasta el 31 de enero.', false);
   if (o.m === 2 && o.d === 1) G.msg('Asociación de Fútbol', 'Cierre del mercado', 'Se cerró el mercado de pases de invierno. Solo se pueden fichar agentes libres.', false);
   if (o.m === 1 && o.d === 10) {
-    var exp = G.squadOf(S.clubs[S.user]).filter(function (p) { return p.contract && p.contract.years <= 1; });
+    var stE = G.ROLE_KEYS.map(function (r) { return G.staffOf(S.clubs[S.user], r); }).filter(function (s) { return s && s.years <= 1; });
+    if (stE.length) G.msg('Secretaría técnica', 'Cuerpo técnico: contratos que vencen', 'Terminan contrato en junio: ' + stE.map(function (s) { return G.esc(s.fn + ' ' + s.ln) + ' (' + G.STAFF_ROLES[s.role].n.toLowerCase() + ')'; }).join(', ') + '. Podés renovarlos desde Cuerpo técnico.', true);
+    var exp = G.squadOf(S.clubs[S.user]).filter(function (p) { return p.contract && p.contract.years <= 1 && !p.loan; });
     if (exp.length) G.msg('Secretaría técnica', 'Contratos que vencen en junio', 'Estos jugadores terminan contrato a fin de temporada y se irán libres si no renuevan:<ul>' + exp.map(function (p) { return '<li><a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a> (' + p.age + ' años, MED ' + G.ovr(p) + ')</li>'; }).join('') + '</ul>', true);
   }
   // despido
@@ -404,6 +414,9 @@ G.endSeason = function () {
   if (down.indexOf(S.user) >= 0) body += '<p><b>El equipo descendió.</b></p>';
   G.msg('Directiva', 'Balance de la temporada ' + G.seasonLabel(Y), body, true);
   if (uc.conf < 15) S.sacked = true;
+  // vuelven los préstamos y se renueva el cuerpo técnico
+  G.returnAllLoans();
+  G.staffSeasonEnd();
   // contratos, edad, retiros
   S.clubs.forEach(function (c) {
     G.squadOf(c).forEach(function (p) {
@@ -456,18 +469,21 @@ G.endSeason = function () {
 };
 G.assignRolesAI = function (c) { if (c.id !== G.S.user) G.assignRoles(c); };
 G.removePlayer = function (p) {
+  if (p.loan) G.endLoan(p, true);
   if (p.club >= 0) { var c = G.S.clubs[p.club]; c.squad = c.squad.filter(function (x) { return x !== p.id; }); }
   delete G.S.players[p.id]; delete G.S.know[p.id];
 };
 G.releasePlayer = function (p) {
+  if (p.loan) G.endLoan(p, true);
   if (p.club >= 0) { var c = G.S.clubs[p.club]; c.squad = c.squad.filter(function (x) { return x !== p.id; }); if (c.xi) c.xi = c.xi.filter(function (s) { return s.id !== p.id; }); if (c.bench) c.bench = c.bench.filter(function (x) { return x !== p.id; }); }
   p.club = -1; p.contract = null; p.listed = false;
 };
 G.youthIntake = function (c) {
-  var S = G.S, n = G.ri(2, 5), list = [];
+  var S = G.S, ciY = G.sv(c, 'CI', 'yth'), ciC = G.sv(c, 'CI', 'cap');
+  var n = G.ri(2, 4) + (ciC >= 12 ? 1 : 0) + (ciC >= 16 ? 1 : 0), list = [];
   for (var i = 0; i < n; i++) {
-    var p = G.newPlayer(G.pick(G.SQUAD_TEMPLATE), G.clamp(22 + c.youth * 1.3 + G.gauss() * 5, 20, 55), G.ri(16, 17), G.rand() < 0.85 ? 'ARG' : null);
-    p.pa = G.clamp(G.ovr(p) + G.ri(10, 22) + Math.round(c.youth * 0.9) + (G.rand() < 0.05 ? 12 : 0), 30, 95);
+    var p = G.newPlayer(G.pick(G.SQUAD_TEMPLATE), G.clamp(22 + c.youth * 1.3 + (ciY - 10) * 0.6 + G.gauss() * 5, 20, 58), G.ri(16, 17), G.rand() < 0.85 ? 'ARG' : null);
+    p.pa = G.clamp(G.ovr(p) + G.ri(10, 22) + Math.round(c.youth * 0.9) + Math.round((ciY - 10) * 0.7) + (G.rand() < 0.03 + ciC / 400 ? 12 : 0), 30, 95);
     S.players[p.id] = p;
     G.signPlayer(p, c, 300 + c.rep * 6, 3, 'Promesa');
     list.push(p);

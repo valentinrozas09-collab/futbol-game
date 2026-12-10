@@ -154,7 +154,7 @@ U.vTorneos = function () {
 /* ---------- FICHAJES ---------- */
 U.vFichajes = function () {
   var S = G.S, c = U.uc(), f = U.search, open = G.windowOpen();
-  var res = G.search({ pos: f.pos, maxAge: +f.maxAge || 0, minOvr: +f.minOvr || 0, maxVal: +f.maxVal || 0, div: f.div, free: f.free, listed: f.listed, q: f.q });
+  var res = G.search({ pos: f.pos, maxAge: +f.maxAge || 0, minOvr: +f.minOvr || 0, maxVal: +f.maxVal || 0, div: f.div, free: f.free, listed: f.listed, loanable: f.loanable, q: f.q });
   var html = '<div class="row"><h2>Fichajes</h2><span class="sp"></span><span class="tag ' + (open ? 'g' : 'r') + '">Mercado ' + (open ? 'abierto' : 'cerrado') + '</span><span class="small">Presupuesto <b>' + G.money(c.tBud) + '</b> · Sueldos <b>' + G.money(G.wageBill(c)) + '</b> de ' + G.money(c.wBud) + '/sem</span></div>';
   html += '<div class="grid2"><div><div class="box"><div class="row" style="align-items:flex-end">' +
     '<label class="small">Nombre<br><input type="text" id="fq" value="' + G.esc(f.q) + '" style="width:140px"></label>' +
@@ -163,17 +163,17 @@ U.vFichajes = function () {
     '<label class="small">MED mín.<br><input type="number" id="fovr" value="' + G.esc(f.minOvr) + '" style="width:80px"></label>' +
     '<label class="small">Valor máx.<br><input type="number" id="fval" step="100000" value="' + G.esc(f.maxVal) + '" style="width:120px"></label>' +
     '<label class="small">Liga<br><select id="fdiv"><option value="">Todas</option><option value="0" ' + (f.div === '0' ? 'selected' : '') + '>Primera</option><option value="1" ' + (f.div === '1' ? 'selected' : '') + '>Nacional</option></select></label>' +
-    '<label class="small"><input type="checkbox" id="ffree" ' + (f.free ? 'checked' : '') + '> Libres</label><label class="small"><input type="checkbox" id="flist" ' + (f.listed ? 'checked' : '') + '> Transferibles</label><button class="grn" id="fgo">Buscar</button></div></div>';
+    '<label class="small"><input type="checkbox" id="ffree" ' + (f.free ? 'checked' : '') + '> Libres</label><label class="small"><input type="checkbox" id="flist" ' + (f.listed ? 'checked' : '') + '> Transferibles</label><label class="small"><input type="checkbox" id="floan" ' + (f.loanable ? 'checked' : '') + '> Cedibles</label><button class="grn" id="fgo">Buscar</button></div></div>';
   html += '<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Pos</th><th>Jugador</th><th class="num">Edad</th><th class="hide-s">Club</th><th class="num">MED</th><th class="num">Valor</th></tr></thead><tbody>' + res.map(function (p) {
     return '<tr class="cl" data-p="' + p.id + '"><td>' + U.pos(p.pos) + '</td><td class="nm">' + G.esc(G.fullname(p)) + ' ' + (p.listed ? '<span class="tag y">Transferible</span>' : '') + (S.know[p.id] >= 100 ? '<span class="tag g">Ojeado</span>' : '') + '</td><td class="num">' + p.age + '</td><td class="hide-s small">' + (p.club >= 0 ? G.esc(S.clubs[p.club].n) : '<b>Libre</b>') + '</td><td class="num">' + U.ovr(p) + '</td><td class="num">' + G.money(p.value) + '</td></tr>';
   }).join('') + '</tbody></table>' + (res.length ? '' : '<p class="mute">Sin resultados con esos filtros.</p>') + '</div></div><div>';
-  html += '<div class="box"><h3>Ojeadores (' + S.scouts.length + '/3)</h3>' + (S.scouts.length ? S.scouts.map(function (s) { var p = S.players[s.pid]; return '<div class="row small"><a data-p="' + s.pid + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span>' + s.d + ' días</div>'; }).join('') : '<p class="small mute">Sin seguimientos. Abrí la ficha de un jugador para enviar un ojeador y conocer sus atributos y potencial reales.</p>') + '</div>';
-  html += '<div class="box" style="margin-top:12px"><h3>Negociaciones</h3>' + (S.neg.length || S.pending.length ? S.neg.map(function (n) { var p = S.players[n.pid]; return '<div class="small row"><a data-p="' + n.pid + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span>Oferta ' + G.money(n.fee) + ' · esperando respuesta</div>'; }).join('') + S.pending.map(function (n) { var p = S.players[n.pid]; return '<div class="small row"><a data-p="' + n.pid + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span><button class="pri" data-neg="' + n.pid + '" style="min-height:32px;padding:4px 10px">Negociar contrato</button></div>'; }).join('') : '<p class="small mute">No hay negociaciones abiertas.</p>') + '</div>';
+  html += '<div class="box"><h3>Ojeadores (' + S.scouts.length + '/' + G.maxScouts() + ')</h3>' + (S.scouts.length ? S.scouts.map(function (s) { var p = S.players[s.pid]; return '<div class="row small"><a data-p="' + s.pid + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span>' + s.d + ' días</div>'; }).join('') : '<p class="small mute">Sin seguimientos. Abrí la ficha de un jugador para enviar un ojeador y conocer sus atributos y potencial reales.</p>') + '</div>';
+  html += '<div class="box" style="margin-top:12px"><h3>Negociaciones</h3>' + (S.neg.length || S.pending.length ? S.neg.map(function (n) { var p = S.players[n.pid]; return '<div class="small row"><a data-p="' + n.pid + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span>' + (n.t === 'loan' ? 'Pedido de préstamo (' + n.pct + '% del sueldo)' : 'Oferta ' + G.money(n.fee)) + ' · esperando respuesta</div>'; }).join('') + S.pending.map(function (n) { var p = S.players[n.pid]; return '<div class="small row"><a data-p="' + n.pid + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span><button class="pri" data-neg="' + n.pid + '" style="min-height:32px;padding:4px 10px">Negociar contrato</button></div>'; }).join('') : '<p class="small mute">No hay negociaciones abiertas.</p>') + '</div>';
   var listed = G.squadOf(c).filter(function (p) { return p.listed; });
   html += '<div class="box" style="margin-top:12px"><h3>Tus transferibles</h3>' + (listed.length ? listed.map(function (p) { return '<div class="small row"><a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span>' + G.money(p.value) + '</div>'; }).join('') : '<p class="small mute">Declarar transferible a un jugador atrae ofertas de otros clubes.</p>') + '</div>';
   html += '<div class="box" style="margin-top:12px"><h3>Últimos movimientos</h3>' + S.news.filter(function (n) { return /ficha|compra|incorpora/.test(n.t); }).slice(0, 8).map(function (n) { return '<p class="small" style="margin:0 0 5px">' + G.esc(n.t) + '</p>'; }).join('') + '</div></div></div>';
   $('#view').innerHTML = html;
-  var go = function () { U.search = { q: $('#fq').value, pos: $('#fpos').value, maxAge: $('#fage').value, minOvr: $('#fovr').value, maxVal: $('#fval').value, div: $('#fdiv').value, free: $('#ffree').checked, listed: $('#flist').checked }; U.vFichajes(); U.bindLinks($('#view')); };
+  var go = function () { U.search = { q: $('#fq').value, pos: $('#fpos').value, maxAge: $('#fage').value, minOvr: $('#fovr').value, maxVal: $('#fval').value, div: $('#fdiv').value, free: $('#ffree').checked, listed: $('#flist').checked, loanable: $('#floan').checked }; U.vFichajes(); U.bindLinks($('#view')); };
   $('#fgo').onclick = go;
   $('#fq').onkeydown = function (e) { if (e.key === 'Enter') go(); };
   document.querySelectorAll('[data-neg]').forEach(function (b) { b.onclick = function () { var pd = S.pending.filter(function (x) { return x.pid === +b.dataset.neg; })[0]; U.negotiate(pd.pid, pd.fee); }; });
@@ -201,7 +201,7 @@ U.vClub = function () {
   var slots = U.slots();
   $('#view').innerHTML = '<h2>' + G.esc(m.name) + ' · ' + G.esc(c.n) + '</h2><div class="grid2"><div><div class="box"><h3>Directiva</h3><div class="kv"><div><small>Objetivo</small><b style="font-size:16px">' + G.esc(c.obj) + '</b></div><div><small>Predicción de la prensa</small><b>' + c.pred + 'º</b></div><div><small>Posición actual</small><b>' + (G.posOf(c.id) || '-') + 'º</b></div><div><small>Confianza</small><b>' + Math.round(c.conf) + '%</b></div></div>' + U.bar(c.conf) + '</div>' +
     '<div class="box" style="margin-top:12px"><h3>Carrera del entrenador</h3>' + (m.hist.length ? '<table><thead><tr><th>Temporada</th><th>Club</th><th>Liga</th><th class="num">Pos.</th><th>Objetivo</th></tr></thead><tbody>' + m.hist.map(function (h) { return '<tr><td>' + h.y + '</td><td>' + G.esc(h.club) + '</td><td>' + h.div + '</td><td class="num">' + h.pos + 'º</td><td class="small">' + G.esc(h.obj) + (h.cup ? ' · Copa' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="small mute">Tu primera temporada está en curso.</p>') + '<p class="small"><b>Títulos:</b> ' + (m.trophies.length ? m.trophies.map(G.esc).join(', ') : 'ninguno todavía') + '</p></div>' +
-    '<div class="box" style="margin-top:12px"><h3>Cómo se juega</h3><ul class="small" style="margin:0;padding-left:18px"><li><b>Continuar</b> avanza los días hasta el próximo partido o hasta que llegue un mensaje importante.</li><li>Armá el equipo en <b>Táctica</b>: formación, instrucciones y once. La familiaridad con la formación sube semana a semana.</li><li>El <b>estado físico</b> baja en cada partido y se recupera con los días. Rotá para evitar lesiones.</li><li>Los jugadores fuera de tu liga se ven con rangos: enviá <b>ojeadores</b> para conocer su nivel real y su potencial.</li><li>Ofertá en <b>Fichajes</b> durante los mercados (julio–agosto y enero). Los agentes libres se pueden fichar siempre.</li><li>Si prometés un rol y no lo cumplís, el jugador se enoja y pide irse.</li><li>Cumplí el objetivo de la directiva: si la confianza se derrumba, te despiden.</li></ul></div></div>' +
+    '<div class="box" style="margin-top:12px"><h3>Cómo se juega</h3><ul class="small" style="margin:0;padding-left:18px"><li><b>Continuar</b> avanza los días hasta el próximo partido o hasta que llegue un mensaje importante.</li><li>Armá el equipo en <b>Táctica</b>: formación, instrucciones y once. La familiaridad con la formación sube semana a semana.</li><li>El <b>estado físico</b> baja en cada partido y se recupera con los días. Rotá para evitar lesiones.</li><li>Los jugadores fuera de tu liga se ven con rangos: enviá <b>ojeadores</b> para conocer su nivel real y su potencial.</li><li>Ofertá en <b>Fichajes</b> durante los mercados (julio–agosto y enero). Los agentes libres se pueden fichar siempre.</li><li>Si prometés un rol y no lo cumplís, el jugador se enoja y pide irse.</li><li>El <b>cuerpo técnico</b> potencia el desarrollo, la recuperación, la prevención de lesiones, el ojeo, la cantera y las charlas.</li><li>Cedé juveniles a <b>préstamo</b> para que sumen minutos, o pedí prestados jugadores que no juegan en sus clubes (con opción de compra).</li><li>Cumplí el objetivo de la directiva: si la confianza se derrumba, te despiden.</li></ul></div></div>' +
     '<div><div class="box"><h3>Partida</h3><div class="row"><button class="grn" id="sv">Guardar</button><button id="ex">Exportar partida</button><button id="nw">Nueva partida</button></div><p class="small mute">El guardado queda en este navegador. Para no perderla, exportala y guardá el texto.</p><div id="exo"></div></div>' +
     '<div class="box" style="margin-top:12px"><h3>Partidas guardadas</h3>' + (Object.keys(slots).length ? Object.keys(slots).map(function (k) { return '<div class="row small" style="margin-bottom:6px"><span>' + G.esc(slots[k].name) + '<br><span class="mute">' + G.esc(slots[k].date) + '</span></span><span class="sp"></span><button data-ld="' + k + '">Cargar</button></div>'; }).join('') : '<p class="small mute">Sin partidas guardadas.</p>') + '</div>' +
     '<div class="box" style="margin-top:12px"><h3>Club</h3><p class="small">' + G.esc(c.stadium) + ' · ' + c.cap.toLocaleString('es-AR') + ' lugares<br>Reputación ' + U.stars(c.rep / 20) + '<br>Instalaciones de entrenamiento ' + c.facil + '/20 · Cantera ' + c.youth + '/20</p></div></div></div>';
@@ -261,4 +261,62 @@ U.sackedView = function () {
     };
   });
   $('#nw').onclick = U.startScreen;
+};
+
+/* ---------- CUERPO TÉCNICO ---------- */
+U.staffImpact = function (c) {
+  var sv = function (r, k) { return G.sv(c, r, k); }, pct = function (x) { var v = Math.round((x - 1) * 100); return (v > 0 ? '+' : '') + v + '%'; };
+  return {
+    AT: 'Familiaridad táctica por semana: +' + (4 * (0.6 + sv('AT', 'tac') / 25)).toFixed(1) + ' puntos. Efecto de las charlas: ' + pct(0.6 + sv('AT', 'mot') / 25) + '.',
+    ET: 'Desarrollo general: ' + pct(0.8 + (sv('ET', 'tec') + sv('ET', 'men')) / 100) + '. Juveniles (hasta 21): ' + pct((0.8 + (sv('ET', 'tec') + sv('ET', 'men')) / 100) * (0.88 + sv('ET', 'yth') / 80)) + '.',
+    PF: 'Recuperación diaria: ' + pct(0.86 + sv('PF', 'rec') / 70) + '. Lesiones en entrenamiento: ' + pct(1.35 - sv('PF', 'prev') / 30) + '. Crecimiento físico: ' + pct(0.75 + sv('PF', 'fis') / 40) + '.',
+    MD: 'Lesiones en partidos: ' + pct(1.3 - (sv('MD', 'prev') + sv('MD', 'fis')) / 70) + '. Tiempo de baja: ' + pct(1.25 - sv('MD', 'reh') / 40) + '.',
+    OJ: 'Ojeadores simultáneos: ' + G.maxScouts() + '. Duración de los informes: ' + pct(1.3 - sv('OJ', 'red') / 35) + '. Conocimiento inicial fuera de tu liga: ' + Math.min(60, 14 + sv('OJ', 'jca')) + '%.',
+    CI: 'Juveniles por año: ' + (2 + (sv('CI', 'cap') >= 12 ? 1 : 0) + (sv('CI', 'cap') >= 16 ? 1 : 0)) + ' a ' + (4 + (sv('CI', 'cap') >= 12 ? 1 : 0) + (sv('CI', 'cap') >= 16 ? 1 : 0)) + '. Calidad: ' + (sv('CI', 'yth') >= 10 ? '+' : '') + Math.round((sv('CI', 'yth') - 10) * 0.6) + ' MED y ' + (sv('CI', 'yth') >= 10 ? '+' : '') + Math.round((sv('CI', 'yth') - 10) * 0.7) + ' de potencial.'
+  };
+};
+U.attrVal = function (v) { var cl = v >= 16 ? 'a4' : v >= 11 ? 'a3' : v >= 6 ? 'a2' : 'a1'; return '<b class="' + cl + '">' + v + '</b>'; };
+U.vStaff = function () {
+  var S = G.S, c = U.uc(), imp = U.staffImpact(c);
+  var html = '<div class="row"><h2>Cuerpo técnico</h2><span class="sp"></span><span class="small">Sueldos del cuerpo técnico <b>' + G.money(G.staffBill(c)) + '/sem</b> · Masa salarial total ' + G.money(G.wageBill(c)) + ' de ' + G.money(c.wBud) + '</span></div><p class="small mute">Cada puesto influye en una parte del juego. Un puesto vacante funciona como un profesional muy flojo (5/20). Despedir a alguien cuesta la mitad de lo que le queda de contrato.</p><div class="grid2e">';
+  html += G.ROLE_KEYS.map(function (r) {
+    var R = G.STAFF_ROLES[r], s = G.staffOf(c, r);
+    var body = s ? '<div class="row"><b style="font-size:17px">' + G.esc(s.fn + ' ' + s.ln) + '</b><span class="small mute">' + s.age + ' años</span><span class="sp"></span><span class="small">' + G.money(s.wage) + '/sem · hasta jun ' + (S.year + s.years) + '</span></div>' + Object.keys(R.a).map(function (k) { return '<div class="at"><span>' + R.a[k] + '</span>' + U.attrVal(s.a[k]) + '</div>'; }).join('')
+      : '<div class="note err small">Puesto vacante.</div>';
+    return '<div class="box"><h3>' + R.n + '</h3><p class="small mute" style="margin-top:0">' + R.fx + '</p>' + body + '<p class="small" style="margin:8px 0">' + imp[r] + '</p><div class="row"><button class="' + (s ? '' : 'pri') + '" data-find="' + r + '">' + (s ? 'Buscar reemplazo' : 'Contratar') + '</button>' + (s && s.years <= 1 ? '<button class="grn" data-ren="' + s.id + '">Renovar 2 años (+10%)</button>' : '') + (s ? '<button class="dng" data-fire="' + s.id + '">Despedir</button>' : '') + '</div><div id="sm' + r + '"></div></div>';
+  }).join('');
+  $('#view').innerHTML = html + '</div>';
+  document.querySelectorAll('[data-find]').forEach(function (b) { b.onclick = function () { U.staffMarket(b.dataset.find); }; });
+  document.querySelectorAll('[data-ren]').forEach(function (b) {
+    b.onclick = function () { var s = S.staff[+b.dataset.ren], nw = Math.round(s.wage * 1.1 / 100) * 100; if (G.wageBill(c) - s.wage + nw > c.wBud) return U.toast('Superaría la masa salarial.'); s.wage = nw; s.years += 2; U.toast('Renovado hasta junio ' + (S.year + s.years) + '.'); U.vStaff(); };
+  });
+  document.querySelectorAll('[data-fire]').forEach(function (b) {
+    b.onclick = function () {
+      var s = S.staff[+b.dataset.fire], cost = Math.round(s.wage * 52 * Math.max(0, s.years) * 0.5);
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirmar (' + G.money(cost) + ')'; return; }
+      G.fireStaff(s); U.toast(G.esc(s.fn + ' ' + s.ln) + ' dejó el club.'); U.vStaff();
+    };
+  });
+};
+U.staffMarket = function (role) {
+  var S = G.S, c = U.uc(), R = G.STAFF_ROLES[role], cur = G.staffOf(c, role);
+  var list = Object.values(S.staff).filter(function (s) { return s.club < 0 && s.role === role; }).sort(function (a, b) { return G.staffQ(b) - G.staffQ(a); });
+  var keys = Object.keys(R.a);
+  var html = '<div class="mdh"><div><h2 style="margin:0">' + R.n + ': candidatos</h2><div class="small">' + R.fx + '</div></div><button class="x">✕</button></div><div class="mdb">' + (cur ? '<p class="small mute">Actual: ' + G.esc(cur.fn + ' ' + cur.ln) + ' (' + keys.map(function (k) { return R.a[k] + ' ' + cur.a[k]; }).join(', ') + '). Si contratás a otro, se le paga la mitad de su contrato restante.</p>' : '') +
+    '<div class="scroll"><table><thead><tr><th>Nombre</th><th class="num">Edad</th>' + keys.map(function (k) { return '<th class="num">' + R.a[k] + '</th>'; }).join('') + '<th class="num">Pretensión</th><th></th></tr></thead><tbody>' + list.map(function (s) {
+      return '<tr><td class="nm">' + G.esc(s.fn + ' ' + s.ln) + '</td><td class="num">' + s.age + '</td>' + keys.map(function (k) { return '<td class="num">' + U.attrVal(s.a[k]) + '</td>'; }).join('') + '<td class="num">' + G.money(G.staffDemand(s, c)) + '/sem</td><td><button class="small" data-hire="' + s.id + '" style="min-height:34px;padding:4px 10px">Negociar</button></td></tr>';
+    }).join('') + '</tbody></table></div><div id="hmsg"></div></div>';
+  U.modal(html);
+  document.querySelectorAll('[data-hire]').forEach(function (b) {
+    b.onclick = function () {
+      var s = S.staff[+b.dataset.hire], d = G.staffDemand(s, c);
+      $('#hmsg').innerHTML = '<div class="box" style="margin-top:12px"><h3>Contrato para ' + G.esc(s.fn + ' ' + s.ln) + '</h3><div class="row" style="align-items:flex-end"><label class="small">Sueldo semanal<br><input type="number" id="hw" step="100" value="' + d + '" style="width:130px"></label><label class="small">Años<br><select id="hy"><option>1</option><option selected>2</option><option>3</option></select></label><button class="pri" id="hok">Proponer</button></div><div id="hr"></div></div>';
+      $('#hok').onclick = function () {
+        var r = G.offerStaff(s.id, Math.round(+$('#hw').value), +$('#hy').value);
+        $('#hr').innerHTML = '<div class="note ' + (r.ok ? 'ok' : 'err') + '">' + G.esc(r.msg) + '</div>';
+        if (r.ask) $('#hw').value = r.ask;
+        if (r.ok) { $('#hok').disabled = true; U.render(); }
+      };
+    };
+  });
 };

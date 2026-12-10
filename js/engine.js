@@ -249,11 +249,12 @@ G.Match.prototype.penalty = function (at, pre) {
 G.Match.prototype.fatigue = function (side) {
   var t = side.tac, self = this;
   var mult = (1 + 0.22 * (t.press - 1)) * (1 + 0.12 * (t.tempo - 1));
+  if (side.medF == null) side.medF = 1.3 - (G.sv(side.club, 'MD', 'prev') + G.sv(side.club, 'MD', 'fis')) / 70;
   side.on.slice().forEach(function (s) {
     var p = G.S.players[s.id];
     var d = (s.pos === 'POR' ? 0.08 : 0.34) * (1.45 - p.a.sta / 20 * 0.8) * mult * (self.min > 90 ? 1.2 : 1);
     s.cond = Math.max(20, s.cond - d);
-    var ip = 0.00011 * (p.hid.inj / 9) * (s.cond < 60 ? 2.2 : 1) * (1 + 0.3 * (t.press - 1));
+    var ip = 0.00011 * (p.hid.inj / 9) * (s.cond < 60 ? 2.2 : 1) * (1 + 0.3 * (t.press - 1)) * side.medF;
     if (!s.inj && G.rand() < ip) {
       s.inj = true;
       self.log(self.min, side.idx, 'inj', self.nm(s) + ' se toma la pierna y pide asistencia médica. No puede seguir.', s.id);

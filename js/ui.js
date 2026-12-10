@@ -20,6 +20,8 @@ U.status = function (p) {
   if (p.inj) s += '<span class="tag r" title="' + G.esc(p.inj.n) + '">Lesión ' + p.inj.d + 'd</span>';
   if (p.sus > 0) s += '<span class="tag r">Susp. ' + p.sus + '</span>';
   if (p.listed) s += '<span class="tag y">Transferible</span>';
+  if (p.loanListed) s += '<span class="tag y">Cedible</span>';
+  if (p.loan) s += '<span class="tag">' + (p.loan.from === G.S.user ? 'Cedido a ' + G.esc(G.S.clubs[p.club].ab) : 'A préstamo') + '</span>';
   if (p.unhappy >= 4) s += '<span class="tag r">Descontento</span>';
   if (p.train && p.train.indexOf('pos:') === 0) s += '<span class="tag">→' + p.train.slice(4) + '</span>';
   return s;
@@ -39,7 +41,7 @@ U.save = function (quiet) {
   } catch (e) { if (!quiet) U.toast('No se pudo guardar en este navegador. Usá “Exportar partida”.'); }
 };
 U.load = function (json) {
-  G.S = JSON.parse(json);
+  G.migrate(JSON.parse(json));
   U.view = 'inicio'; U.msgSel = null; U.boot();
 };
 
@@ -54,11 +56,11 @@ U.render = function () {
   var um = G.userMatchToday();
   $('#top').innerHTML = '<div class="cl">' + U.crest(c, 38) + '<div><b>' + G.esc(c.n) + '</b><div class="meta"><span>' + G.fmtDate(S.day, true) + '</span><span>' + G.LEAGUES[c.div].short + ' · ' + (G.posOf(c.id) || '-') + 'º</span><span>Caja ' + G.money(c.bal) + '</span></div></div></div><span class="sp"></span><button class="pri" id="go">' + (um ? 'Ir al partido' : 'Continuar') + '</button>';
   var unread = S.inbox.filter(function (m) { return !m.read; }).length;
-  var tabs = [['inicio', 'Inicio'], ['plantel', 'Plantel'], ['tactica', 'Táctica'], ['entreno', 'Entrenamiento'], ['calendario', 'Calendario'], ['torneos', 'Torneos'], ['fichajes', 'Fichajes'], ['finanzas', 'Finanzas'], ['club', 'Club']];
+  var tabs = [['inicio', 'Inicio'], ['plantel', 'Plantel'], ['tactica', 'Táctica'], ['entreno', 'Entrenamiento'], ['calendario', 'Calendario'], ['torneos', 'Torneos'], ['fichajes', 'Fichajes'], ['staff', 'Cuerpo técnico'], ['finanzas', 'Finanzas'], ['club', 'Club']];
   $('#tabs').innerHTML = tabs.map(function (t) { return '<a href="#' + t[0] + '" class="' + (U.view === t[0] ? 'on' : '') + '" data-v="' + t[0] + '">' + t[1] + (t[0] === 'inicio' && unread ? '<span class="bd">' + unread + '</span>' : '') + '</a>'; }).join('');
   $('#go').onclick = U.cont;
   $('#tabs').onclick = function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); U.go(a.dataset.v); };
-  ({ inicio: U.vInicio, plantel: U.vPlantel, tactica: U.vTactica, entreno: U.vEntreno, calendario: U.vCal, torneos: U.vTorneos, fichajes: U.vFichajes, finanzas: U.vFin, club: U.vClub }[U.view] || U.vInicio)();
+  ({ inicio: U.vInicio, plantel: U.vPlantel, tactica: U.vTactica, entreno: U.vEntreno, calendario: U.vCal, torneos: U.vTorneos, fichajes: U.vFichajes, staff: U.vStaff, finanzas: U.vFin, club: U.vClub }[U.view] || U.vInicio)();
   U.bindLinks($('#view'));
 };
 U.go = function (v) { U.view = v; try { history.replaceState(null, '', '#' + v); } catch (e) { } U.render(); window.scrollTo(0, 0); };
@@ -118,6 +120,7 @@ U.showMsg = function () {
   document.querySelectorAll('#ml li').forEach(function (li) { li.classList.toggle('on', +li.dataset.m === m.id); });
   var acts = '';
   if (m.act === 'aioffer' && !m.done) acts = '<div class="row"><button class="grn" data-a="accept">Aceptar</button><button data-a="counter">Pedir 25% más</button><button class="dng" data-a="reject">Rechazar</button></div>';
+  if (m.act === 'loanoffer' && !m.done) acts = '<div class="row"><button class="grn" data-a="laccept">Aceptar préstamo</button><button class="dng" data-a="lreject">Rechazar</button></div>';
   if (m.act === 'negotiate' && G.S.pending.some(function (x) { return x.pid === m.pid; })) acts = '<button class="pri" data-a="neg">Negociar contrato</button>';
   if (m.act === 'rebid' && !m.done) acts = '<button class="pri" data-a="rebid">Ofertar ' + G.money(m.fee) + '</button>';
   if (m.pid && S.players[m.pid]) acts += ' <button data-a="pl">Ver jugador</button>';
@@ -127,6 +130,7 @@ U.showMsg = function () {
     b.onclick = function () {
       var a = b.dataset.a;
       if (a === 'pl') return U.player(m.pid);
+      if (a === 'laccept' || a === 'lreject') { var le = G.respondLoanOffer(m, a === 'laccept'); if (le) U.toast(le); return U.render(); }
       if (a === 'neg') { var pd = S.pending.filter(function (x) { return x.pid === m.pid; })[0]; return U.negotiate(m.pid, pd.fee); }
       if (a === 'rebid') { var err = G.makeBid(m.pid, m.fee); m.done = true; U.toast(err || 'Oferta enviada. Responderán en unos días.'); return U.render(); }
       var e = G.respondOffer(m.id, a); if (e) U.toast(e); U.render();
@@ -154,8 +158,10 @@ U.vPlantel = function () {
   var th = function (k, t, cl) { return '<th class="s ' + (cl || '') + '" data-s="' + k + '">' + t + (s.k === k ? (s.d > 0 ? ' ▲' : ' ▼') : '') + '</th>'; };
   $('#view').innerHTML = '<div class="row"><h2>Plantel</h2><span class="sp"></span><span class="mute small">' + ps.length + ' jugadores · Edad media ' + (ps.reduce(function (a, p) { return a + p.age; }, 0) / ps.length).toFixed(1) + ' · Sueldos ' + G.money(G.wageBill(c)) + '/sem</span></div><div class="scroll"><table><thead><tr>' + th('pos', 'Pos') + th('nm', 'Jugador') + th('age', 'Edad', 'num') + th('ovr', 'MED', 'num') + th('cond', 'Físico') + th('mor', 'Moral', 'hide-s') + th('frm', 'Forma', 'num') + th('apps', 'PJ', 'num') + th('g', 'Goles', 'num') + th('val', 'Valor', 'num hide-s') + th('wage', 'Sueldo', 'num hide-s') + th('ct', 'Contrato', 'num hide-s') + '</tr></thead><tbody>' + ps.map(function (p) {
     var fa = U.avgForm(p);
-    return '<tr class="cl" data-p="' + p.id + '"><td>' + U.pos(p.pos) + '</td><td class="nm">' + (xiIds.indexOf(p.id) >= 0 ? '<b>' : '') + G.esc(G.fullname(p)) + (xiIds.indexOf(p.id) >= 0 ? '</b>' : '') + ' ' + U.status(p) + '<div class="small mute">' + G.esc(p.contract.role) + (c.captain === p.id ? ' · Capitán' : '') + '</div></td><td class="num">' + p.age + '</td><td class="num">' + U.ovr(p) + '</td><td>' + U.bar(p.cond) + '</td><td class="hide-s small">' + U.morTxt(p.morale) + '</td><td class="num">' + (fa ? fa.toFixed(2) : '-') + '</td><td class="num">' + (p.st.apps + p.st.sub) + '</td><td class="num">' + p.st.g + '</td><td class="num hide-s">' + G.money(p.value) + '</td><td class="num hide-s">' + G.money(p.contract.wage) + '</td><td class="num hide-s">' + (G.S.year + p.contract.years) + '</td></tr>';
+    return '<tr class="cl" data-p="' + p.id + '"><td>' + U.pos(p.pos) + '</td><td class="nm">' + (xiIds.indexOf(p.id) >= 0 ? '<b>' : '') + G.esc(G.fullname(p)) + (xiIds.indexOf(p.id) >= 0 ? '</b>' : '') + ' ' + U.status(p) + '<div class="small mute">' + G.esc(G.roleOf(p)) + (c.captain === p.id ? ' · Capitán' : '') + '</div></td><td class="num">' + p.age + '</td><td class="num">' + U.ovr(p) + '</td><td>' + U.bar(p.cond) + '</td><td class="hide-s small">' + U.morTxt(p.morale) + '</td><td class="num">' + (fa ? fa.toFixed(2) : '-') + '</td><td class="num">' + (p.st.apps + p.st.sub) + '</td><td class="num">' + p.st.g + '</td><td class="num hide-s">' + G.money(p.value) + '</td><td class="num hide-s">' + G.money(p.contract.wage) + '</td><td class="num hide-s">' + (G.S.year + p.contract.years) + '</td></tr>';
   }).join('') + '</tbody></table></div>';
+  var out = (c.loanOut || []).map(function (id) { return G.S.players[id]; }).filter(Boolean);
+  if (out.length) $('#view').insertAdjacentHTML('beforeend', '<h3 style="margin-top:20px">Jugadores cedidos</h3><div class="scroll"><table><thead><tr><th>Pos</th><th>Jugador</th><th class="num">Edad</th><th class="num">MED</th><th>Club</th><th class="num">PJ</th><th class="num">Goles</th><th class="num">Prom.</th><th class="num">Sueldo que pagás</th></tr></thead><tbody>' + out.map(function (p) { var ls = p.loanSt || {}; return '<tr class="cl" data-p="' + p.id + '"><td>' + U.pos(p.pos) + '</td><td class="nm">' + G.esc(G.fullname(p)) + '</td><td class="num">' + p.age + '</td><td class="num">' + U.ovr(p) + '</td><td>' + U.crest(G.S.clubs[p.club], 18) + ' ' + G.esc(G.S.clubs[p.club].n) + '</td><td class="num">' + (ls.apps || 0) + '</td><td class="num">' + (ls.g || 0) + '</td><td class="num">' + (ls.apps ? (ls.rt / ls.apps).toFixed(2) : '-') + '</td><td class="num">' + G.money(Math.round(p.contract.wage * (1 - p.loan.pct / 100))) + '</td></tr>'; }).join('') + '</tbody></table></div>');
   document.querySelectorAll('th[data-s]').forEach(function (t) { t.onclick = function () { var k = t.dataset.s; if (U.sort.k === k) U.sort.d *= -1; else U.sort = { k: k, d: 1 }; U.vPlantel(); U.bindLinks($('#view')); }; });
 };
 
@@ -196,9 +202,20 @@ U.player = function (pid) {
   html += '<div class="row" style="margin-top:16px" id="pact"></div><div id="pmsg"></div></div>';
   U.modal(html);
   var acts = $('#pact'), add = function (t, fn, cl) { var b = document.createElement('button'); b.textContent = t; if (cl) b.className = cl; b.onclick = fn; acts.appendChild(b); };
-  if (mine) {
+  if (p.loan) {
+    var lf = S.clubs[p.loan.from];
+    $('#pmsg').innerHTML = '<div class="note">' + (p.loan.from === S.user ? 'Cedido a <b>' + G.esc(club.n) + '</b>' : 'A préstamo desde <b>' + G.esc(lf.n) + '</b>') + ' hasta fin de temporada. El club que lo recibe paga el ' + p.loan.pct + '% del sueldo' + (p.loan.opt ? '; opción de compra: ' + G.money(p.loan.opt) : '') + '. En el préstamo: ' + (p.loanSt ? p.loanSt.apps + ' PJ, ' + p.loanSt.g + ' goles, promedio ' + (p.loanSt.apps ? (p.loanSt.rt / p.loanSt.apps).toFixed(2) : '-') : '-') + '.</div>';
+  }
+  if (p.loan && p.loan.from === S.user) {
+    /* solo seguimiento */
+  } else if (mine && p.loan) {
     add('Elogiar', function () { U.talk(p, 'praise'); });
     add('Criticar', function () { U.talk(p, 'crit'); });
+    if (p.loan.opt) add('Ejercer opción de compra (' + G.money(p.loan.opt) + ')', function () { var e = G.exerciseOption(p); U.toast(e || G.esc(G.fullname(p)) + ' ya es jugador del club.'); if (!e) { U.player(pid); U.render(); } }, 'pri');
+  } else if (mine) {
+    add('Elogiar', function () { U.talk(p, 'praise'); });
+    add('Criticar', function () { U.talk(p, 'crit'); });
+    add(p.loanListed ? 'Quitar de cedibles' : 'Ofrecer a préstamo', function () { p.loanListed = !p.loanListed; U.player(pid); U.render(); });
     add(p.listed ? 'Quitar de transferibles' : 'Declarar transferible', function () { p.listed = !p.listed; U.player(pid); U.render(); });
     if (p.contract.years <= 2) add('Renovar contrato', function () { U.negotiate(pid, 0, true); }, 'grn');
     add('Rescindir', function () { U.release(p); }, 'dng');
@@ -206,9 +223,14 @@ U.player = function (pid) {
     var pend = S.pending.filter(function (x) { return x.pid === pid; })[0];
     if (pend) add('Negociar contrato', function () { U.negotiate(pid, pend.fee); }, 'pri');
     else if (!club) add('Ofrecer contrato', function () { U.negotiate(pid, 0); }, 'pri');
-    else add('Hacer oferta', function () { U.bid(p); }, 'pri');
+    else if (!p.loan) { add('Hacer oferta', function () { U.bid(p); }, 'pri'); add('Pedir a préstamo', function () { U.loanForm(p); }); }
     if (kn < 100) add(S.scouts.some(function (s) { return s.pid === pid; }) ? 'Ojeador en camino…' : 'Enviar ojeador (' + G.money(G.SCOUT_COST) + ')', function () { var e = G.startScout(pid); U.toast(e || 'Un ojeador sigue a ' + G.esc(G.fullname(p)) + '. Recibirás su informe.'); if (!e) U.player(pid); });
   }
+};
+U.loanForm = function (p) {
+  var c = U.uc(), rl = G.ROLES[Math.min(3, G.expectedRole(p, c))];
+  $('#pmsg').innerHTML = '<div class="box" style="margin-top:12px"><h3>Pedido de préstamo a ' + G.esc(G.S.clubs[p.club].n) + '</h3><p class="small mute">Hasta fin de temporada. Su sueldo es ' + G.money(p.contract.wage) + '/sem. Los clubes ceden suplentes y juveniles con más facilidad, sobre todo si cubrís buena parte del sueldo y les prometés minutos.' + (G.windowOpen() ? '' : ' <b>Mercado cerrado.</b>') + '</p><div class="row" style="align-items:flex-end"><label class="small">Sueldo a tu cargo<br><select id="lpct">' + [25, 50, 75, 100].map(function (x) { return '<option value="' + x + '" ' + (x === 75 ? 'selected' : '') + '>' + x + '%</option>'; }).join('') + '</select></label><label class="small">Cargo por préstamo<br><input type="number" id="lfee" step="10000" min="0" value="0" style="width:130px"></label><label class="small">Opción de compra (0 = sin opción)<br><input type="number" id="lopt" step="10000" min="0" value="0" style="width:150px"></label><label class="small">Rol prometido<br><select id="lrole">' + G.ROLES.map(function (r) { return '<option ' + (r === rl ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></label><button class="pri" id="lok">Enviar pedido</button></div></div>';
+  $('#lok').onclick = function () { var e = G.loanRequest(p.id, +$('#lpct').value, Math.max(0, Math.round(+$('#lfee').value)), Math.max(0, Math.round(+$('#lopt').value)), $('#lrole').value); $('#pmsg').insertAdjacentHTML('beforeend', '<div class="note ' + (e ? 'err' : 'ok') + '">' + (e || 'Pedido enviado. Responderán en unos días.') + '</div>'); };
 };
 U.talk = function (p, kind) {
   var fa = U.avgForm(p), r, d;
