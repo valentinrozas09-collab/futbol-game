@@ -60,5 +60,6 @@ Abrí `nombres.js` (en la carpeta principal), cambiá el texto entre comillas y 
 
 - Nombre, sigla, ciudad, estadio, colores y diseño del escudo (liso, franjas, banda, faja, mitades o V) de los 32 clubes argentinos y de los 12 extranjeros.
 - Nombre largo y corto de Primera, Nacional, la copa nacional y la copa internacional.
+- Nombres de jugadores: por club (sección `jugadores`, con posición opcional) o uno puntual por su nombre actual (sección `renombrar`). Solo cambia el nombre; la calidad, la edad y el puesto siguen siendo los del juego. El nombre queda asignado a ese jugador aunque cambie de club.
 
 Los cambios se aplican a las partidas nuevas y también a las guardadas. Cada línea corresponde siempre al mismo club, así que no hay que cambiar el orden ni agregar o quitar clubes. Si un dato está mal escrito (por ejemplo un color que no tiene formato `#RRGGBB`), el juego lo ignora y usa el valor original. Los textos que ya quedaron escritos en el pasado (noticias, mensajes y trofeos ganados) conservan el nombre que tenían en ese momento.

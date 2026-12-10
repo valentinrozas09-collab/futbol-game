@@ -1,8 +1,8 @@
 /* =====================================================================
    NOMBRES DEL JUEGO
    ---------------------------------------------------------------------
-   Desde este archivo podés cambiar los nombres de los clubes, las ligas
-   y las copas. Cambiás el texto entre comillas, guardás el archivo y al
+   Desde este archivo podés cambiar los nombres de los clubes, las ligas,
+   las copas y los jugadores. Cambiás el texto entre comillas, guardás el archivo y al
    recargar el juego se ven los nombres nuevos, también en las partidas
    que ya tenías guardadas.
 
@@ -80,6 +80,77 @@ var NOMBRES = {
     { nombre: 'Chacarita Juniors',             sigla: 'CHA', ciudad: 'San Martín',             estadio: 'Chacarita Juniors', diseño: 'franjas', colores: ['#e30613', '#111111', '#ffffff'] },
     { nombre: 'San Martín de Tucumán',         sigla: 'SMT', ciudad: 'San Miguel de Tucumán',  estadio: 'La Ciudadela', diseño: 'franjas', colores: ['#e30613', '#ffffff'] }
   ],
+
+  /* ---------- Jugadores ----------
+     Los jugadores del juego se generan solos. Acá podés ponerles el nombre
+     que quieras, club por club.
+
+     Cómo se usa: dentro de los corchetes del club escribí los nombres,
+     separados por comas. Podés agregar la posición para que el nombre
+     vaya a un jugador de ese puesto:
+        'River Plate': [
+          { nombre: 'Juan Pérez', pos: 'POR' },
+          { nombre: 'Carlos Gómez', pos: 'DC' },
+          'Pedro López'          // sin posición: va al mejor jugador libre
+        ],
+     Posiciones: POR, DFC, LD, LI, MCD, MC, MD, MI, MCO, ED, EI, DC.
+     Si no hay nadie en ese puesto exacto, se usa la misma línea
+     (arquero, defensa, mediocampo o ataque). Solo cambia el nombre:
+     la calidad, la edad y el puesto del jugador siguen siendo los del juego.
+
+     - El primer nombre de la lista va al mejor jugador de ese puesto,
+       el segundo al siguiente, y así.
+     - Una vez asignado, el nombre queda pegado a ESE jugador: si lo
+       vendés o lo prestás se lleva el nombre. Si se retira, el nombre
+       no pasa a otro.
+     - Si después cambiás un nombre de la lista, cambia en el mismo jugador.
+     - El nombre del club tiene que ser igual al de la lista de arriba
+       (o su sigla). Si renombrás un club, cambialo también acá. */
+  jugadores: {
+    'River Plate': [],
+    'Boca Juniors': [],
+    'Racing Club': [],
+    'Independiente': [],
+    'San Lorenzo': [],
+    'Estudiantes de La Plata': [],
+    'Vélez Sarsfield': [],
+    'Talleres de Córdoba': [],
+    'Rosario Central': [],
+    'Newell\'s Old Boys': [],
+    'Argentinos Juniors': [],
+    'Lanús': [],
+    'Huracán': [],
+    'Belgrano': [],
+    'Defensa y Justicia': [],
+    'Gimnasia y Esgrima La Plata': [],
+    'Banfield': [],
+    'Tigre': [],
+    'Platense': [],
+    'Unión de Santa Fe': [],
+    'Godoy Cruz': [],
+    'Instituto': [],
+    'Atlético Tucumán': [],
+    'Independiente Rivadavia': [],
+    'Barracas Central': [],
+    'Sarmiento de Junín': [],
+    'Central Córdoba': [],
+    'Aldosivi': [],
+    'Colón': [],
+    'Quilmes': [],
+    'Chacarita Juniors': [],
+    'San Martín de Tucumán': []
+  },
+
+  /* ---------- Renombrar un jugador puntual ----------
+     Para cualquier jugador del juego (de cualquier club, libre o juvenil):
+     a la izquierda el nombre que tiene ahora, a la derecha el nuevo.
+        renombrar: {
+          'Matías Fernández': 'Juan Román',
+          'Nicolás Benítez': 'Diego Torres'
+        }
+     Se aplica cuando cargás el juego. */
+  renombrar: {
+  },
 
   /* ---------- Clubes extranjeros (Copa Continental) ----------
      El país no se cambia acá: define la nacionalidad de sus jugadores. */

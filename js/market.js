@@ -259,7 +259,7 @@ G.search = function (f) {
     var o = G.ovr(p), kn = G.knowOf(p);
     var est = kn >= 100 ? o : o + ((p.id % 5) - 2);
     if (f.minOvr && est < f.minOvr) return;
-    if (f.q && (p.fn + ' ' + p.ln).toLowerCase().indexOf(f.q.toLowerCase()) < 0) return;
+    if (f.q && G.fullname(p).toLowerCase().indexOf(f.q.toLowerCase()) < 0) return;
     out.push(p);
   });
   out.sort(function (a, b) { return G.ovr(b) - G.ovr(a); });

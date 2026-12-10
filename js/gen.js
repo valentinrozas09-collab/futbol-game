@@ -60,8 +60,8 @@ G.newPlayer = function (pos, target, age, nat) {
   return p;
 };
 G.emptyStats = function () { return { apps: 0, sub: 0, g: 0, as: 0, rt: 0, mom: 0, yc: 0, rc: 0, cs: 0, min: 0 }; };
-G.pname = function (p) { return p.fn.charAt(0) + '. ' + p.ln; };
-G.fullname = function (p) { return p.fn + ' ' + p.ln; };
+G.pname = function (p) { return p.fn ? p.fn.charAt(0) + '. ' + p.ln : p.ln; };
+G.fullname = function (p) { return p.fn ? p.fn + ' ' + p.ln : p.ln; };
 
 G.SQUAD_TEMPLATE = ['POR', 'POR', 'POR', 'DFC', 'DFC', 'DFC', 'DFC', 'LD', 'LD', 'LI', 'LI', 'MCD', 'MCD', 'MC', 'MC', 'MC', 'MD', 'MI', 'MCO', 'MCO', 'ED', 'EI', 'DC', 'DC', 'DC'];
 

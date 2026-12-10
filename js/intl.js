@@ -202,4 +202,44 @@ G.applyNamesToSave = function (S) {
     else if (c.city && c.city !== d[4] && c.stadium.slice(-c.city.length) === c.city) c.stadium = c.stadium.slice(0, -c.city.length) + d[4];
     c.city = d[4];
   });
+  if (G.applyPlayerNames) G.applyPlayerNames(S);
+};
+
+/* ---------- NOMBRES DE JUGADORES (nombres.js) ---------- */
+G.setPlayerName = function (p, full) {
+  var w = String(full).trim().split(/\s+/);
+  if (!w[0]) return;
+  if (w.length === 1) { p.fn = ''; p.ln = w[0]; } else { p.fn = w[0]; p.ln = w.slice(1).join(' '); }
+};
+G.POS_LINE = { POR: 'G', DFC: 'D', LD: 'D', LI: 'D', MCD: 'M', MC: 'M', MD: 'M', MI: 'M', MCO: 'M', ED: 'A', EI: 'A', DC: 'A' };
+G.applyPlayerNames = function (S) {
+  var N = typeof NOMBRES !== 'undefined' ? NOMBRES : null;
+  if (!N || !S || !S.players) return;
+  S.nameMap = S.nameMap || {};
+  var J = N.jugadores && typeof N.jugadores === 'object' ? N.jugadores : {};
+  var used = {}; Object.keys(S.nameMap).forEach(function (k) { used[S.nameMap[k]] = 1; });
+  Object.keys(J).forEach(function (clubKey) {
+    var list = J[clubKey], ck = String(clubKey).trim().toLowerCase();
+    var c = S.clubs.filter(function (x) { return x.n.toLowerCase() === ck || x.ab.toLowerCase() === ck; })[0];
+    if (!c || !Array.isArray(list)) return;
+    list.forEach(function (e, i) {
+      var name = typeof e === 'string' ? e : e && e.nombre, pos = e && typeof e === 'object' && e.pos ? String(e.pos).toUpperCase().trim() : '';
+      if (!name || !String(name).trim()) return;
+      var key = c.id + '|' + i, pid = S.nameMap[key];
+      if (pid == null) {
+        var free = G.squadOf(c).filter(function (p) { return !used[p.id] && true; }).sort(function (a, b) { return G.ovr(b) - G.ovr(a); });
+        var pick = (pos && free.filter(function (p) { return p.pos === pos; })[0]) || (pos && free.filter(function (p) { return G.POS_LINE[p.pos] === G.POS_LINE[pos]; })[0]) || free[0];
+        if (!pick) return;
+        pid = S.nameMap[key] = pick.id; used[pid] = 1;
+      }
+      var p = S.players[pid];
+      if (p) G.setPlayerName(p, name); // si el jugador se retiró, el nombre no pasa a otro
+    });
+  });
+  var R = N.renombrar && typeof N.renombrar === 'object' ? N.renombrar : {};
+  var keys = Object.keys(R).filter(function (k) { return typeof R[k] === 'string' && R[k].trim(); });
+  if (keys.length) Object.keys(S.players).forEach(function (id) {
+    var p = S.players[id], f = G.fullname(p).trim().toLowerCase();
+    keys.forEach(function (k) { if (k.trim().toLowerCase() === f) G.setPlayerName(p, R[k]); });
+  });
 };
