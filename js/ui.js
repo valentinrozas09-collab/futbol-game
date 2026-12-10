@@ -211,6 +211,7 @@ U.vInicio = function () {
   if (!U.msgSel && S.inbox[0]) U.msgSel = S.inbox[0].id;
   U.showMsg();
 };
+U.hasForm = function (cid) { var c = G.S.clubs[cid], r = G.S.tables[c.div] && G.S.tables[c.div][cid]; return !!(r && r.f && r.f.length); };
 U.formHtml = function (cid) { var c = G.S.clubs[cid], r = G.S.tables[c.div] && G.S.tables[c.div][cid]; return '<span class="frm">' + (r ? r.f : []).map(function (x) { return '<i class="f' + x + '">' + x + '</i>'; }).join('') + '</span>'; };
 U.showMsg = function () {
   var S = G.S, m = S.inbox.filter(function (x) { return x.id === U.msgSel; })[0], el = $('#mr');
