@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestor de Fútbol</title>
+<meta name="claude:search" content="Juego de gestión de fútbol en el navegador: elegís un club de una liga ficticia y lo dirigís temporada tras temporada. Armás la táctica sobre una cancha, entrenás, fichás con ojeadores y negociación de contratos, manejás finanzas y directiva, y seguís cada partido minuto a minuto con relato. Estilo modo carrera y simulador de entrenador, con césped verde a rayas y tipografía de marcador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="start"><h1>Gestor de Fútbol</h1><p class="lead">Cargando el mundo del fútbol…</p></div>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/gen.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/world.js"></script>
+<script src="js/market.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/ui2.js"></script>
+<script src="js/match_ui.js"></script>
+<script>
+{
+  var start = function (data) {
+    try {
+      if (data && data.clubs && data.user >= 0) { G.S = data; var h = (location.hash || '').slice(1); if (h) G.U.view = h; G.U.boot(); }
+      else G.U.startScreen();
+    } catch (e) { console.error(e); G.U.startScreen(); }
+  };
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(function () { return G.S && G.S.user >= 0 ? G.S : {}; });
+  if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : null);
+}
+</script>
+</body>
+</html>

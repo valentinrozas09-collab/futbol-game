@@ -1,0 +1,141 @@
+/* Interfaz del día de partido: previa, charla, partido en vivo, entretiempo y final */
+G.TALKS = {
+  pre: [['Confío en ustedes', [3, 2, 1]], ['Salgan a ganar', [2, 4, 3]], ['Sin presión, disfruten', [-3, 1, 5]], ['Les exijo el máximo', [1, 2, -4]]],
+  half: [['Sigan así', [5, 0, -4]], ['No se relajen', [3, 2, 1]], ['Pueden dar más', [-2, 3, 3]], ['Esto es inaceptable', [-6, 1, 4]]]
+};
+/* contexto: 0 favorito/ganando, 1 parejo/empatando, 2 inferior/perdiendo */
+U.applyTalk = function (ids, opt, ctx) {
+  var S = G.S, eff = opt[1][ctx], good = 0, bad = 0;
+  ids.forEach(function (id) {
+    var p = S.players[id], d = eff + G.gauss() * 2.5 + (p.hid.pres - 10) / 6 * (eff < 0 ? 1 : 0.3);
+    if (opt[0] === 'Esto es inaceptable' || opt[0] === 'Les exijo el máximo') d += (p.a.det - 11) / 3;
+    p.morale = G.clamp(p.morale + d * 1.6, 5, 100);
+    if (d > 1.5) good++; else if (d < -1.5) bad++;
+  });
+  return good > bad * 2 ? 'El vestuario reaccionó muy bien: se los ve enchufados.' : bad > good ? 'La charla no cayó bien: varios se muestran nerviosos.' : 'Reacción tibia del plantel.';
+};
+U.preMatch = function (fx) {
+  var S = G.S, c = U.uc(), home = fx.h === S.user, opp = S.clubs[home ? fx.a : fx.h];
+  var issues = G.validateLineup(c);
+  G.autoLineup(opp);
+  var ms = G.clubStrength(c), os = G.clubStrength(opp), diff = ms - os + (home ? 1.5 : -1.5);
+  var ctx = diff > 2.5 ? 0 : diff < -2.5 ? 2 : 1;
+  var keys = opp.xi.map(function (s) { return S.players[s.id]; }).sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 3);
+  var oppPos = opp.div === c.div && fx.comp !== 'CUP' ? G.posOf(opp.id) + 'º' : G.LEAGUES[opp.div].short;
+  var tired = c.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return p.cond < 78; });
+  var advice = ctx === 0 ? 'Somos favoritos. Conviene tener la pelota y presionar.' : ctx === 2 ? 'Son superiores en el papel. Un bloque bajo con contragolpe puede sorprenderlos.' : 'Partido parejo: los detalles y la pelota parada van a pesar.';
+  if (keys[0] && keys[0].a.pac >= 15) advice += ' Ojo con la velocidad de ' + G.esc(G.pname(keys[0])) + ': una línea alta puede sufrir.';
+  var html = '<div class="mdh">' + U.crest(S.clubs[fx.h], 46) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</div><h2 style="margin:0">' + G.esc(S.clubs[fx.h].n) + ' vs ' + G.esc(S.clubs[fx.a].n) + '</h2></div>' + U.crest(S.clubs[fx.a], 46) + '<button class="x">✕</button></div><div class="mdb">';
+  html += '<div class="grid2e"><div class="box"><h3>Informe del asistente</h3><p class="small">Rival: <b>' + G.esc(opp.n) + '</b> (' + oppPos + ', forma ' + U.formHtml(opp.id) + ') juega con <b>' + opp.tactic.form + '</b>, mentalidad ' + G.TACT_OPTS.ment.o[opp.tactic.ment].toLowerCase() + '.</p><p class="small">Fuerza estimada: nosotros <b>' + ms.toFixed(1) + '</b> · ellos <b>' + os.toFixed(1) + '</b>.</p><p class="small">Jugadores a vigilar: ' + keys.map(function (p) { return '<a data-p="' + p.id + '">' + G.esc(G.pname(p)) + '</a> (' + p.pos + ')'; }).join(', ') + '.</p><p class="small"><b>Consejo:</b> ' + advice + '</p>' + (tired.length ? '<p class="small" style="color:var(--red)">Llegan cansados: ' + tired.map(function (p) { return G.esc(G.pname(p)) + ' ' + Math.round(p.cond) + '%'; }).join(', ') + '.</p>' : '') + (issues.length ? '<div class="note err small">' + issues.map(G.esc).join('<br>') + '</div>' : '') + '</div>';
+  html += '<div class="box"><h3>Charla previa</h3><div class="row">' + G.TALKS.pre.map(function (t, i) { return '<button data-tk="' + i + '">' + t[0] + '</button>'; }).join('') + '</div><div id="tkr"></div><h3 style="margin-top:14px">Tu once (' + c.tactic.form + ')</h3><p class="small">' + c.xi.map(function (s) { return G.esc(G.S.players[s.id].ln); }).join(', ') + '</p><button id="tt">Ir a Táctica</button></div></div>';
+  html += '<div class="row" style="margin-top:14px;justify-content:flex-end"><button id="quick">Resultado rápido</button><button class="pri" id="live">Jugar en vivo</button></div></div>';
+  U.modal(html);
+  var talked = false;
+  document.querySelectorAll('[data-tk]').forEach(function (b) { b.onclick = function () { if (talked) return; talked = true; $('#tkr').innerHTML = '<div class="note">' + U.applyTalk(c.xi.map(function (s) { return s.id; }), G.TALKS.pre[+b.dataset.tk], ctx) + '</div>'; document.querySelectorAll('[data-tk]').forEach(function (x) { x.disabled = true; }); }; });
+  $('#tt').onclick = function () { U.close(); U.go('tactica'); };
+  $('#quick').onclick = function () { U.close(); var m = G.makeMatch(fx, false).runAll(); G.applyResult(fx, m); U.afterMatch(fx, m); };
+  $('#live').onclick = function () { U.close(); U.live(fx); };
+};
+
+U.live = function (fx) {
+  var S = G.S, m = G.makeMatch(fx, true), ui = m.sides[0].user ? 0 : 1, speed = 450, timer = null, shown = 0, paused = false, selOut = null, htDone = false;
+  U.curMatch = m;
+  var H = S.clubs[fx.h], A = S.clubs[fx.a];
+  $('#tabs').style.display = 'none'; $('#top').style.display = 'none';
+  $('#view').innerHTML = '<div class="mhead"><div class="t">' + U.crest(H, 40) + '<span>' + G.esc(H.n) + '</span></div><div><div class="sc" id="sc">0 - 0</div><div class="mn" id="mn">0\'</div></div><div class="t r"><span>' + G.esc(A.n) + '</span>' + U.crest(A, 40) + '</div></div>' +
+    '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><span class="sp"></span><span class="small mute">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
+    '<div class="mgrid"><div class="box"><h3>Relato</h3><div class="feed" id="feed"></div></div><div><div class="pitch" id="mp">' + U.pitchLines + '<div id="dots"></div><div class="ball" id="ball" style="left:50%;top:50%"></div></div><div class="momentum" title="Dominio"><i id="momb"></i></div><table class="mst" id="mst"></table></div>' +
+    '<div class="box"><h3>Tu equipo</h3><div class="row small" style="margin-bottom:6px">Mentalidad</div><div class="row" id="ment"></div><div class="row" style="margin-top:8px"><label class="small">Presión <select id="lpress">' + G.TACT_OPTS.press.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label><label class="small">Ritmo <select id="ltempo">' + G.TACT_OPTS.tempo.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label></div><h3 style="margin-top:12px">Cambios <span class="small mute" id="subc"></span></h3><p class="small mute" style="margin-top:0">Tocá un jugador en cancha y después un suplente.</p><div id="subs"></div></div></div>';
+  var side = m.sides[ui];
+  var drawCtl = function () {
+    $('#ment').innerHTML = G.TACT_OPTS.ment.o.map(function (x, i) { return '<button class="small ' + (side.tac.ment === i ? 'grn' : '') + '" data-m="' + i + '" style="min-height:34px;padding:4px 8px">' + x.replace('Muy ', '+ ') + '</button>'; }).join('');
+    $('#lpress').value = side.tac.press; $('#ltempo').value = side.tac.tempo;
+    $('#subc').textContent = '(' + side.subs + '/5)';
+    $('#subs').innerHTML = '<table class="small"><tbody>' + side.on.map(function (s) { var p = S.players[s.id]; return '<tr class="cl ' + (selOut === s ? 'me' : '') + '" data-out="' + side.on.indexOf(s) + '"><td>' + U.pos(s.pos) + '</td><td class="nm">' + G.esc(G.pname(p)) + (s.yc ? ' <span class="tag y">A</span>' : '') + (s.inj ? ' <span class="tag r">Lesionado</span>' : '') + '</td><td style="width:60px">' + U.bar(s.cond) + '</td><td class="num"><b>' + s.rt.toFixed(1) + '</b></td></tr>'; }).join('') + '<tr><td colspan="4" class="mute">Suplentes</td></tr>' + side.bench.map(function (id) { var p = S.players[id]; return '<tr class="cl" data-in="' + id + '"><td>' + U.pos(p.pos) + '</td><td class="nm">' + G.esc(G.pname(p)) + '</td><td colspan="2" class="num">' + (selOut ? U.ovr(p, selOut.pos) : U.ovr(p)) + '</td></tr>'; }).join('') + '</tbody></table>';
+    document.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { side.tac.ment = +b.dataset.m; drawCtl(); }; });
+    document.querySelectorAll('[data-out]').forEach(function (r) { r.onclick = function () { var s = side.on[+r.dataset.out]; selOut = selOut === s ? null : s; drawCtl(); }; });
+    document.querySelectorAll('[data-in]').forEach(function (r) {
+      r.onclick = function () {
+        if (!selOut) return U.toast('Primero elegí a quién sacar.');
+        if (side.subs >= 5) return U.toast('Ya hiciste los cinco cambios.');
+        if (m.done) return;
+        m.sub(side, selOut, +r.dataset.in, selOut.pos); selOut = null; drawCtl(); drawFeed(); drawPitch();
+        if (paused && !m.needSub && m.resumeAfterSub) { m.resumeAfterSub = false; setPause(false); }
+      };
+    });
+  };
+  $('#lpress').onchange = function () { side.tac.press = +this.value; };
+  $('#ltempo').onchange = function () { side.tac.tempo = +this.value; };
+  var drawFeed = function () {
+    var f = $('#feed'), out = '';
+    for (var i = m.ev.length - 1; i >= 0; i--) { var e = m.ev[i]; out += '<p class="' + e.t + '"><span class="m">' + (e.m ? e.m + '\'' : '') + '</span>' + e.x + '</p>'; }
+    f.innerHTML = out;
+    $('#sc').textContent = m.score[0] + ' - ' + m.score[1];
+    $('#mn').textContent = m.done ? 'Final' : m.min + '\'';
+    var st = m.st, tot = st[0].pos + st[1].pos || 1, pc = Math.round(st[0].pos / tot * 100);
+    var row = function (n, a, b) { return '<tr><td class="num">' + a + '</td><td style="text-align:center" class="small mute">' + n + '</td><td>' + b + '</td></tr>'; };
+    $('#mst').innerHTML = row('Posesión', pc + '%', (100 - pc) + '%') + row('Remates', st[0].sh, st[1].sh) + row('Al arco', st[0].sot, st[1].sot) + row('xG', st[0].xg.toFixed(2), st[1].xg.toFixed(2)) + row('Córners', st[0].cor, st[1].cor) + row('Faltas', st[0].fl, st[1].fl) + row('Amarillas', st[0].yc, st[1].yc);
+    var fl = m.flow || 0; var mb = $('#momb'); mb.style.left = fl >= 0 ? '50%' : (50 + fl * 50) + '%'; mb.style.width = Math.abs(fl) * 50 + '%';
+  };
+  var drawPitch = function () {
+    var by = m.ball, out = '';
+    [0, 1].forEach(function (i) {
+      var sd = m.sides[i], col = sd.club.c1, ink = U.light(col) ? '#111' : '#fff';
+      sd.on.forEach(function (s) {
+        var y = i === 0 ? 100 - (s.y * 0.47 + 3) : s.y * 0.47 + 3, x = i === 0 ? s.x : 100 - s.x;
+        y += ((100 - by) - 50) * 0.18;
+        var p = S.players[s.id];
+        out += '<div class="mdot ' + (s.cond < 60 ? 'tired' : '') + '" style="left:' + x + '%;top:' + G.clamp(y, 3, 97) + '%;background:' + col + ';color:' + ink + '" title="' + G.esc(G.pname(p)) + '">' + (p.ln.charAt(0)) + '</div>';
+      });
+    });
+    $('#dots').innerHTML = out;
+    var b = $('#ball'); b.style.top = (100 - by) + '%'; b.style.left = (35 + G.rand() * 30) + '%';
+  };
+  var setPause = function (v) { paused = v; $('#pp').textContent = v ? 'Reanudar' : 'Pausa'; if (!v) tick(); else clearTimeout(timer); };
+  var tick = function () {
+    clearTimeout(timer);
+    if (paused || m.done) return;
+    m.step();
+    drawFeed(); drawPitch(); drawCtl();
+    if (m.needSub) { setPause(true); m.resumeAfterSub = true; selOut = m.needSub.slot; drawCtl(); U.toast('Tenés un jugador lesionado: hacé un cambio.'); return; }
+    if (m.min === 45 && !htDone) { htDone = true; setPause(true); return U.halfTime(m, ui, function () { setPause(false); }); }
+    if (m.done) return finish();
+    timer = setTimeout(tick, speed);
+  };
+  var finish = function () {
+    clearTimeout(timer);
+    G.applyResult(fx, m);
+    $('#pp').outerHTML = '<button class="pri" id="fin">Ver resumen y salir</button>';
+    $('#fin').onclick = function () { $('#tabs').style.display = ''; $('#top').style.display = ''; U.curMatch = null; U.afterMatch(fx, m); };
+  };
+  $('#pp').onclick = function () { setPause(!paused); };
+  document.querySelectorAll('[data-sp]').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('[data-sp]').forEach(function (x) { x.classList.remove('grn'); }); b.classList.add('grn');
+      speed = +b.dataset.sp;
+      if (speed === 0) {
+        m.opt.live = false;
+        while (!m.done) { m.step(); if (m.needSub) { m.autoReplace(side, m.needSub.slot); m.needSub = null; } if (m.min === 45 && !htDone) htDone = true; }
+        drawFeed(); drawPitch(); drawCtl(); finish();
+      } else if (!paused) tick();
+    };
+  });
+  drawCtl(); drawFeed(); drawPitch();
+  timer = setTimeout(tick, 700);
+};
+U.halfTime = function (m, ui, done) {
+  var diff = m.score[ui] - m.score[1 - ui], ctx = diff > 0 ? 0 : diff < 0 ? 2 : 1, side = m.sides[ui];
+  U.modal('<div class="mdh"><div><h2 style="margin:0">Entretiempo: ' + m.score[0] + ' - ' + m.score[1] + '</h2><div class="small">Hablale al vestuario antes del segundo tiempo.</div></div></div><div class="mdb"><div class="row">' + G.TALKS.half.map(function (t, i) { return '<button data-h="' + i + '">' + t[0] + '</button>'; }).join('') + '</div><div id="htr"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="pri" id="h2">Empezar el segundo tiempo</button></div></div>', 'sm');
+  var t = false;
+  document.querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { if (t) return; t = true; $('#htr').innerHTML = '<div class="note">' + U.applyTalk(side.on.map(function (s) { return s.id; }), G.TALKS.half[+b.dataset.h], ctx) + '</div>'; document.querySelectorAll('[data-h]').forEach(function (x) { x.disabled = true; }); }; });
+  $('#h2').onclick = function () { U.close(); done(); };
+};
+U.afterMatch = function (fx, m) {
+  var S = G.S, ui = fx.h === S.user ? 0 : 1, gf = m.score[ui], ga = m.score[1 - ui];
+  var res = m.winner === ui ? '¡Victoria!' : m.winner === -1 ? 'Empate' : 'Derrota';
+  G.validateLineup(U.uc());
+  U.save(true);
+  U.render();
+  U.report(fx);
+  var h = document.querySelector('.mdh h2'); if (h) h.insertAdjacentHTML('beforebegin', '<div class="cond" style="font-size:22px">' + res + '</div>');
+};
