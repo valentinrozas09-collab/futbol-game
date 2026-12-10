@@ -26,6 +26,7 @@ button.pri:hover{background:#ffdd66}
 button.grn{background:var(--grass);color:#fff;border-color:var(--grass2)}
 button.dng{color:var(--red)}
 button:disabled{opacity:.45;cursor:not-allowed}
+.start button.pri:disabled{opacity:1;background:rgba(255,255,255,.1);color:#fff;border:1px dashed rgba(255,255,255,.75)}
 select,input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;font-size:16px}
 input[type=range]{accent-color:var(--grass3);width:100%}
 .mute{color:var(--mute)}.small{font-size:13px}.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
