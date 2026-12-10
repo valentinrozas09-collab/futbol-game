@@ -109,6 +109,10 @@ G.sortedTable = function (div) {
     return b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || G.S.clubs[a.id].n.localeCompare(G.S.clubs[b.id].n);
   });
 };
+// la liga empezó si algún club de esa división jugó al menos un partido
+G.leagueStarted = function (div) { var t = G.S.tables[div]; return !!t && Object.keys(t).some(function (id) { return t[id].p > 0; }); };
+// puesto para mostrar: '–' antes de la primera fecha
+G.posLabel = function (cid) { var c = G.S.clubs[cid], n = G.posOf(cid); return n && G.leagueStarted(c.div) ? n + 'º' : '–'; };
 G.posOf = function (cid) { var c = G.S.clubs[cid]; if (!G.S.tables[c.div]) return 0; var t = G.sortedTable(c.div); for (var i = 0; i < t.length; i++) if (t[i].id === cid) return i + 1; return 0; };
 
 /* ---------- Jugar un partido ---------- */
