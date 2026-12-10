@@ -163,7 +163,7 @@ G.Match.prototype.shot = function (at, shooter, creator, xg, type) {
   if (gk.pos !== 'POR') gkv = 3;
   this.st[at].sh++; this.st[at].xg += xg; shooter.sh++;
   var pGoal = G.clamp(xg * Math.pow(11.5 / Math.max(2, gkv), 0.75), 0.005, 0.92);
-  var pOn = G.clamp(0.3 + sp.a.fin / 20 * 0.25 + sp.a.cmp / 20 * 0.1 + xg * 0.4, pGoal + 0.05, 0.92);
+  var pOn = G.clamp(0.12 + sp.a.fin / 20 * 0.25 + sp.a.cmp / 20 * 0.1 + xg * 0.4, pGoal + 0.05, 0.92);
   var r = G.rand(), N = this.nm(shooter), C = creator ? this.nm(creator) : '';
   var intro = {
     through: (C ? C + ' filtra un pase entre líneas para ' + N + '... ' : N + ' queda de cara al arco... '),
