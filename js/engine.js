@@ -352,8 +352,8 @@ G.Match.prototype.finish = function () {
   var best = null;
   [0, 1].forEach(function (i) { self.sides[i].on.concat(self.sides[i].gone).forEach(function (s) { if (!best || s.rt > best.rt) best = s; }); });
   this.mom = best;
-  var tot = this.st[0].pos + this.st[1].pos || 1;
-  this.poss = [Math.round(this.st[0].pos / tot * 100), 100 - Math.round(this.st[0].pos / tot * 100)];
+  var tot = this.st[0].pos + this.st[1].pos, p0 = tot ? Math.round(this.st[0].pos / tot * 100) : 50;
+  this.poss = [p0, 100 - p0];
   this.log(this.min, -1, 'ft', 'Final del partido: ' + G.esc(this.sides[0].club.n) + ' ' + sc[0] + '-' + sc[1] + ' ' + G.esc(this.sides[1].club.n) + (this.opt.agg ? ' (global ' + tt[0] + '-' + tt[1] + ')' : '') + (this.pen ? ' (penales ' + this.pen[0] + '-' + this.pen[1] + ')' : '') + '. Figura: ' + this.nm(best) + ' (' + best.rt.toFixed(1) + ').');
 };
 G.Match.prototype.runAll = function () { while (!this.done) this.step(); return this; };
