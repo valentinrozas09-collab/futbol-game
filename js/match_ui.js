@@ -52,7 +52,7 @@ U.live = function (fx) {
   var H = S.clubs[fx.h], A = S.clubs[fx.a];
   $('#tabs').style.display = 'none'; $('#top').style.display = 'none';
   $('#view').innerHTML = '<div class="mhead"><div class="t">' + U.crest(H, 40) + '<span>' + G.esc(H.n) + '</span></div><div><div class="sc" id="sc">0 - 0</div><div class="mn" id="mn">0\'</div><div class="small" id="agg"></div></div><div class="t r"><span>' + G.esc(A.n) + '</span>' + U.crest(A, 40) + '</div></div>' +
-    '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><span class="sp"></span><span class="small mute">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
+    '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><button id="nms" aria-pressed="false">Nombres</button><span class="sp"></span><span class="small mute">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
     '<div class="mgrid"><div class="box"><h3>Relato</h3><div class="feed" id="feed"></div></div><div><div class="pitch" id="mp">' + U.pitchLines + '<div id="dots"></div><div class="ball" id="ball" style="left:50%;top:50%"></div></div><div class="momentum" title="Dominio"><i id="momb"></i></div><table class="mst" id="mst"></table></div>' +
     '<div class="box"><h3>Tu equipo</h3><div class="row small" style="margin-bottom:6px">Mentalidad</div><div class="row" id="ment"></div><div class="row" style="margin-top:8px"><label class="small">Presión <select id="lpress">' + G.TACT_OPTS.press.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label><label class="small">Ritmo <select id="ltempo">' + G.TACT_OPTS.tempo.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label></div><h3 style="margin-top:12px">Cambios <span class="small mute" id="subc"></span></h3><p class="small mute" style="margin-top:0">Tocá un jugador en cancha y después un suplente.</p><div id="subs"></div></div></div>';
   var side = m.sides[ui];
@@ -87,20 +87,27 @@ U.live = function (fx) {
     $('#mst').innerHTML = row('Posesión', pc + '%', (100 - pc) + '%') + row('Remates', st[0].sh, st[1].sh) + row('Al arco', st[0].sot, st[1].sot) + row('xG', st[0].xg.toFixed(2), st[1].xg.toFixed(2)) + row('Córners', st[0].cor, st[1].cor) + row('Faltas', st[0].fl, st[1].fl) + row('Amarillas', st[0].yc, st[1].yc);
     var fl = m.flow || 0; var mb = $('#momb'); mb.style.left = fl >= 0 ? '50%' : (50 + fl * 50) + '%'; mb.style.width = Math.abs(fl) * 50 + '%';
   };
+  var bx = 50;
   var drawPitch = function () {
     var by = m.ball, out = '';
+    // la pelota se desplaza de costado de a poco (el motor solo sigue la profundidad)
+    bx = G.clamp(bx + (G.rand() - 0.5) * 26 + (50 - bx) * 0.2, 12, 88);
     [0, 1].forEach(function (i) {
       var sd = m.sides[i], col = sd.club.c1, ink = U.light(col) ? '#111' : '#fff';
       sd.on.forEach(function (s) {
         var y = i === 0 ? 100 - (s.y * 0.47 + 3) : s.y * 0.47 + 3, x = i === 0 ? s.x : 100 - s.x;
-        y += ((100 - by) - 50) * 0.18;
+        // el bloque se corre hacia la pelota (los arqueros, menos)
+        var gkF = s.pos === 'POR' ? 0.25 : 1;
+        y += ((100 - by) - 50) * 0.3 * gkF;
+        x += (bx - x) * 0.14 * gkF;
         var p = S.players[s.id];
-        out += '<div class="mdot ' + (s.cond < 60 ? 'tired' : '') + '" style="left:' + x + '%;top:' + G.clamp(y, 3, 97) + '%;background:' + col + ';color:' + ink + '" title="' + G.esc(G.pname(p)) + '">' + (p.ln.charAt(0)) + '</div>';
+        out += '<div class="mdot ' + (s.cond < 60 ? 'tired' : '') + '" style="left:' + G.clamp(x, 3, 97) + '%;top:' + (s.pos === 'POR' ? G.clamp(y, 3, 97) : G.clamp(y, 11, 89)) + '%;background:' + col + ';color:' + ink + '" data-n="' + G.esc(p.ln) + '">' + G.esc(p.ln.charAt(0)) + '</div>';
       });
     });
     $('#dots').innerHTML = out;
-    var b = $('#ball'); b.style.top = (100 - by) + '%'; b.style.left = (35 + G.rand() * 30) + '%';
+    var b = $('#ball'); b.style.top = (100 - by) + '%'; b.style.left = bx + '%';
   };
+  var bindNames = function () { var nb = $('#nms'); if (nb) nb.onclick = function () { var on = $('#mp').classList.toggle('names'); nb.setAttribute('aria-pressed', on); nb.classList.toggle('grn', on); }; };
   var setPause = function (v) { paused = v; $('#pp').textContent = v ? 'Reanudar' : 'Pausa'; if (!v) tick(); else clearTimeout(timer); };
   var tick = function () {
     clearTimeout(timer);
@@ -119,6 +126,7 @@ U.live = function (fx) {
     $('#fin').onclick = function () { $('#tabs').style.display = ''; $('#top').style.display = ''; U.curMatch = null; U.afterMatch(fx, m); };
   };
   $('#pp').onclick = function () { setPause(!paused); };
+  bindNames();
   document.querySelectorAll('[data-sp]').forEach(function (b) {
     b.onclick = function () {
       document.querySelectorAll('[data-sp]').forEach(function (x) { x.classList.remove('grn'); }); b.classList.add('grn');
