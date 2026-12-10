@@ -205,6 +205,7 @@ G.migrate = function (S) {
   G.S = S;
   if (!S.staff) G.initStaff();
   if (G.migrateIntl) G.migrateIntl();
+  if (G.applyNamesToSave) G.applyNamesToSave(S);
   S.clubs.forEach(function (c) { if (!c.loanOut) c.loanOut = []; if (!c.staff) c.staff = {}; });
   return S;
 };

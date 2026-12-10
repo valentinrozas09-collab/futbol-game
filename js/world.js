@@ -416,7 +416,7 @@ G.endSeason = function () {
   t0.slice(0, 3).forEach(function (r, i) { S.clubs[r.id].rep = Math.min(95, S.clubs[r.id].rep + 3 - i); });
   S.history.unshift(rec);
   var body = '<p>Terminaste en el puesto <b>' + pos + '</b> de la ' + G.LEAGUES[div].n + '. El objetivo era: ' + G.esc(uc.obj) + '.</p><p>' + (great ? 'La directiva está encantada con tu trabajo.' : ok ? 'Se cumplió el objetivo. La directiva confía en vos.' : 'No se cumplió el objetivo. La directiva espera una mejora clara.') + '</p>';
-  if (up.indexOf(S.user) >= 0) body += '<p><b>¡Ascendiste a Primera División!</b></p>';
+  if (up.indexOf(S.user) >= 0) body += '<p><b>¡Ascendiste a ' + G.LEAGUES[0].n + '!</b></p>';
   if (down.indexOf(S.user) >= 0) body += '<p><b>El equipo descendió.</b></p>';
   G.msg('Directiva', 'Balance de la temporada ' + G.seasonLabel(Y), body, true);
   if (uc.conf < 15) S.sacked = true;

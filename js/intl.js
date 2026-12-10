@@ -158,3 +158,44 @@ G.migrateIntl = function () {
     else S.intl = { skip: true, groups: [], tables: [], stage: 'none' };
   }
 };
+
+/* ---------- NOMBRES EDITABLES (nombres.js) ---------- */
+G.applyNameConfig = function () {
+  var N = typeof NOMBRES !== 'undefined' ? NOMBRES : null;
+  if (!N) return;
+  var txt = function (v, d) { return typeof v === 'string' && v.trim() ? v.trim() : d; };
+  var col = function (v, d) { return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.trim()) ? v.trim() : d; };
+  var k = N.competiciones || {};
+  G.LEAGUES[0].n = txt(k.primera, G.LEAGUES[0].n); G.LEAGUES[0].short = txt(k.primeraCorto, G.LEAGUES[0].short);
+  G.LEAGUES[1].n = txt(k.nacional, G.LEAGUES[1].n); G.LEAGUES[1].short = txt(k.nacionalCorto, G.LEAGUES[1].short);
+  G.CUP_NAME = txt(k.copa, G.CUP_NAME); G.CUP_SHORT = txt(k.copaCorto, G.CUP_SHORT || 'Copa');
+  G.INTL_NAME = txt(k.continental, G.INTL_NAME); G.INTL_SHORT = txt(k.continentalCorto, G.INTL_SHORT || 'Continental');
+  var fix = function (list, defs) {
+    if (!Array.isArray(list)) return;
+    defs.forEach(function (d, i) {
+      var e = list[i]; if (!e || typeof e !== 'object') return;
+      d[0] = txt(e.nombre, d[0]);
+      d[1] = txt(e.sigla, d[1]).slice(0, 4).toUpperCase();
+      var cs = Array.isArray(e.colores) ? e.colores : [];
+      d[2] = col(cs[0], d[2]); d[3] = col(cs[1], d[3]);
+      d[4] = txt(e.ciudad, d[4]);
+      d.est = txt(e.estadio, '');
+    });
+  };
+  fix(N.clubes, G.CLUBS); fix(N.clubesExtranjeros, G.FOREIGN);
+};
+G.CUP_SHORT = 'Copa'; G.INTL_SHORT = 'Continental';
+try { G.applyNameConfig(); } catch (e) { console.error('nombres.js', e); }
+// copia los nombres al mundo (partida nueva o guardada): el club con id i es la línea i de la lista
+G.applyNamesToSave = function (S) {
+  if (!S || !S.clubs) return;
+  var nd = G.CLUBS.length;
+  S.clubs.forEach(function (c) {
+    var d = c.div === 2 ? G.FOREIGN[c.id - nd] : G.CLUBS[c.id];
+    if (!d || (c.div === 2) !== (c.id >= nd)) return;
+    c.n = d[0]; c.ab = d[1]; c.c1 = d[2]; c.c2 = d[3];
+    if (d.est) c.stadium = d.est;
+    else if (c.city && c.city !== d[4] && c.stadium.slice(-c.city.length) === c.city) c.stadium = c.stadium.slice(0, -c.city.length) + d[4];
+    c.city = d[4];
+  });
+};

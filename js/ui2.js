@@ -116,7 +116,7 @@ U.report = function (f) {
 
 /* ---------- TORNEOS ---------- */
 U.vTorneos = function () {
-  var S = G.S, tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span>' + [['L0', G.LEAGUES[0].short], ['L1', G.LEAGUES[1].short], ['CUP', 'Copa'], ['INT', 'Continental'], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  var S = G.S, tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span>' + [['L0', G.LEAGUES[0].short], ['L1', G.LEAGUES[1].short], ['CUP', G.CUP_SHORT], ['INT', G.INTL_SHORT], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
   if (tab === 'L0' || tab === 'L1') {
     var div = +tab.charAt(1);
     html += '<div class="grid2"><div class="box"><h3>' + G.LEAGUES[div].n + '</h3>' + U.tableHtml(G.sortedTable(div), 0, div) + '<p class="small mute">' + (div === 0 ? 'Amarillo: campeón. Rojo: descienden los últimos tres.' : 'Verde: ascienden los tres primeros.') + '</p></div><div class="box"><h3>Resultados</h3><select id="rd">' + S.leagueDates.map(function (d, i) { return '<option value="' + (i + 1) + '">Fecha ' + (i + 1) + ' · ' + G.fmtDate(d) + '</option>'; }).join('') + '</select><div id="rdl" style="margin-top:8px"></div></div></div>';
@@ -138,7 +138,7 @@ U.vTorneos = function () {
     };
     html += '<div class="row" style="margin-bottom:10px"><button data-sd="0" class="' + (div2 === 0 ? 'grn' : '') + '">Primera</button><button data-sd="1" class="' + (div2 === 1 ? 'grn' : '') + '">Nacional</button></div><div class="grid2e">' + list('Goleadores', function (p) { return p.st.g; }, function (p) { return p.st.g; }) + list('Asistidores', function (p) { return p.st.as; }, function (p) { return p.st.as; }) + list('Mejor promedio (mín. 5 PJ)', function (p) { return p.st.rt / Math.max(1, p.st.apps + p.st.sub); }, function (p) { return (p.st.rt / Math.max(1, p.st.apps + p.st.sub)).toFixed(2); }, function (p) { return p.st.apps + p.st.sub >= 5; }) + list('Vallas invictas', function (p) { return p.pos === 'POR' ? p.st.cs : -1; }, function (p) { return p.st.cs; }, function (p) { return p.pos === 'POR'; }) + '</div>';
   } else {
-    html += S.history.length ? '<div class="scroll"><table><thead><tr><th>Temporada</th><th>Campeón Primera</th><th>Campeón Nacional</th><th>' + G.CUP_NAME + '</th><th>Goleador</th></tr></thead><tbody>' + S.history.map(function (h) { return '<tr><td>' + G.seasonLabel(h.y) + '</td><td>' + G.esc(S.clubs[h.champs[0]].n) + '</td><td>' + G.esc(S.clubs[h.champs[1]].n) + '</td><td>' + (h.cup != null ? G.esc(S.clubs[h.cup].n) : '-') + '</td><td>' + (h.top.length ? G.esc(h.top[0]) + ' (' + h.top[2] + ')' : '-') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="mute">El historial se completa al terminar la primera temporada.</p>';
+    html += S.history.length ? '<div class="scroll"><table><thead><tr><th>Temporada</th><th>Campeón ' + G.esc(G.LEAGUES[0].short) + '</th><th>Campeón ' + G.esc(G.LEAGUES[1].short) + '</th><th>' + G.CUP_NAME + '</th><th>Goleador</th></tr></thead><tbody>' + S.history.map(function (h) { return '<tr><td>' + G.seasonLabel(h.y) + '</td><td>' + G.esc(S.clubs[h.champs[0]].n) + '</td><td>' + G.esc(S.clubs[h.champs[1]].n) + '</td><td>' + (h.cup != null ? G.esc(S.clubs[h.cup].n) : '-') + '</td><td>' + (h.top.length ? G.esc(h.top[0]) + ' (' + h.top[2] + ')' : '-') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="mute">El historial se completa al terminar la primera temporada.</p>';
   }
   $('#view').innerHTML = html;
   document.querySelectorAll('[data-ct]').forEach(function (b) { b.onclick = function () { U.compTab = b.dataset.ct; U.vTorneos(); U.bindLinks($('#view')); }; });
@@ -327,7 +327,7 @@ U.staffMarket = function (role) {
 /* ---------- COPA CONTINENTAL ---------- */
 U.intlView = function () {
   var S = G.S, I = S.intl;
-  if (!I || I.skip || !I.groups.length) return '<p class="mute">La ' + G.INTL_NAME + ' arranca la próxima temporada. Clasifican los tres primeros de Primera División y el campeón de la ' + G.CUP_NAME + '.</p>';
+  if (!I || I.skip || !I.groups.length) return '<p class="mute">La ' + G.INTL_NAME + ' arranca la próxima temporada. Clasifican los tres primeros de la ' + G.LEAGUES[0].n + ' y el campeón de la ' + G.CUP_NAME + '.</p>';
   var cl = function (id, bold) { var c = S.clubs[id]; return U.crest(c, 18) + ' ' + (bold ? '<b>' : '') + G.esc(c.n) + (bold ? '</b>' : '') + ' <span class="small mute">' + G.esc(G.leagueShort(c)) + '</span>'; };
   var html = '<p class="small mute">16 clubes del continente. Fase de grupos a ida y vuelta: avanzan los dos primeros. Cuartos y semifinales a dos partidos (si el global queda igualado, alargue y penales). Final única en cancha neutral.' + (I.champion != null ? ' <b style="color:var(--ink)">Campeón: ' + G.esc(S.clubs[I.champion].n) + '</b>' : '') + '</p><div class="grid2e">';
   html += I.groups.map(function (g, gi) {
