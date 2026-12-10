@@ -176,10 +176,12 @@ U.cont = function () {
   var um = G.userMatchToday();
   if (um) return U.preMatch(um);
   S.stop = false;
+  G.ledgerStart();
   for (var i = 0; i < 40; i++) {
     G.endDay();
     if (S.stop || G.userMatchToday() || S.sacked) break;
   }
+  G.ledgerEnd(8);
   U.save(true);
   if (S.stop && U.view !== 'inicio') U.view = 'inicio';
   U.render();

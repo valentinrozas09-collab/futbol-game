@@ -203,8 +203,23 @@ G.durTxt = function (d) { return d < 7 ? d + ' días' : d < 30 ? Math.round(d / 
 G.note = function (club, p, txt) { if (club.id === G.S.user) G.msg('Asistente', 'Sanción: ' + G.fullname(p), G.esc(G.fullname(p)) + txt, false, { pid: p.id }); };
 
 /* ---------- Finanzas ---------- */
-G.income = function (c, cat, v) { c.bal += v; c.fin.inc[cat] = (c.fin.inc[cat] || 0) + v; c.seasonFin.inc += v; };
-G.expense = function (c, cat, v) { c.bal -= v; c.fin.exp[cat] = (c.fin.exp[cat] || 0) + v; c.seasonFin.exp += v; };
+G.income = function (c, cat, v) { c.bal += v; c.fin.inc[cat] = (c.fin.inc[cat] || 0) + v; c.seasonFin.inc += v; G.ledger(c, 'inc', cat, v); };
+G.expense = function (c, cat, v) { c.bal -= v; c.fin.exp[cat] = (c.fin.exp[cat] || 0) + v; c.seasonFin.exp += v; G.ledger(c, 'exp', cat, v); };
+// registro de movimientos del club del usuario mientras se avanzan varios días seguidos
+G.ledger = function (c, k, cat, v) { var L = G.S.ledger; if (L && c.id === G.S.user) L[k][cat] = (L[k][cat] || 0) + v; };
+G.ledgerStart = function () { var S = G.S; S.ledger = { inc: {}, exp: {}, d0: S.day, b0: S.clubs[S.user].bal }; };
+G.ledgerEnd = function (minDays) {
+  var S = G.S, L = S.ledger; delete S.ledger;
+  if (!L || S.user < 0 || S.day - L.d0 < minDays) return;
+  var c = S.clubs[S.user], sum = function (o) { return Object.keys(o).reduce(function (a, k) { return a + o[k]; }, 0); };
+  var ti = sum(L.inc), te = sum(L.exp);
+  if (!ti && !te) return;
+  var rows = function (o) { var ks = Object.keys(o).filter(function (k) { return o[k]; }).sort(function (a, b) { return o[b] - o[a]; }); return ks.length ? ks.map(function (k) { return '<tr><td>' + G.esc(k) + '</td><td class="num">' + G.money(o[k]) + '</td></tr>'; }).join('') : '<tr><td class="mute">Sin movimientos</td><td></td></tr>'; };
+  G.msg('Tesorería', 'Resumen de caja: ' + G.fmtDate(L.d0) + ' al ' + G.fmtDate(S.day), '<p>Movimientos del ' + G.fmtDate(L.d0, true) + ' al ' + G.fmtDate(S.day, true) + ' (' + (S.day - L.d0) + ' días).</p>' +
+    '<table class="small"><thead><tr><th>Ingresos</th><th class="num">' + G.money(ti) + '</th></tr></thead><tbody>' + rows(L.inc) + '</tbody></table>' +
+    '<table class="small" style="margin-top:8px"><thead><tr><th>Gastos</th><th class="num">' + G.money(te) + '</th></tr></thead><tbody>' + rows(L.exp) + '</tbody></table>' +
+    '<p><b>Resultado del período: ' + (ti - te >= 0 ? '+' : '−') + G.money(Math.abs(ti - te)) + '</b>. Caja: ' + G.money(L.b0) + ' → ' + G.money(c.bal) + '.</p><p class="small mute">El detalle de toda la temporada está en Finanzas.</p>', false);
+};
 G.gate = function (c, fx) {
   var t = G.S.tables[c.div] && G.S.tables[c.div][c.id];
   var formB = t ? t.f.filter(function (x) { return x === 'G'; }).length * 0.02 : 0;
