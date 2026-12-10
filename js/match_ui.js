@@ -31,7 +31,7 @@ U.preMatch = function (fx) {
     var ot = opp.tactic;
     advice += ' Suelen jugar con presión ' + G.TACT_OPTS.press.o[ot.press].toLowerCase() + ', línea ' + G.TACT_OPTS.line.o[ot.line].toLowerCase() + ' y pase ' + G.TACT_OPTS.pass.o[ot.pass].toLowerCase() + '.';
     var wk = opp.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return G.LINE[p.pos] === 'D'; }).sort(function (a, b) { return a.a.pac - b.a.pac; })[0];
-    if (wk && jud >= 15) advice += ' Su punto débil: ' + G.esc(G.pname(wk)) + ' es lento (velocidad ' + Math.round(wk.a.pac) + ').';
+    if (wk && jud >= 15) advice += ' Su punto débil: ' + G.esc(G.pname(wk)) + ' es lento (velocidad ' + Math.round(wk.a.pac) + '/20).';
   } else if (jud < 8) advice += ' (Informe superficial: un asistente con mejor lectura de juego daría más detalles.)';
   if (keys[0] && keys[0].a.pac >= 15) advice += ' Ojo con la velocidad de ' + G.esc(G.pname(keys[0])) + ': una línea alta puede sufrir.';
   var html = '<div class="mdh">' + U.crest(S.clubs[fx.h], 46) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</div><h2 style="margin:0">' + G.esc(S.clubs[fx.h].n) + ' vs ' + G.esc(S.clubs[fx.a].n) + '</h2></div>' + U.crest(S.clubs[fx.a], 46) + '<button class="x">✕</button></div><div class="mdb">';
