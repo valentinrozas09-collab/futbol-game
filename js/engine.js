@@ -11,7 +11,35 @@ G.Match = function (home, away, opt) {
   this.st = [{ sh: 0, sot: 0, xg: 0, pos: 0, cor: 0, fl: 0, yc: 0, rc: 0, off: 0 }, { sh: 0, sot: 0, xg: 0, pos: 0, cor: 0, fl: 0, yc: 0, rc: 0, off: 0 }];
   this.ball = 50; this.mom = 0; this.needSub = null; this.maxMin = 90;
   this.log(0, -1, 'ko', 'Pita el árbitro y arranca el partido en el ' + G.esc(this.opt.stadium || 'estadio') + '.');
+  if (opt.plan) this.applyPlan(opt.plan);
 };
+/* Plan de partido del usuario: marca personal, zona de ataque, cambios planificados y efecto de la prensa en el rival */
+G.Match.prototype.applyPlan = function (pl) {
+  var me = this.sides[pl.side], op = this.sides[1 - pl.side], self = this;
+  me.plan = pl;
+  if (pl.mark) op.on.forEach(function (s) { if (s.id === pl.mark) { s.mk = 0.85; self.log(0, pl.side, 'info', 'Marca personal: ' + G.esc(G.pname(G.S.players[me.on.filter(function (x) { return G.LINE[x.pos] === 'M'; }).map(function (x) { return x.id; })[0] || me.on[1].id])) + ' sigue a ' + self.nm(s) + ' por toda la cancha.'); } });
+  if (pl.oppMot) op.on.forEach(function (s) { s.mot = 1 + pl.oppMot * 0.01; });
+  me.zoneF = 1;
+  if (pl.zone === 'bandas' || pl.zone === 'centro') {
+    // atacar donde el rival es más débil hace más fácil superar la marca (menos cortes); donde es fuerte, más difícil
+    var q = G.zoneRatio(op.on), r = pl.zone === 'bandas' ? 1 / q : q; // r > 1: la zona elegida es la más floja del rival
+    me.zoneF = G.clamp(Math.pow(r, 1.3), 0.8, 1.2);
+  }
+};
+// calidad defensiva de laterales (LD/LI) y centrales (DFC) de un once
+G.zoneDef = function (slots) {
+  var fb = [], cb = [];
+  slots.forEach(function (s) {
+    var p = G.S.players[s.id], v = G.avgA(p, ['tck', 'mar', 'pos', 'ant', 'cnt']) * 0.75 + (p.a.pac + p.a.hea) / 2 * 0.25;
+    if (s.pos === 'LD' || s.pos === 'LI' || s.pos === 'MD' || s.pos === 'MI') fb.push(v); else if (s.pos === 'DFC') cb.push(v);
+  });
+  var av = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 10; };
+  return { fb: av(fb), cb: av(cb) };
+};
+/* Relación bandas/centro corregida por lo normal: los laterales y volantes por afuera suelen marcar menos que los
+   centrales (en Primera la relación típica es 0,9). < 1: sus bandas son más flojas de lo habitual; > 1: su centro. */
+G.ZONE_REF = 0.9;
+G.zoneRatio = function (slots) { var z = G.zoneDef(slots); return z.fb / z.cb / G.ZONE_REF; };
 G.Match.prototype.mkSide = function (t, idx) {
   var self = this;
   var side = { idx: idx, club: t.club, tac: Object.assign({}, t.tactic), on: [], bench: t.bench.slice(), subs: 0, user: !!t.user, fam: t.fam == null ? 80 : t.fam, gone: [] };
@@ -32,7 +60,7 @@ G.Match.prototype.eff = function (s) {
   var condF = 0.68 + 0.32 * Math.min(1, s.cond / 88);
   var morF = 0.95 + (p.morale / 100) * 0.09;
   var sharpF = 0.95 + (p.sharp / 100) * 0.05;
-  return G.famFactor(p.fam[s.pos] || 1) * condF * morF * sharpF * s.nz;
+  return G.famFactor(p.fam[s.pos] || 1) * condF * morF * sharpF * s.nz * (s.mk || 1) * (s.mot || 1);
 };
 G.avgA = function (p, ks) { var t = 0; for (var i = 0; i < ks.length; i++) t += p.a[ks[i]]; return t / ks.length; };
 G.Match.prototype.units = function (side) {
@@ -54,6 +82,8 @@ G.Match.prototype.units = function (side) {
   M *= 1 + 0.03 * (t.line - 1);
   D *= 1 - 0.02 * (t.line - 1);
   if (t.counter) { M *= 0.96; }
+  // marca personal: un mediocampista dedicado a seguir a la figura rival aporta menos al juego
+  if (side.plan && side.plan.mark) { var mk = side.plan.mark, op = this.sides[1 - side.idx]; if (op.on.some(function (s) { return s.id === mk; })) M *= 0.97; }
   if (side.idx === 0 && !this.opt.neutral) { A *= 1.04; M *= 1.03; }
   return { D: D * f, M: M * f, A: A * f, GK: gk, spd: n ? spd / n : 10 };
 };
@@ -95,6 +125,7 @@ G.Match.prototype.step = function () {
   if (G.rand() < 0.0021 * Math.pow(ratio, 0.8)) this.penalty(at, 'Penal para ' + G.esc(aS.club.n) + '. ');
   // físico y lesiones
   this.fatigue(H); this.fatigue(A);
+  this.plannedSubs(H); this.plannedSubs(A);
   // IA: cambios y ajustes
   if (m >= 46 && m % 3 === 0) { this.aiSubs(H); this.aiSubs(A); }
   this.aiAdjust(H, 0); this.aiAdjust(A, 1);
@@ -133,13 +164,15 @@ G.Match.prototype.chance = function (at, ua, ud, counter) {
   var type;
   if (counter) type = 'counter';
   else type = G.wpick(['through', 'cross', 'long', 'dribble'], function (k) {
-    return k === 'through' ? 1.2 * (1 + 0.3 * (1 - t.width)) * (1 + 0.2 * (1 - t.pass)) : k === 'cross' ? 1.1 * (1 + 0.45 * (t.width - 1)) * (1 + 0.2 * (t.pass - 1)) : k === 'long' ? 0.75 : 0.8;
+    var zw = !aS.plan || !aS.plan.zone || aS.plan.zone === 'auto' ? 1 : aS.plan.zone === 'bandas' ? (k === 'cross' ? 1.3 : k === 'dribble' ? 1.2 : k === 'through' ? 0.85 : 1) : (k === 'through' ? 1.15 : k === 'cross' ? 0.8 : 1);
+    return zw * (k === 'through' ? 1.2 * (1 + 0.3 * (1 - t.width)) * (1 + 0.2 * (1 - t.pass)) : k === 'cross' ? 1.1 * (1 + 0.45 * (t.width - 1)) * (1 + 0.2 * (t.pass - 1)) : k === 'long' ? 0.75 : 0.8);
   });
   var shooter = this.pickShooter(aS, type), sp = G.S.players[shooter.id];
   var creator = type === 'dribble' || type === 'long' ? null : this.pickCreator(aS, shooter, type);
   // intento de corte defensivo
   var blockP = G.clamp(0.36 * Math.pow(ud.D / Math.max(1, ua.A), 1.2), 0.12, 0.6);
   if (creator) blockP *= 1.1 - G.S.players[creator.id].a.pas / 40;
+  if (aS.zoneF && type !== 'long') blockP /= aS.zoneF;
   if (G.rand() < blockP) {
     var defs = dS.on.filter(function (s) { return s.pos !== 'POR' && !s.rc; });
     var dfd = G.wpick(defs, function (s) { var p = G.S.players[s.id]; return G.CONTRIB[s.pos][0] * (p.a.tck + p.a.ant + p.a.pos) / 30; });
@@ -153,6 +186,10 @@ G.Match.prototype.chance = function (at, ua, ud, counter) {
   var skill = type === 'long' ? sp.a.lon : type === 'cross' ? (sp.a.hea * 0.6 + sp.a.jmp * 0.4) : type === 'dribble' ? (sp.a.dri + sp.a.fin) / 2 : (sp.a.fin * 0.6 + sp.a.cmp * 0.4);
   var cq = creator ? (type === 'cross' ? G.S.players[creator.id].a.cro : (G.S.players[creator.id].a.pas + G.S.players[creator.id].a.vis) / 2) : 11;
   var xg = base * Math.pow(skill / 11, 1.1) * Math.pow(cq / 11, 0.4) * Math.pow(ua.A / Math.max(1, ud.D), 0.3) * this.eff(shooter) * 0.92;
+  // zona de ataque elegida: el equipo carga el área en los centros por afuera, y las jugadas por la zona floja del rival salen más limpias
+  var zn = aS.plan && aS.plan.zone, inZone = zn === 'bandas' ? type === 'cross' || type === 'dribble' : zn === 'centro' ? type === 'through' : false;
+  if (zn === 'bandas' && type === 'cross') xg *= 1.3;
+  if (inZone && aS.zoneF) xg *= Math.pow(aS.zoneF, 0.7);
   xg = G.clamp(xg, 0.01, 0.8);
   this.shot(at, shooter, creator, xg, type);
 };
@@ -257,13 +294,26 @@ G.Match.prototype.fatigue = function (side) {
     var p = G.S.players[s.id];
     var d = (s.pos === 'POR' ? 0.08 : 0.34) * (1.45 - p.a.sta / 20 * 0.8) * mult * (self.min > 90 ? 1.2 : 1);
     s.cond = Math.max(20, s.cond - d);
-    var ip = 0.00011 * (p.hid.inj / 9) * (s.cond < 60 ? 2.2 : 1) * (1 + 0.3 * (t.press - 1)) * side.medF;
+    var ip = 0.00011 * (p.hid.inj / 9) * (s.cond < 60 ? 2.2 : 1) * (1 + 0.3 * (t.press - 1)) * side.medF * G.relapseF(p);
     if (!s.inj && G.rand() < ip) {
       s.inj = true;
       self.log(self.min, side.idx, 'inj', self.nm(s) + ' se toma la pierna y pide asistencia médica. No puede seguir.', s.id);
       if (side.user && self.opt.live) self.needSub = { side: side.idx, slot: s };
       else self.autoReplace(side, s);
     }
+  });
+};
+// recaída: un jugador que volvió de una lesión hace menos de 3 semanas tiene más riesgo
+G.relapseF = function (p) { return p.retDay != null && G.S.day - p.retDay < 21 ? 1.8 : 1; };
+// cambios planificados por el DT ("sale al minuto X")
+G.Match.prototype.plannedSubs = function (side) {
+  var pl = side.plan; if (!pl || !pl.limits) return;
+  var m = this.min, self = this;
+  side.on.slice().forEach(function (s) {
+    var lim = pl.limits[s.id];
+    if (!lim || m < lim || s.sub || side.subs >= 5 || !side.bench.length) return;
+    var b = self.bestBench(side, s.pos);
+    if (b != null && self.sub(side, s, b, s.pos)) { delete pl.limits[s.id]; self.ev[self.ev.length - 1].x += ' (cambio planificado)'; }
   });
 };
 G.Match.prototype.autoReplace = function (side, s) {

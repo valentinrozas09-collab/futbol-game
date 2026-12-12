@@ -2,7 +2,7 @@
 // Uso: node herramientas/balance.js   (necesita Node.js; no modifica nada del juego)
 const fs=require('fs');const path=require('path');const R=path.join(__dirname,'..')+'/';
 eval.call(globalThis, fs.readFileSync(R+'nombres.js','utf8'));
-for(const f of ['core','data','gen','engine','world','market','staff','intl']) eval.call(globalThis, fs.readFileSync(R+'js/'+f+'.js','utf8'));
+for(const f of ['core','data','gen','engine','world','market','staff','intl','dt']) eval.call(globalThis, fs.readFileSync(R+'js/'+f+'.js','utf8'));
 const B={}; const bk=d=>d<2?'a) <2':d<4?'b) 2-4':d<6?'c) 4-6':'d) >=6';
 let tot={n:0,g:0,sh:0,sot:0,xg:0,big:0,home:0,dr:0};
 for(let w=0;w<6;w++){ G.newWorld('T'); G.S.user=-1;

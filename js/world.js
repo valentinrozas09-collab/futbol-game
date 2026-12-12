@@ -124,7 +124,8 @@ G.makeMatch = function (fx, live) {
   var S = G.S, h = S.clubs[fx.h], a = S.clubs[fx.a];
   if (h.id === S.user) G.validateLineup(h); else G.autoLineup(h);
   if (a.id === S.user) G.validateLineup(a); else G.autoLineup(a);
-  return new G.Match(G.sideFor(h, h.id === S.user), G.sideFor(a, a.id === S.user), { live: live, ko: fx.ko, agg: fx.comp === 'INT' ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.neutral ? 'Estadio Nacional' : h.stadium });
+  var plan = G.planFor ? G.planFor(fx) : null;
+  return new G.Match(G.sideFor(h, h.id === S.user), G.sideFor(a, a.id === S.user), { live: live, ko: fx.ko, agg: fx.comp === 'INT' ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.neutral ? 'Estadio Nacional' : h.stadium, plan: plan });
 };
 G.applyResult = function (fx, m) {
   var S = G.S;
@@ -360,11 +361,12 @@ G.endDay = function () {
   var S = G.S;
   G.simDayMatches();
   S.day++;
+  if (G.preseasonCheck) G.preseasonCheck();
   var o = G.dateOf(S.day);
   // recuperación diaria
   Object.keys(S.players).forEach(function (id) {
     var p = S.players[id];
-    if (p.inj) { p.inj.d--; if (p.inj.d <= 0) { p.inj = null; p.cond = 70; if (p.club === S.user) G.msg('Cuerpo médico', 'Alta médica: ' + G.fullname(p), G.esc(G.fullname(p)) + ' recibió el alta y vuelve a estar disponible.', false, { pid: p.id }); } return; }
+    if (p.inj) { p.inj.d--; if (p.inj.d <= 0) { p.inj = null; p.cond = 70; p.retDay = S.day; if (p.club === S.user) G.msg('Cuerpo médico', 'Alta médica: ' + G.fullname(p), G.esc(G.fullname(p)) + ' recibió el alta y vuelve a estar disponible.', false, { pid: p.id }); } return; }
     var c = p.club >= 0 ? S.clubs[p.club] : null, intR = c ? [1.25, 1, 0.82][c.train.int] * (0.86 + G.sv(c, 'PF', 'rec') / 70) : 1;
     p.cond = Math.min(100, p.cond + (3.2 + p.a.sta / 20 * 2.5) * intR);
   });
@@ -491,6 +493,7 @@ G.endSeason = function () {
   G.setupSeason();
   var nc = S.clubs[S.user];
   G.msg('Directiva', 'Objetivos para la temporada ' + G.seasonLabel(S.year), 'Para esta temporada en la ' + G.LEAGUES[nc.div].n + ' la directiva espera: <b>' + G.esc(nc.obj) + '</b>.<br>Presupuesto de fichajes: <b>' + G.money(nc.tBud) + '</b>. Masa salarial: <b>' + G.money(nc.wBud) + '/sem</b>.', true);
+  if (G.preseasonMsg) G.preseasonMsg();
 };
 G.assignRolesAI = function (c) { if (c.id !== G.S.user) G.assignRoles(c); };
 G.removePlayer = function (p) {

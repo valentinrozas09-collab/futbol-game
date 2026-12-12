@@ -37,8 +37,10 @@ U.preMatch = function (fx) {
   var html = '<div class="mdh">' + U.crest(S.clubs[fx.h], 46) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</div><h2 style="margin:0">' + G.esc(S.clubs[fx.h].n) + ' vs ' + G.esc(S.clubs[fx.a].n) + '</h2></div>' + U.crest(S.clubs[fx.a], 46) + '<button class="x">✕</button></div><div class="mdb">';
   html += '<div class="grid2e"><div class="box"><h3>Informe del asistente</h3><p class="small">Rival: <b>' + G.esc(opp.n) + '</b> (' + (U.hasForm(opp.id) ? (oppPos === '–' ? '' : oppPos + ', ') + 'forma ' + U.formHtml(opp.id) : (oppPos === '–' ? '' : oppPos + ', ') + 'sin partidos') + ') juega con <b>' + opp.tactic.form + '</b>, mentalidad ' + G.TACT_OPTS.ment.o[opp.tactic.ment].toLowerCase() + '.</p><p class="small">Fuerza estimada: nosotros <b>' + ms.toFixed(1) + '</b> · ellos <b>' + os.toFixed(1) + '</b>.</p><p class="small">Jugadores a vigilar: ' + keys.map(function (p) { return '<a data-p="' + p.id + '">' + G.esc(G.pname(p)) + '</a> (' + p.pos + ')'; }).join(', ') + '.</p><p class="small"><b>Consejo:</b> ' + advice + '</p>' + (tired.length ? '<p class="small" style="color:var(--red)">Llegan cansados: ' + tired.map(function (p) { return G.esc(G.pname(p)) + ' ' + Math.round(p.cond) + '%'; }).join(', ') + '.</p>' : '') + (issues.length ? '<div class="note err small">' + issues.map(G.esc).join('<br>') + '</div>' : '') + '</div>';
   html += '<div class="box"><h3>Charla previa</h3><div class="row">' + G.TALKS.pre.map(function (t, i) { return '<button data-tk="' + i + '">' + t[0] + '</button>'; }).join('') + '</div><div id="tkr"></div><h3 style="margin-top:14px">Tu once (' + c.tactic.form + ')</h3><p class="small">' + c.xi.map(function (s) { return G.esc(G.S.players[s.id].ln); }).join(', ') + '</p><button id="tt">Ir a Táctica</button></div></div>';
+  html += U.planHtml(fx, c, opp, jud);
   html += '<div class="row" style="margin-top:14px;justify-content:flex-end"><button id="quick">Resultado rápido</button><button class="pri" id="live">Jugar en vivo</button></div></div>';
   U.modal(html);
+  U.planBind(fx, c);
   var talked = false;
   document.querySelectorAll('[data-tk]').forEach(function (b) { b.onclick = function () { if (talked) return; talked = true; $('#tkr').innerHTML = '<div class="note">' + U.applyTalk(c.xi.map(function (s) { return s.id; }), G.TALKS.pre[+b.dataset.tk], ctx) + '</div>'; document.querySelectorAll('[data-tk]').forEach(function (x) { x.disabled = true; }); }; });
   $('#tt').onclick = function () { U.close(); U.go('tactica'); };
@@ -156,4 +158,49 @@ U.afterMatch = function (fx, m) {
   U.render();
   U.report(fx);
   var h = document.querySelector('.mdh h2'); if (h) h.insertAdjacentHTML('beforebegin', '<div class="cond" style="font-size:22px">' + res + '</div>');
+};
+
+/* ---------- PLAN DE PARTIDO, PARTE MÉDICO Y PRENSA (previa) ---------- */
+U.planHtml = function (fx, c, opp, jud) {
+  var S = G.S, pl = G.planGet(fx);
+  var keys = opp.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return G.LINE[p.pos] === 'M' || G.LINE[p.pos] === 'A'; }).sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 3);
+  var zr = G.zoneRatio(opp.xi);
+  var zHint = jud < 10 ? 'Tu asistente no tiene claro dónde son más débiles (lectura de juego ' + Math.round(jud) + '/20).' : Math.abs(zr - 1) < 0.05 ? 'Su defensa es pareja: no hay una zona claramente más débil.' : zr < 1 ? 'Sus laterales son más flojos que sus centrales: <b>atacar por las bandas</b> debería rendir.' : 'Sus centrales son más flojos que sus laterales: <b>atacar por el centro</b> debería rendir.';
+  var h = '<h3 style="margin-top:18px">Plan de partido</h3><div class="grid2e"><div class="box">';
+  h += '<label class="small"><b>Marca personal</b><br><select id="pmark" style="width:100%"><option value="">Sin marca personal</option>' + keys.map(function (p) { return '<option value="' + p.id + '"' + (pl.mark === p.id ? ' selected' : '') + '>' + G.esc(G.pname(p)) + ' (' + p.pos + ', MED ' + G.ovr(p) + ')</option>'; }).join('') + '</select></label>';
+  h += '<p class="small mute" style="margin:4px 0 10px">Un mediocampista lo sigue a todos lados: el marcado rinde 15% menos, pero tu mediocampo pierde un 3% de juego.</p>';
+  h += '<label class="small"><b>Atacar por</b><br><select id="pzone" style="width:100%"><option value="auto">Lo que salga (sin indicación)</option><option value="bandas"' + (pl.zone === 'bandas' ? ' selected' : '') + '>Las bandas (centros y desbordes)</option><option value="centro"' + (pl.zone === 'centro' ? ' selected' : '') + '>El centro (pases filtrados)</option></select></label>';
+  h += '<p class="small" style="margin:4px 0 0">' + zHint + '</p><p class="small mute" style="margin:2px 0 0">Atacar por donde son fuertes también se paga: más cortes y menos llegadas.</p></div>';
+  // prensa
+  h += '<div class="box"><h3>Conferencia de prensa</h3><div id="press">';
+  if (pl.press) h += '<p class="small"><i>' + G.esc(pl.press.q) + '</i></p><p class="small">Respondiste: ' + G.esc(pl.press.a) + '</p>';
+  else {
+    var q = U.pressQ && U.pressQ.fx === fx.id ? U.pressQ.q : G.pressQuestion(fx); U.pressQ = { fx: fx.id, q: q };
+    h += '<p class="small"><i>' + G.esc(q.text) + '</i></p>' + q.a.map(function (a, i) { return '<button class="small" data-pr="' + i + '" style="display:block;width:100%;text-align:left;margin:0 0 6px;min-height:0">' + G.esc(a[0]) + '</button>'; }).join('') + '<button class="small" data-pr="skip" style="min-height:0">No dar conferencia</button>';
+  }
+  h += '</div></div></div>';
+  // parte médico
+  var xi = c.xi.map(function (s) { return S.players[s.id]; });
+  var rows = xi.map(function (p) { return { p: p, r: G.injRisk(p, c), m60: G.condMinute(p, c), rel: G.relapseF(p) > 1 }; }).sort(function (a, b) { return b.r - a.r; });
+  var md = G.sv(c, 'MD', 'fis');
+  h += '<div class="box" style="margin-top:12px"><h3>Parte médico</h3><p class="small mute" style="margin-top:0">Riesgo estimado de lesión en 90 minutos con tu táctica actual' + (md < 9 ? ' (tu médico es de nivel bajo: la estimación es aproximada)' : '') + '. Podés programar que salga a un minuto fijo.</p><div class="scroll"><table class="small"><thead><tr><th>Jugador</th><th class="num">Físico</th><th class="num">Riesgo</th><th>Observación</th><th>Cambio planificado</th></tr></thead><tbody>' + rows.map(function (o) {
+    var p = o.p, lv = o.r >= 0.03 ? 'var(--red)' : o.r >= 0.018 ? 'var(--card)' : 'var(--good)', lim = pl.limits[p.id] || '';
+    var obs = [o.rel ? 'Volvió de una lesión hace ' + (S.day - p.retDay) + ' días' : '', o.m60 < 90 ? 'Se fatiga cerca del ' + o.m60 + '\'' : ''].filter(Boolean).join(' · ');
+    return '<tr><td class="nm">' + U.pos(p.pos) + ' ' + G.esc(G.pname(p)) + '</td><td class="num">' + Math.round(p.cond) + '%</td><td class="num"><b style="color:' + lv + '">' + (o.r * 100).toFixed(1) + '%</b></td><td class="mute">' + (obs || '—') + '</td><td><select data-lim="' + p.id + '"><option value="">Juega lo que haga falta</option>' + [45, 60, 70, 80].map(function (mm) { return '<option value="' + mm + '"' + (+lim === mm ? ' selected' : '') + '>Sale al ' + mm + '\'</option>'; }).join('') + '</select></td></tr>';
+  }).join('') + '</tbody></table></div></div>';
+  return h;
+};
+U.planBind = function (fx, c) {
+  var pl = G.planGet(fx);
+  $('#pmark').onchange = function () { pl.mark = this.value ? +this.value : null; };
+  $('#pzone').onchange = function () { pl.zone = this.value; };
+  document.querySelectorAll('[data-lim]').forEach(function (s) { s.onchange = function () { if (s.value) pl.limits[s.dataset.lim] = +s.value; else delete pl.limits[s.dataset.lim]; }; });
+  document.querySelectorAll('[data-pr]').forEach(function (b) {
+    b.onclick = function () {
+      var q = U.pressQ.q;
+      if (b.dataset.pr === 'skip') { pl.press = { q: q.text, a: 'No diste conferencia.' }; $('#press').innerHTML = '<p class="small">No diste conferencia. Los periodistas se quejaron, pero no pasó a mayores.</p>'; return; }
+      var r = G.applyPress(fx, q, +b.dataset.pr);
+      $('#press').innerHTML = '<p class="small"><i>' + G.esc(q.text) + '</i></p><p class="small">Respondiste: ' + G.esc(q.a[+b.dataset.pr][0]) + '</p><div class="note">' + G.esc(r) + '</div>';
+    };
+  });
 };
