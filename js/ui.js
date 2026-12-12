@@ -245,6 +245,7 @@ U.showMsg = function () {
   if (m.act === 'aioffer' && !m.done) acts = '<div class="row"><button class="grn" data-a="accept">Aceptar</button><button data-a="counter">Pedir 25% más</button><button class="dng" data-a="reject">Rechazar</button></div>';
   if (m.act === 'loanoffer' && !m.done) acts = '<div class="row"><button class="grn" data-a="laccept">Aceptar préstamo</button><button class="dng" data-a="lreject">Rechazar</button></div>';
   if (m.act === 'negotiate' && G.S.pending.some(function (x) { return x.pid === m.pid; })) acts = '<button class="pri" data-a="neg">Negociar contrato</button>';
+  if (m.act === 'pretemp' && !m.done) acts = '<div class="row">' + Object.keys(G.PRESEASON).map(function (k) { return '<button class="' + (k === 'equilibrada' ? '' : 'grn') + '" data-a="pre_' + k + '">' + G.PRESEASON[k].n + '</button>'; }).join('') + '</div>';
   if (m.act === 'rebid' && !m.done) acts = '<button class="pri" data-a="rebid">Ofertar ' + G.money(m.fee) + '</button>';
   if (m.pid && S.players[m.pid]) acts += ' <button data-a="pl">Ver jugador</button>';
   el.innerHTML = '<h3>' + G.esc(m.subj) + '</h3><p class="small mute">' + G.esc(m.from) + ' · ' + G.fmtDate(m.day, true) + '</p><div>' + m.body + '</div>' + (m.result ? '<div class="note">' + G.esc(m.result) + '</div>' : '') + '<div class="row" style="margin-top:12px">' + acts + '</div>';
@@ -253,6 +254,7 @@ U.showMsg = function () {
     b.onclick = function () {
       var a = b.dataset.a;
       if (a === 'pl') return U.player(m.pid);
+      if (a.indexOf('pre_') === 0) { var pr = G.applyPreseason(a.slice(4)); m.done = true; m.result = pr; U.toast('Pretemporada definida.'); return U.render(); }
       if (a === 'laccept' || a === 'lreject') { var le = G.respondLoanOffer(m, a === 'laccept'); if (le) U.toast(le); return U.render(); }
       if (a === 'neg') { var pd = S.pending.filter(function (x) { return x.pid === m.pid; })[0]; return U.negotiate(m.pid, pd.fee); }
       if (a === 'rebid') { var err = G.makeBid(m.pid, m.fee); m.done = true; U.toast(err || 'Oferta enviada. Responderán en unos días.'); return U.render(); }
