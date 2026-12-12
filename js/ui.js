@@ -165,7 +165,7 @@ U.load = function (json, k) {
 U.tabsEdge = function () { var n = $('#tabs'), w = $('#tabsw'); if (!n || !w) return; w.classList.toggle('more', n.scrollLeft + n.clientWidth < n.scrollWidth - 4); };
 window.addEventListener('resize', function () { U.tabsEdge(); });
 U.boot = function () {
-  document.body.innerHTML = '<header class="top" id="top"></header><div class="tabsw" id="tabsw"><nav class="tabs" id="tabs"></nav></div><main id="view"></main>';
+  document.body.innerHTML = '<header class="top" id="top"></header><div class="tabsw" id="tabsw"><nav class="tabs" id="tabs"></nav></div><main id="view"></main><nav class="bnav" id="bnav" aria-label="Secciones"></nav>';
   U.render(); U.showSaveErr();
 };
 U.render = function () {
@@ -180,9 +180,35 @@ U.render = function () {
   U.tabsEdge();
   $('#tabs').onscroll = U.tabsEdge;
   $('#tabs').onclick = function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); U.go(a.dataset.v); };
+  U.bnav(tabs, unread);
   ({ inicio: U.vInicio, plantel: U.vPlantel, tactica: U.vTactica, entreno: U.vEntreno, calendario: U.vCal, torneos: U.vTorneos, fichajes: U.vFichajes, staff: U.vStaff, finanzas: U.vFin, club: U.vClub }[U.view] || U.vInicio)();
   U.bindLinks($('#view'));
 };
+/* Barra inferior para teléfono: 4 secciones principales y "Más" con el resto (en computadora queda oculta por CSS) */
+U.BNAV_MAIN = ['inicio', 'plantel', 'tactica', 'calendario'];
+U.ICONS = {
+  inicio: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  plantel: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3c3 .1 5.5 2.4 5.5 5.7"/>',
+  tactica: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.6"/><path d="M9 3v3h6V3M9 21v-3h6v3"/>',
+  calendario: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  mas: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
+};
+U.ico = function (k) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + U.ICONS[k] + '</svg>'; };
+U.bnav = function (tabs, unread) {
+  var n = $('#bnav'); if (!n) return;
+  var main = U.BNAV_MAIN, inMore = main.indexOf(U.view) < 0;
+  var name = function (k) { return tabs.filter(function (t) { return t[0] === k; })[0][1]; };
+  n.innerHTML = main.map(function (k) { return '<a href="#' + k + '" data-bv="' + k + '" class="' + (U.view === k ? 'on' : '') + '"' + (U.view === k ? ' aria-current="page"' : '') + '>' + U.ico(k) + '<span>' + name(k) + '</span>' + (k === 'inicio' && unread ? '<i class="bd">' + unread + '</i>' : '') + '</a>'; }).join('') +
+    '<a href="#mas" data-bv="mas" class="' + (inMore ? 'on' : '') + '">' + U.ico('mas') + '<span>' + (inMore ? name(U.view) : 'Más') + '</span></a>';
+  n.onclick = function (e) {
+    var a = e.target.closest('a'); if (!a) return; e.preventDefault();
+    if (a.dataset.bv !== 'mas') return U.go(a.dataset.bv);
+    var rest = tabs.filter(function (t) { return main.indexOf(t[0]) < 0; });
+    U.modal('<div class="mdh"><h2 style="margin:0;flex:1">Más secciones</h2><button class="x" aria-label="Cerrar">✕</button></div><div class="mdb"><div class="msheet">' + rest.map(function (t) { return '<button data-mv="' + t[0] + '" class="' + (U.view === t[0] ? 'grn' : '') + '">' + t[1] + '</button>'; }).join('') + '</div></div>', 'sm sheet');
+    document.querySelectorAll('[data-mv]').forEach(function (b) { b.onclick = function () { U.close(); U.go(b.dataset.mv); }; });
+  };
+};
+U.phone = function () { return window.matchMedia && window.matchMedia('(max-width:640px)').matches; };
 U.go = function (v) { U.view = v; try { history.replaceState(null, '', '#' + v); } catch (e) { } U.render(); window.scrollTo(0, 0); };
 U.bindLinks = function (root) {
   root.querySelectorAll('[data-p]').forEach(function (el) { el.onclick = function (e) { e.preventDefault(); e.stopPropagation(); U.player(+el.dataset.p); }; });
@@ -228,7 +254,7 @@ U.vInicio = function () {
   html += '<div class="box" style="margin-top:14px"><h3>Noticias</h3>' + (S.news.length ? S.news.slice(0, 8).map(function (n) { return '<p class="small" style="margin:0 0 6px"><span class="mute">' + G.fmtDate(n.day) + '</span> ' + G.esc(n.t) + '</p>'; }).join('') : '<p class="small mute">Todavía no hay noticias.</p>') + '</div>';
   html += '</div></div>';
   $('#view').innerHTML = html;
-  $('#ml').onclick = function (e) { var li = e.target.closest('li'); if (li) { U.msgSel = +li.dataset.m; U.showMsg(); } };
+  $('#ml').onclick = function (e) { var li = e.target.closest('li'); if (li) { U.msgSel = +li.dataset.m; U.showMsg(); if (U.phone() && $('#mr')) $('#mr').scrollIntoView({ block: 'start' }); } };
   document.querySelectorAll('[data-go]').forEach(function (a) { a.onclick = function () { U.go(a.dataset.go); }; });
   if (!U.msgSel && S.inbox[0]) U.msgSel = S.inbox[0].id;
   U.showMsg();

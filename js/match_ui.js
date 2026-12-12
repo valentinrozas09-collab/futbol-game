@@ -38,7 +38,7 @@ U.preMatch = function (fx) {
   html += '<div class="grid2e"><div class="box"><h3>Informe del asistente</h3><p class="small">Rival: <b>' + G.esc(opp.n) + '</b> (' + (U.hasForm(opp.id) ? (oppPos === '–' ? '' : oppPos + ', ') + 'forma ' + U.formHtml(opp.id) : (oppPos === '–' ? '' : oppPos + ', ') + 'sin partidos') + ') juega con <b>' + opp.tactic.form + '</b>, mentalidad ' + G.TACT_OPTS.ment.o[opp.tactic.ment].toLowerCase() + '.</p><p class="small">Fuerza estimada: nosotros <b>' + ms.toFixed(1) + '</b> · ellos <b>' + os.toFixed(1) + '</b>.</p><p class="small">Jugadores a vigilar: ' + keys.map(function (p) { return '<a data-p="' + p.id + '">' + G.esc(G.pname(p)) + '</a> (' + p.pos + ')'; }).join(', ') + '.</p><p class="small"><b>Consejo:</b> ' + advice + '</p>' + (tired.length ? '<p class="small" style="color:var(--red)">Llegan cansados: ' + tired.map(function (p) { return G.esc(G.pname(p)) + ' ' + Math.round(p.cond) + '%'; }).join(', ') + '.</p>' : '') + (issues.length ? '<div class="note err small">' + issues.map(G.esc).join('<br>') + '</div>' : '') + '</div>';
   html += '<div class="box"><h3>Charla previa</h3><div class="row">' + G.TALKS.pre.map(function (t, i) { return '<button data-tk="' + i + '">' + t[0] + '</button>'; }).join('') + '</div><div id="tkr"></div><h3 style="margin-top:14px">Tu once (' + c.tactic.form + ')</h3><p class="small">' + c.xi.map(function (s) { return G.esc(G.S.players[s.id].ln); }).join(', ') + '</p><button id="tt">Ir a Táctica</button></div></div>';
   html += U.planHtml(fx, c, opp, jud);
-  html += '<div class="row" style="margin-top:14px;justify-content:flex-end"><button id="quick">Resultado rápido</button><button class="pri" id="live">Jugar en vivo</button></div></div>';
+  html += '<div class="row mact" style="margin-top:14px;justify-content:flex-end"><button id="quick">Resultado rápido</button><button class="pri" id="live">Jugar en vivo</button></div></div>';
   U.modal(html);
   U.planBind(fx, c);
   var talked = false;
@@ -52,9 +52,9 @@ U.live = function (fx) {
   var S = G.S, m = G.makeMatch(fx, true), ui = m.sides[0].user ? 0 : 1, speed = 450, timer = null, shown = 0, paused = false, selOut = null, htDone = false;
   U.curMatch = m;
   var H = S.clubs[fx.h], A = S.clubs[fx.a];
-  $('#tabsw').style.display = 'none'; $('#top').style.display = 'none';
+  $('#tabsw').style.display = 'none'; $('#top').style.display = 'none'; document.body.classList.add('inlive');
   $('#view').innerHTML = '<div class="mhead"><div class="t">' + U.crest(H, 40) + '<span>' + G.esc(H.n) + '</span></div><div><div class="sc" id="sc">0 - 0</div><div class="mn" id="mn">0\'</div><div class="small" id="agg"></div></div><div class="t r"><span>' + G.esc(A.n) + '</span>' + U.crest(A, 40) + '</div></div>' +
-    '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><button id="nms" aria-pressed="false">Nombres</button><span class="sp"></span><span class="small mute">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
+    '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><button id="nms" aria-pressed="false">Nombres</button><span class="sp"></span><span class="small mute hide-s">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
     '<div class="mgrid"><div class="box"><h3>Relato</h3><div class="feed" id="feed"></div></div><div><div class="pitch" id="mp">' + U.pitchLines + '<div id="dots"></div><div class="ball" id="ball" style="left:50%;top:50%"></div></div><div class="momentum" title="Dominio"><i id="momb"></i></div><table class="mst" id="mst"></table></div>' +
     '<div class="box"><h3>Tu equipo</h3><div class="row small" style="margin-bottom:6px">Mentalidad</div><div class="row" id="ment"></div><div class="row" style="margin-top:8px"><label class="small">Presión <select id="lpress">' + G.TACT_OPTS.press.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label><label class="small">Ritmo <select id="ltempo">' + G.TACT_OPTS.tempo.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label></div><h3 style="margin-top:12px">Cambios <span class="small mute" id="subc"></span></h3><p class="small mute" style="margin-top:0">Tocá un jugador en cancha y después un suplente.</p><div id="subs"></div></div></div>';
   var side = m.sides[ui];
@@ -125,7 +125,7 @@ U.live = function (fx) {
     clearTimeout(timer);
     G.applyResult(fx, m);
     $('#pp').outerHTML = '<button class="pri" id="fin">Ver resumen y salir</button>';
-    $('#fin').onclick = function () { $('#tabsw').style.display = ''; $('#top').style.display = ''; U.curMatch = null; U.afterMatch(fx, m); };
+    $('#fin').onclick = function () { $('#tabsw').style.display = ''; $('#top').style.display = ''; document.body.classList.remove('inlive'); U.curMatch = null; U.afterMatch(fx, m); };
   };
   $('#pp').onclick = function () { setPause(!paused); };
   bindNames();
