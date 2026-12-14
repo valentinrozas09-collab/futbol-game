@@ -38,7 +38,7 @@ var NOMBRES = {
     copa:              'Copa Argentina',       // copa nacional (eliminación directa)
     copaCorto:         'Copa',
     continental:       'Copa Libertadores', // copa internacional
-    continentalCorto:  'Continental'
+    continentalCorto:  'Libertadores'
   },
 
   /* ---------- Clubes argentinos ----------
