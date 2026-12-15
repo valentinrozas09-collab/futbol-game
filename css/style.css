@@ -422,3 +422,380 @@ tr.me td{background:rgba(230,198,90,.13)}
   .cc{padding:11px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* =========================================================
+   FUBOL MANAGER — REDISEÑO DE INTERFAZ V2
+   Reorganización visual por secciones. Sin tocar lógica/datos.
+   ========================================================= */
+:root{
+  --bg:#07110d;
+  --panel:#101d17;
+  --panel2:#172920;
+  --line:#2b4335;
+  --ink:#eef4ef;
+  --mute:#9aafa1;
+  --grass:#176b43;
+  --grass2:#104d32;
+  --grass3:#2c9b63;
+  --card:#e8c85d;
+  --cardink:#201a08;
+}
+html{background:#07110d}
+body{
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(38,104,68,.17),transparent 38%),
+    #07110d;
+  color:var(--ink);
+}
+.top{
+  min-height:76px;
+  padding:12px clamp(18px,3vw,46px);
+  background:linear-gradient(105deg,#0c2b1c 0%,#155638 48%,#0b2619 100%);
+  border-bottom:1px solid rgba(137,190,151,.28);
+  box-shadow:0 8px 28px rgba(0,0,0,.24);
+}
+.top:after{
+  opacity:.075;
+  background:repeating-linear-gradient(120deg,transparent 0 42px,#fff 43px 44px,transparent 45px 86px);
+}
+.top .cl{gap:13px}
+.top .cl b{font-size:29px;letter-spacing:.02em}
+.top .meta{gap:16px;color:#c1d7c8;font-size:13px}
+.top button.pri{
+  min-width:142px;
+  border-radius:8px;
+  box-shadow:0 5px 18px rgba(0,0,0,.22);
+}
+.tabsw{
+  background:#0b1912;
+  border-bottom:1px solid #2a4938;
+  box-shadow:0 5px 16px rgba(0,0,0,.16);
+}
+nav.tabs{
+  min-height:48px;
+  padding:0 clamp(18px,3vw,46px);
+  gap:5px;
+  background:linear-gradient(180deg,#10251a,#0c1a13);
+}
+nav.tabs a{
+  display:flex;align-items:center;
+  padding:14px 15px 11px;
+  font-size:16px;
+  color:#b2c6b8;
+  border-radius:7px 7px 0 0;
+}
+nav.tabs a.on{
+  color:#f4e6ad;
+  background:linear-gradient(180deg,rgba(232,200,93,.12),rgba(232,200,93,.025));
+  border-bottom-color:var(--card);
+}
+main{
+  max-width:1600px;
+  padding:26px clamp(18px,3vw,48px) 54px;
+}
+h2{
+  margin:0 0 13px;
+  font-size:clamp(25px,2.2vw,31px);
+  letter-spacing:.005em;
+}
+h3{font-size:20px;margin-bottom:11px}
+.box{
+  padding:19px;
+  border:1px solid #2b4938;
+  border-radius:11px;
+  background:linear-gradient(145deg,#14251c 0%,#0f1d16 100%);
+  box-shadow:0 9px 25px rgba(0,0,0,.17),inset 0 1px rgba(255,255,255,.025);
+}
+.box h3{
+  padding-bottom:10px;
+  border-bottom:1px solid rgba(126,164,137,.2);
+}
+.grid2{grid-template-columns:minmax(0,1.62fr) minmax(330px,.92fr);gap:22px}
+.grid2e{gap:16px}
+#view > .grid2{align-items:start}
+#view > .grid2 > div:first-child,
+#view > .grid2 > div:last-child{min-width:0}
+#view > .grid2 > div:last-child > .box{margin-top:0!important;margin-bottom:14px}
+#view > .grid2 > div:last-child > .box + .box{margin-top:14px!important}
+
+/* Inicio: partido como cabecera editorial y bandeja como centro de trabajo */
+.next{
+  min-height:205px;
+  padding:25px 22px 20px;
+  grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr);
+  gap:14px;
+  border-radius:13px;
+  border:1px solid #43815b;
+  background:
+    radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.10),transparent 45%),
+    linear-gradient(115deg,#145b39 0%,#207449 50%,#124d31 100%);
+  box-shadow:0 14px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.12);
+}
+.next:before{
+  content:"PRÓXIMO PARTIDO";
+  position:absolute;left:18px;top:12px;
+  color:rgba(238,250,241,.68);
+  font:700 10px/1 Barlow,sans-serif;
+  letter-spacing:.16em;
+}
+.next:after{
+  top:22px;bottom:46px;
+  border-left:1px solid rgba(255,255,255,.23);
+}
+.next .tm{padding-top:10px}
+.next .tm b{font-size:25px;margin-top:10px}
+.next .tm .crest{filter:drop-shadow(0 5px 5px rgba(0,0,0,.22))}
+.next .vs{font-size:48px;color:#fff;text-shadow:0 3px 8px rgba(0,0,0,.2)}
+.next .info{
+  margin-top:8px;padding-top:12px;
+  border-top:1px solid rgba(255,255,255,.17);
+  color:#e0eee4;font-size:12px;letter-spacing:.025em;
+}
+#view > .grid2 > div:first-child > h2{
+  display:flex;align-items:center;gap:10px;
+  margin:24px 0 12px;
+}
+#view > .grid2 > div:first-child > h2:before{
+  content:"";width:4px;height:25px;border-radius:4px;background:var(--card);
+}
+.inbox{
+  grid-template-columns:minmax(205px,.78fr) minmax(0,1.35fr);
+  min-height:430px;
+  border:1px solid #304c3b;
+  border-radius:11px;
+  background:#0e1a14;
+  box-shadow:0 10px 25px rgba(0,0,0,.16);
+}
+.inbox #ml{
+  max-height:570px;
+  background:linear-gradient(180deg,#13251b,#0f1d16);
+  border-right:1px solid #304c3b;
+}
+.inbox #ml li{
+  position:relative;
+  padding:14px 13px 13px 16px;
+  border-bottom:1px solid rgba(105,143,116,.17);
+  transition:background .16s,border-color .16s;
+}
+.inbox #ml li b{font-size:14px;line-height:1.25;margin-bottom:5px}
+.inbox #ml li .small{font-size:11px}
+.inbox #ml li:hover{background:#1a3023}
+.inbox #ml li.on{
+  background:linear-gradient(90deg,rgba(232,200,93,.15),rgba(232,200,93,.035));
+  box-shadow:inset 3px 0 var(--card);
+}
+.inbox #ml li.u b{color:#fff;font-weight:700}
+.inbox .rd{padding:22px 24px;background:linear-gradient(145deg,#111f17,#0d1913)}
+.inbox .rd h3{
+  font-size:23px;
+  border:0;padding:0 0 8px;margin:0;
+}
+.inbox .rd > p.small.mute{
+  padding-bottom:13px;border-bottom:1px solid rgba(126,164,137,.2);
+}
+.inbox .rd > div:not(.row):not(.note){
+  font-size:14px;line-height:1.7;color:#d7e4da;
+}
+.inbox .rd .row{margin-top:18px!important;gap:8px}
+.inbox .rd button{min-height:38px}
+
+/* Resumen lateral: confianza, clasificación y noticias */
+#view > .grid2 > div:last-child .box{
+  position:relative;
+  overflow:hidden;
+}
+#view > .grid2 > div:last-child .box:first-child{
+  background:linear-gradient(120deg,#173c29,#12271b);
+  border-color:#3a684a;
+}
+#view > .grid2 > div:last-child .box:first-child:after{
+  content:"";position:absolute;right:-35px;top:-48px;width:140px;height:140px;
+  border:1px solid rgba(220,239,225,.09);border-radius:50%;
+  box-shadow:0 0 0 18px rgba(220,239,225,.025),0 0 0 38px rgba(220,239,225,.02);
+  pointer-events:none;
+}
+#view > .grid2 > div:last-child .box:first-child .row{
+  gap:12px;font-size:13px;
+}
+#view > .grid2 > div:last-child .box:first-child .bar{height:10px}
+#view > .grid2 > div:last-child .box:nth-child(2) table{font-size:12px}
+#view > .grid2 > div:last-child .box:nth-child(2) th{
+  font-size:10px;padding:8px 6px;
+}
+#view > .grid2 > div:last-child .box:nth-child(2) td{
+  padding:9px 6px;
+}
+#view > .grid2 > div:last-child .box:nth-child(2) tr.me td{
+  background:rgba(232,200,93,.14);
+  color:#fff3c5;
+}
+#view > .grid2 > div:last-child .box:nth-child(2) a[data-go]{
+  display:inline-flex;margin-top:12px;padding:7px 10px;
+  border:1px solid #365d43;border-radius:6px;
+  color:#cce5d3;text-decoration:none;
+}
+#view > .grid2 > div:last-child .box:nth-child(2) a[data-go]:hover{
+  background:#1b3827;color:#fff;
+}
+#view > .grid2 > div:last-child .box:nth-child(3) p{
+  padding:9px 0!important;margin:0!important;
+  border-bottom:1px solid rgba(126,164,137,.14);
+  line-height:1.45;
+}
+#view > .grid2 > div:last-child .box:nth-child(3) p:last-child{border:0}
+
+/* Tablas de gestión: densidad y lectura de datos */
+.scroll{
+  border:1px solid rgba(92,129,101,.22);
+  border-radius:8px;
+  background:rgba(4,13,8,.18);
+}
+table{font-size:13px}
+th{
+  position:sticky;top:0;z-index:1;
+  padding:11px 9px;
+  background:#172a20;
+  color:#a9c2b1;
+  font-size:10px;
+  letter-spacing:.11em;
+  border-bottom:1px solid #3b5b45;
+}
+td{padding:10px 9px;border-bottom:1px solid rgba(86,122,95,.2)}
+tbody tr:last-child td{border-bottom:0}
+tr.cl:hover td{background:rgba(75,133,91,.12)}
+tr.me td{background:rgba(232,200,93,.12)}
+.pos{border-radius:4px;min-width:40px;padding:5px 6px}
+.ovr{min-width:37px;padding:5px 7px;border-radius:5px}
+.bar{height:8px;background:#263a2e}
+.bar i{background:linear-gradient(90deg,#258452,#71d69a)}
+.tag{border:1px solid rgba(255,255,255,.08);padding:3px 7px}
+
+/* Pantalla de plantel */
+#view > .row:has(> h2){
+  margin-bottom:16px;
+  padding:0 0 13px;
+  border-bottom:1px solid #2b4937;
+}
+#view > .row:has(> h2) .mute{font-size:12px}
+#view > .scroll + h3{margin:24px 0 12px}
+#view > .scroll table tbody tr{transition:background .14s}
+#view > .scroll table tbody td.nm{min-width:220px;line-height:1.45}
+#view > .scroll table tbody td.nm > .small{font-size:11px}
+
+/* Táctica y partido */
+.pitch{
+  border:4px solid #397b50;
+  border-radius:10px;
+  background:repeating-linear-gradient(0deg,#17683e 0 10%,#1b7546 10% 20%);
+  box-shadow:0 14px 32px rgba(0,0,0,.24),inset 0 0 36px rgba(0,0,0,.13);
+}
+.slot .dot{box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.slot .lb{
+  background:rgba(5,17,10,.88);
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:4px;
+  padding:3px 5px;
+}
+.mhead{
+  border-radius:11px;
+  padding:17px 20px;
+  background:linear-gradient(110deg,#123b27,#1b5636 50%,#102d1e);
+  border:1px solid #38664a;
+}
+.mhead .sc{font-size:56px}
+.mgrid{gap:18px}
+.mgrid > .box{position:sticky;top:12px}
+.feed{line-height:1.55}
+.feed p{padding:9px 7px;border-bottom:1px solid rgba(100,135,108,.18)}
+.feed p.goal{border-radius:5px}
+.momentum{height:9px;background:#293c30}
+.attrs{gap:12px}
+.attrs > div{
+  background:linear-gradient(145deg,#14261c,#0e1b14);
+  border:1px solid #2a4837;border-radius:8px;padding:13px;
+}
+.attrs h3{font-size:16px;padding-bottom:8px}
+.at{padding:4px 0;border-bottom:1px solid rgba(110,145,117,.10)}
+.at:last-child{border-bottom:0}
+
+/* Ventanas, formularios y botones */
+.md{
+  border:1px solid #365741;
+  border-radius:13px;
+  background:#0d1912;
+  box-shadow:0 25px 80px rgba(0,0,0,.58);
+}
+.mdh{
+  background:linear-gradient(105deg,#145637,#1c7146 52%,#10472d);
+  border-bottom:1px solid #4b805b;
+}
+.mdb{padding:22px}
+.kv div{
+  background:linear-gradient(145deg,#192e22,#13241a);
+  border:1px solid #2c4b37;border-radius:8px;
+}
+button{
+  border-radius:7px;
+  transition:transform .16s,background .16s,border-color .16s,box-shadow .16s;
+}
+button:hover{transform:translateY(-1px);box-shadow:0 5px 13px rgba(0,0,0,.17)}
+button:active{transform:translateY(0)}
+button.pri{background:linear-gradient(180deg,#f0d77c,#d9b94e);border-color:#c5a342}
+button.grn{background:linear-gradient(180deg,#258451,#17613c);border-color:#368c5a}
+input,select{border-radius:6px!important}
+
+/* Inicio de partida */
+.start{
+  background:
+    radial-gradient(ellipse at 80% 10%,rgba(76,159,101,.22),transparent 34%),
+    linear-gradient(135deg,#071c11,#10452b 52%,#07180f);
+}
+.start:before{opacity:.22}
+.startbox{
+  background:rgba(5,17,10,.76);
+  border:1px solid rgba(184,220,190,.24);
+  border-radius:13px;
+}
+.cc{
+  background:linear-gradient(145deg,rgba(29,66,42,.9),rgba(12,36,22,.94));
+  border:1px solid rgba(178,218,185,.16);
+}
+.cc:hover{background:#28553a;border-color:#6fa780}
+.cc.on{background:#244b31;border-color:var(--card)}
+
+/* Responsive */
+@media(max-width:1050px){
+  main{padding:20px 18px 42px}
+  .grid2{grid-template-columns:minmax(0,1.35fr) minmax(290px,.9fr);gap:16px}
+  .inbox{grid-template-columns:minmax(175px,.8fr) minmax(0,1.2fr)}
+}
+@media(max-width:820px){
+  .grid2,.grid2e{grid-template-columns:minmax(0,1fr)}
+  #view > .grid2 > div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  #view > .grid2 > div:last-child > .box{margin:0!important}
+  #view > .grid2 > div:last-child > .box:nth-child(2){grid-row:span 2}
+  .mgrid{grid-template-columns:minmax(0,1fr)}
+  .mgrid > .box{position:static}
+}
+@media(max-width:640px){
+  .top{min-height:62px;padding:8px 12px;background:linear-gradient(100deg,#103b25,#155638)}
+  .top .cl b{font-size:21px}
+  .top .meta{font-size:11px;gap:2px 8px}
+  .top button.pri{min-width:104px;font-size:16px}
+  main{padding:15px 12px calc(88px + env(safe-area-inset-bottom))}
+  .next{min-height:170px;padding:24px 10px 15px;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);gap:5px}
+  .next .tm .crest{width:48px;height:auto}
+  .next .tm b{font-size:18px}
+  .next .vs{font-size:34px}
+  .next .info{font-size:10px;line-height:1.35}
+  .inbox{grid-template-columns:minmax(0,1fr);min-height:0}
+  .inbox #ml{max-height:230px;border-right:0;border-bottom:1px solid #304c3b}
+  .inbox .rd{padding:16px}
+  #view > .grid2 > div:last-child{display:flex;flex-direction:column}
+  #view > .grid2 > div:last-child > .box{width:100%}
+  #view > .grid2 > div:last-child > .box:nth-child(2){grid-row:auto}
+  .box{padding:15px}
+  .md{border-radius:0}
+  .mdb{padding:16px 12px}
+}
