@@ -45,6 +45,7 @@ U.vTactica = function () {
     '<div class="box scroll" style="margin-top:12px;max-height:520px;overflow:auto">' + list + '</div></div></div>';
   $('#form').onchange = function () { t.form = this.value; if (c.fam[t.form] == null) c.fam[t.form] = 20; G.refit(c, c.xi.map(function (s) { return s.id; })); U.tSel = null; U.vTactica(); };
   $('#auto').onclick = function () { G.autoLineup(c); U.tSel = null; U.vTactica(); };
+  var manual = function () { c.xi.forEach(function (s) { delete s.orig; }); }; // un cambio a mano manda sobre los titulares pendientes de volver
   document.querySelectorAll('[data-t]').forEach(function (s) { s.onchange = function () { t[s.dataset.t] = +s.value; }; });
   document.querySelectorAll('[data-r]').forEach(function (s) { s.onchange = function () { c[s.dataset.r] = +s.value; U.vTactica(); }; });
   document.querySelectorAll('[data-pre]').forEach(function (b) { b.onclick = function () { Object.assign(t, G.PRESETS[b.dataset.pre]); U.vTactica(); }; });
@@ -53,7 +54,7 @@ U.vTactica = function () {
     var i = +sl.dataset.i;
     if (U.tSel == null) U.tSel = i;
     else if (U.tSel === i) U.tSel = null;
-    else { var a = c.xi[U.tSel], b = c.xi[i], tmp = a.id; a.id = b.id; b.id = tmp; U.tSel = null; }
+    else { var a = c.xi[U.tSel], b = c.xi[i], tmp = a.id; a.id = b.id; b.id = tmp; U.tSel = null; manual(); }
     U.vTactica();
   };
   document.querySelectorAll('tr[data-pid]').forEach(function (tr) {
@@ -62,7 +63,7 @@ U.vTactica = function () {
       if (U.tSel != null) {
         var slot = c.xi[U.tSel], old = slot.id, other = c.xi.filter(function (s) { return s.id === id; })[0];
         if (other) { other.id = old; } else { var bi = c.bench.indexOf(id); if (bi >= 0) c.bench[bi] = old; }
-        slot.id = id; U.tSel = null;
+        slot.id = id; U.tSel = null; manual();
       } else if (xiIds.indexOf(id) < 0) {
         var k = c.bench.indexOf(id);
         if (k >= 0) c.bench.splice(k, 1); else if (c.bench.length < 9) c.bench.push(id); else U.toast('El banco ya tiene 9 suplentes.');

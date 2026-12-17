@@ -40,13 +40,25 @@ G.autoRoles = function (c) {
 G.validateLineup = function (c) {
   var issues = [], form = G.FORMS[c.tactic.form];
   if (!c.xi || c.xi.length !== 11) { G.autoLineup(c); return ['Se completó la alineación automáticamente.']; }
+  // titulares que se recuperaron: vuelven al puesto que ocupaban antes del reemplazo automático
+  c.xi.forEach(function (s) {
+    if (s.orig == null) return;
+    var o = G.S.players[s.orig];
+    if (!o || o.club !== c.id) { delete s.orig; return; }
+    if (!G.available(o) || c.xi.some(function (x) { return x !== s && x.id === o.id; })) return;
+    var sub = G.S.players[s.id];
+    issues.push(G.pname(o) + ' ya está disponible y vuelve al equipo titular' + (sub ? ' (sale ' + G.pname(sub) + ')' : '') + '.');
+    if (sub && c.bench.indexOf(sub.id) < 0) c.bench.unshift(sub.id);
+    c.bench = c.bench.filter(function (b) { return b !== o.id; });
+    s.id = o.id; delete s.orig;
+  });
   var used = {};
   c.xi.forEach(function (s, i) {
     var p = G.S.players[s.id];
     if (!p || p.club !== c.id || !G.available(p) || used[s.id]) {
       var cands = G.squadOf(c).filter(function (q) { return G.available(q) && !used[q.id] && !c.xi.some(function (x) { return x.id === q.id; }); })
         .sort(function (a, b) { return G.ovrAt(b, s.pos) - G.ovrAt(a, s.pos); });
-      if (cands[0]) { issues.push((p ? G.pname(p) : 'Un jugador') + ' no está disponible: entra ' + G.pname(cands[0]) + '.'); s.id = cands[0].id; c.bench = c.bench.filter(function (b) { return b !== s.id; }); }
+      if (cands[0]) { issues.push((p ? G.pname(p) : 'Un jugador') + ' no está disponible: entra ' + G.pname(cands[0]) + (p && p.club === c.id ? ' (vuelve cuando se recupere)' : '') + '.'); if (s.orig == null && p && p.club === c.id) s.orig = p.id; s.id = cands[0].id; c.bench = c.bench.filter(function (b) { return b !== s.id; }); }
     }
     used[s.id] = 1;
   });
