@@ -39,6 +39,13 @@ G.autoRoles = function (c) {
 /* valida la alineación del usuario antes de un partido */
 G.validateLineup = function (c) {
   var issues = [], form = G.FORMS[c.tactic.form];
+  // opción del usuario: el asistente arma el mejor once en cada partido, como en los clubes de la máquina
+  // (una vez por día de partido: si el usuario retoca el once en la previa, se respeta)
+  if (c.id === G.S.user && G.S.autoXI) { if (c.xiDay !== G.S.day || !c.xi || c.xi.length !== 11) { G.autoLineup(c); c.xiDay = G.S.day; } else return G.validateLineupBasic(c); return []; }
+  return G.validateLineupBasic(c);
+};
+G.validateLineupBasic = function (c) {
+  var issues = [], form = G.FORMS[c.tactic.form];
   if (!c.xi || c.xi.length !== 11) { G.autoLineup(c); return ['Se completó la alineación automáticamente.']; }
   // titulares que se recuperaron: vuelven al puesto que ocupaban antes del reemplazo automático
   c.xi.forEach(function (s) {
