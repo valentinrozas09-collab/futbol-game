@@ -119,7 +119,7 @@ G.applyResult = function (fx, m) {
     if (club.id !== S.user) G.boardAfterMatch(club, fx, i, m); else G.boardAfterMatch(club, fx, i, m);
     if (!fx.neutral && i === 0) G.gate(club, fx);
   });
-  if (fx.comp === 'INT') G.intlResult(fx, m);
+  if (G.isConm(fx.comp)) G.conmResult(fx, m);
   if (fx.comp === 'CUP') {
     var pending = S.fixtures.filter(function (f) { return f.comp === 'CUP' && f.r === fx.r && !f.done; });
     if (!pending.length) {
@@ -165,7 +165,7 @@ G.gate = function (c, fx) {
   var t = G.rowOf(c.id);
   var formB = t ? t.f.filter(function (x) { return x === 'G'; }).length * 0.02 : 0;
   var priceF = Math.pow(Math.round(3 + c.rep * 0.12) / Math.max(1, c.ticket), 0.6);
-  var fill = G.clamp((0.32 + c.rep / 150 + formB + (fx.comp === 'CUP' ? 0.08 * fx.r : fx.comp === 'INT' ? 0.15 + 0.05 * fx.r : 0) + G.rf(-0.05, 0.05)) * priceF, 0.1, 1);
+  var fill = G.clamp((0.32 + c.rep / 150 + formB + (fx.comp === 'CUP' ? 0.08 * fx.r : G.isConm(fx.comp) ? (fx.comp === 'LIB' ? 0.15 : 0.08) + (fx.stage ? 0.1 : 0) : 0) + G.rf(-0.05, 0.05)) * priceF, 0.1, 1);
   var att = Math.round(c.cap * fill);
   fx.att = att;
   G.income(c, 'Taquilla', att * c.ticket);
@@ -372,9 +372,10 @@ G.endSeason = function () {
   var where = div === 0 ? 'tabla anual' : 'Zona ' + uc.zone;
   S.manager.hist.push({ y: G.seasonLabel(Y), club: uc.n, div: G.LEAGUES[div].short, pos: pos, where: where, obj: uc.obj, cup: S.cup.champion === S.user });
   if (S.cup.champion === S.user) S.manager.trophies.push(G.CUP_NAME + ' ' + G.seasonLabel(Y));
-  G.intlQualify(an);
-  // ascensos y descensos
+  // ascensos y descensos (las copas internacionales se reparten entre los que mantienen la categoría)
   var mv = G.seasonMoves(), wasDiv = div, wasZone = uc.zone;
+  rec.lib = S.conm && S.conm.LIB.champion; rec.sud = S.conm && S.conm.SUD.champion;
+  G.conmQualify(an, mv);
   rec.down = mv.downLPF; rec.up = mv.upPN; rec.downPN = mv.downPN; rec.upAsc = mv.upAsc; rec.relWhy = mv.rel;
   G.applyMoves(mv);
   [S.champs.AP, S.champs.CL].forEach(function (id) { if (id != null) S.clubs[id].rep = Math.min(95, S.clubs[id].rep + 1); });

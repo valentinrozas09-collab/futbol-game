@@ -71,7 +71,6 @@ G.seasonDates = function (Y) {
     PNfin: G.nextWd(G.dayNum(Y, 11, 4), 3), // final entre ganadores de zona (miércoles)
     RED: [G.nextWd(G.dayNum(Y, 11, 7), 0), G.nextWd(G.dayNum(Y, 11, 14), 0), [G.nextWd(G.dayNum(Y, 11, 21), 0), G.nextWd(G.dayNum(Y, 11, 28), 0)], [G.nextWd(G.dayNum(Y, 12, 5), 0), G.nextWd(G.dayNum(Y, 12, 12), 0)]],
     CUP: [G.dayNum(Y, 2, 25), G.dayNum(Y, 4, 1), G.dayNum(Y, 6, 10), G.dayNum(Y, 8, 19), G.dayNum(Y, 9, 30), G.dayNum(Y, 10, 28)].map(function (d) { return G.nextWd(d, 3); }),
-    INT: { g: [[3, 3], [3, 17], [4, 7], [4, 21], [5, 5], [5, 12]].map(function (x) { return G.nextWd(G.dayNum(Y, x[0], x[1]), 2); }), qf: [G.nextWd(G.dayNum(Y, 8, 11), 2), G.nextWd(G.dayNum(Y, 8, 25), 2)], sf: [G.nextWd(G.dayNum(Y, 9, 22), 2), G.nextWd(G.dayNum(Y, 10, 6), 2)], f: G.nextWd(G.dayNum(Y, 11, 26), 6) },
     end: G.dayNum(Y, 12, 22)
   };
 };
@@ -183,7 +182,7 @@ G.setupSeason = function () {
   S.clubs.forEach(function (c) { c.conf = c.conf || 60; c.seasonFin = { inc: 0, exp: 0 }; });
   G.setObjectives();
   S.clubs.forEach(function (c) { G.squadOf(c).forEach(function (p) { p.st = G.emptyStats(); p.minsSeason = 0; p.o0 = G.ovr(p); }); });
-  G.intlSetup();
+  G.conmSetup();
 };
 G.CUP_ROUNDS = ['32avos de final', '16avos de final', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
 G.cupDraw = function () {
@@ -194,10 +193,11 @@ G.cupDraw = function () {
     G.addFx({ comp: 'CUP', r: r + 1, day: S.cupDates[r], h: h, a: a, ko: true, neutral: r === last });
   }
 };
-G.compName = function (comp) { return comp === 'CUP' ? G.CUP_NAME : comp === 'INT' ? G.INTL_NAME : comp === 'PN' ? G.LEAGUES[1].n : G.LEAGUES[0].n + ' · ' + G.COMP_NAMES[comp]; };
+G.compName = function (comp) { return comp === 'CUP' ? G.CUP_NAME : G.isConm(comp) ? G.conmName(comp) : comp === 'INT' ? 'Copa Continental' : comp === 'PN' ? G.LEAGUES[1].n : G.LEAGUES[0].n + ' · ' + G.COMP_NAMES[comp]; };
 G.STAGE_NAMES = { o: 'Octavos de final', q: 'Cuartos de final', s: 'Semifinal', f: 'Final', fin: 'Final por el ascenso', r1: 'Reducido · 1ª fase', r2: 'Reducido · Cuartos de final', r3: 'Reducido · Semifinal', r4: 'Reducido · Final' };
 G.roundName = function (fx) {
   if (fx.comp === 'CUP') return G.CUP_ROUNDS[fx.r - 1];
+  if (G.isConm(fx.comp)) return G.conmStageName(fx);
   if (fx.comp === 'INT') return G.intlStageName(fx);
   if (fx.stage) return G.STAGE_NAMES[fx.stage] + (fx.leg ? (fx.leg === 1 ? ' (ida)' : ' (vuelta)') : '');
   return 'Fecha ' + fx.r + (fx.clasico ? ' · Clásicos' : fx.inter ? ' · Interzonal' : '');

@@ -71,14 +71,14 @@ G.PRESS = [
 G.pressQuestion = function (fx) {
   var S = G.S, c = S.clubs[S.user], opp = S.clubs[fx.h === S.user ? fx.a : fx.h];
   var diff = G.clubStrength(c) - G.clubStrength(opp) + (fx.h === S.user ? 1.5 : -1.5);
-  var last = S.fixtures.filter(function (f) { return f.done && (f.h === S.user || f.a === S.user); }).sort(function (a, b) { return b.day - a.day; }).slice(0, 4);
+  var last = S.fixtures.filter(function (f) { return f.done && !f.cancel && (f.h === S.user || f.a === S.user); }).sort(function (a, b) { return b.day - a.day; }).slice(0, 4);
   var res = last.map(function (f) { var gf = f.h === S.user ? f.hg : f.ag, ga = f.h === S.user ? f.ag : f.hg, w = f.winner != null ? (f.winner === S.user ? 1 : -1) : gf > ga ? 1 : gf < ga ? -1 : 0; return w; });
   var noWin = res.length >= 3 && res.slice(0, 3).every(function (x) { return x <= 0; });
   var streak = res.length >= 3 && res.slice(0, 3).every(function (x) { return x > 0; });
   var star = opp.xi ? opp.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return G.LINE[p.pos] === 'M' || G.LINE[p.pos] === 'A'; }).sort(function (a, b) { return G.ovr(b) - G.ovr(a); })[0] : null;
   var pool = [];
   if (noWin) pool.push('bad', 'bad'); if (streak) pool.push('good', 'good');
-  if (fx.comp === 'CUP' || fx.comp === 'INT') pool.push('cup', 'cup');
+  if (fx.comp === 'CUP' || G.isConm(fx.comp)) pool.push('cup', 'cup');
   if (diff > 2.5) pool.push('fav'); else if (diff < -2.5) pool.push('under'); else pool.push('fav', 'under');
   if (star && G.ovr(star) >= G.clubStrength(opp) + 4) pool.push('star');
   if (res.length && G.rand() < 0.15) pool.push('ref');

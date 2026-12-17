@@ -102,7 +102,7 @@ U.calColor = function (c) {
   var lum = function (h) { var n = parseInt(String(h).replace('#', ''), 16); if (isNaN(n)) return 1; return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
   return lum(c.c1) < 0.62 ? c.c1 : lum(c.c2) < 0.62 ? c.c2 : 'var(--grass)';
 };
-U.compCls = function (f) { return f.comp === 'CUP' ? 'cup' : f.comp === 'INT' ? 'int' : 'lg'; };
+U.compCls = function (f) { return f.comp === 'CUP' ? 'cup' : G.isConm(f.comp) || f.comp === 'INT' ? 'int' : 'lg'; };
 // resultado de un partido del usuario: G (ganó), E o P; en llaves cuenta quién avanzó
 U.resOf = function (f) {
   var S = G.S, home = f.h === S.user, gf = home ? f.hg : f.ag, ga = home ? f.ag : f.hg;
@@ -112,7 +112,7 @@ U.resOf = function (f) {
 U.vCal = function () {
   var S = G.S, c = U.uc(), Y = S.year, today = G.dateOf(S.day);
   if (U.calM == null || U.calY !== Y) { U.calY = Y; U.calM = today.y === Y ? today.m - 1 : 0; }
-  var M = U.calM, mine = S.fixtures.filter(function (f) { return f.h === S.user || f.a === S.user; }).sort(function (a, b) { return a.day - b.day; });
+  var M = U.calM, mine = S.fixtures.filter(function (f) { return !f.cancel && (f.h === S.user || f.a === S.user); }).sort(function (a, b) { return a.day - b.day; });
   var byDay = {}; mine.forEach(function (f) { (byDay[f.day] = byDay[f.day] || []).push(f); });
   var first = G.dayNum(Y, M + 1, 1), last = G.dayNum(M === 11 ? Y + 1 : Y, M === 11 ? 1 : M + 2, 1) - 1;
   var lead = (G.dateOf(first).wd + 6) % 7, cells = '';
@@ -154,7 +154,7 @@ U.report = function (f) {
   var row = function (n, k, pct) { if (!st[k]) return ''; return '<tr><td class="num">' + st[k][0] + (pct ? '%' : '') + '</td><td style="text-align:center" class="small mute">' + n + '</td><td>' + st[k][1] + (pct ? '%' : '') + '</td></tr>'; };
   var rat = function (i) { return f.rat ? '<table class="small"><tbody>' + f.rat[i].map(function (r) { var p = S.players[r[0]]; return '<tr><td>' + U.pos(r[2]) + '</td><td class="nm">' + (p ? G.esc(G.pname(p)) : '—') + (r[3] > 0 ? ' <span class="mute">(' + r[3] + '\')</span>' : '') + '</td><td class="num"><b>' + r[1].toFixed(1) + '</b></td></tr>'; }).join('') + '</tbody></table>' : ''; };
   var mom = S.players[f.mom];
-  U.modal('<div class="mdh">' + U.crest(h, 44) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(f.comp) + ' · ' + G.roundName(f) + (f.comp === 'INT' && f.leg === 2 && G.aggFor(f) ? ' · Global ' + (f.hg + G.aggFor(f)[0]) + '-' + (f.ag + G.aggFor(f)[1]) : '') + (f.att ? ' · ' + f.att.toLocaleString('es-AR') + ' espectadores' : '') + '</div><h2 style="margin:0;font-size:40px">' + f.hg + ' - ' + f.ag + (f.pen ? ' <span style="font-size:20px">(' + f.pen[0] + '-' + f.pen[1] + ' pen)</span>' : '') + '</h2><div class="small">' + G.esc(h.n) + ' vs ' + G.esc(a.n) + '</div></div>' + U.crest(a, 44) + '<button class="x">✕</button></div><div class="mdb"><div class="grid2e"><p class="small">' + gl(0) + '</p><p class="small" style="text-align:right">' + gl(1) + '</p></div>' + (mom ? '<p class="small">Figura: <b>' + G.esc(G.fullname(mom)) + '</b></p>' : '') + '<table class="mst" style="max-width:420px;margin:0 auto">' + row('Posesión', 'poss', 1) + row('Remates', 'sh') + row('Al arco', 'sot') + row('Goles esperados (xG)', 'xg') + row('Córners', 'cor') + row('Faltas', 'fl') + '</table><div class="grid2e" style="margin-top:12px"><div>' + rat(0) + '</div><div>' + rat(1) + '</div></div></div>');
+  U.modal('<div class="mdh">' + U.crest(h, 44) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(f.comp) + ' · ' + G.roundName(f) + (f.leg === 2 && G.aggFor(f) ? ' · Global ' + (f.hg + G.aggFor(f)[0]) + '-' + (f.ag + G.aggFor(f)[1]) : '') + (f.att ? ' · ' + f.att.toLocaleString('es-AR') + ' espectadores' : '') + '</div><h2 style="margin:0;font-size:40px">' + f.hg + ' - ' + f.ag + (f.pen ? ' <span style="font-size:20px">(' + f.pen[0] + '-' + f.pen[1] + ' pen)</span>' : '') + '</h2><div class="small">' + G.esc(h.n) + ' vs ' + G.esc(a.n) + '</div></div>' + U.crest(a, 44) + '<button class="x">✕</button></div><div class="mdb"><div class="grid2e"><p class="small">' + gl(0) + '</p><p class="small" style="text-align:right">' + gl(1) + '</p></div>' + (mom ? '<p class="small">Figura: <b>' + G.esc(G.fullname(mom)) + '</b></p>' : '') + '<table class="mst" style="max-width:420px;margin:0 auto">' + row('Posesión', 'poss', 1) + row('Remates', 'sh') + row('Al arco', 'sot') + row('Goles esperados (xG)', 'xg') + row('Córners', 'cor') + row('Faltas', 'fl') + '</table><div class="grid2e" style="margin-top:12px"><div>' + rat(0) + '</div><div>' + rat(1) + '</div></div></div>');
 };
 
 /* ---------- TORNEOS ---------- */
@@ -175,7 +175,7 @@ U.roundBox = function (comp, dates) { U.rdComp = comp; return '<div class="box">
 U.vTorneos = function () {
   var S = G.S, uc = S.clubs[S.user];
   if (U.compTab === 'L0' || U.compTab === 'L1') U.compTab = uc.div === 1 ? 'PN' : 'LPF';
-  var tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span>' + [['LPF', G.LEAGUES[0].short], ['PN', G.LEAGUES[1].short], ['CUP', G.CUP_SHORT], ['INT', G.INTL_SHORT], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  var tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span>' + [['LPF', G.LEAGUES[0].short], ['PN', G.LEAGUES[1].short], ['CUP', G.CUP_SHORT], ['LIB', G.INTL_SHORT], ['SUD', G.SUD_SHORT], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
   U.rdComp = null;
   if (tab === 'LPF') {
     var lt = U.lpfTab || S.phase || 'AP';
@@ -193,8 +193,8 @@ U.vTorneos = function () {
   } else if (tab === 'PN') {
     html += (S.champs.PN != null ? '<p><b>Campeón y ascendido: ' + G.esc(S.clubs[S.champs.PN].n) + '</b>' + (S.champs.RED != null ? ' · <b>Ganador del Reducido: ' + G.esc(S.clubs[S.champs.RED].n) + '</b>' : '') + '</p>' : '') + '<div class="grid2e">' + U.zoneBox('PN_A', 'Zona A') + U.zoneBox('PN_B', 'Zona B') + '</div><p class="small mute">Dorado: el ganador de cada zona juega la final por el primer ascenso. Verde: del 2º al 8º juegan el Reducido por el segundo ascenso. Rojo: los dos últimos de cada zona descienden.</p>';
     html += '<h3 style="margin-top:14px">Final y Reducido</h3>' + U.koCols('PN', ['fin', 'r1', 'r2', 'r3', 'r4']) + '<p class="small mute">Reducido: 1ª fase y cuartos a partido único (si empatan, avanza el mejor ubicado; el perdedor de la final entra en cuartos). Semifinales a ida y vuelta con ventaja deportiva. Final a ida y vuelta: si el global queda igualado, penales.</p><div style="margin-top:14px">' + U.roundBox('PN', S.dates.PN) + '</div>';
-  } else if (tab === 'INT') {
-    html += U.intlView();
+  } else if (tab === 'LIB' || tab === 'SUD') {
+    html += U.conmView(tab);
   } else if (tab === 'CUP') {
     html += '<div class="bracket">' + G.CUP_ROUNDS.map(function (rn, i) {
       var fx = S.fixtures.filter(function (f) { return f.comp === 'CUP' && f.r === i + 1; });
@@ -212,7 +212,7 @@ U.vTorneos = function () {
     html += '<div class="row" style="margin-bottom:10px"><button data-sd="0" class="' + (div2 === 0 ? 'grn' : '') + '">Primera</button><button data-sd="1" class="' + (div2 === 1 ? 'grn' : '') + '">Nacional</button></div><div class="grid2e">' + list('Goleadores', function (p) { return p.st.g; }, function (p) { return p.st.g; }) + list('Asistidores', function (p) { return p.st.as; }, function (p) { return p.st.as; }) + list('Mejor promedio (mín. 5 PJ)', function (p) { return p.st.rt / Math.max(1, p.st.apps + p.st.sub); }, function (p) { return (p.st.rt / Math.max(1, p.st.apps + p.st.sub)).toFixed(2); }, function (p) { return p.st.apps + p.st.sub >= 5; }) + list('Vallas invictas', function (p) { return p.pos === 'POR' ? p.st.cs : -1; }, function (p) { return p.st.cs; }, function (p) { return p.pos === 'POR'; }) + '</div>';
   } else {
     var nm = function (id) { return id != null && S.clubs[id] ? G.esc(S.clubs[id].n) : '-'; };
-    html += S.history.length ? '<div class="scroll"><table><thead><tr><th>Año</th><th>' + G.COMP_NAMES.AP + '</th><th>' + G.COMP_NAMES.CL + '</th><th>Campeón ' + G.esc(G.LEAGUES[1].short) + '</th><th>Reducido</th><th>' + G.CUP_NAME + '</th><th class="hide-s">Descendidos</th><th>Goleador</th></tr></thead><tbody>' + S.history.map(function (h) { return '<tr><td>' + G.seasonLabel(h.y) + '</td><td>' + nm(h.champs[0]) + '</td><td>' + nm(h.champs[1]) + '</td><td>' + nm(h.champs[2]) + '</td><td>' + nm(h.champs[3]) + '</td><td>' + nm(h.cup) + '</td><td class="hide-s small">' + (h.down || []).map(nm).join(', ') + '</td><td>' + (h.top.length ? G.esc(h.top[0]) + ' (' + h.top[2] + ')' : '-') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="mute">El historial se completa al terminar la primera temporada.</p>';
+    html += S.history.length ? '<div class="scroll"><table><thead><tr><th>Año</th><th>' + G.COMP_NAMES.AP + '</th><th>' + G.COMP_NAMES.CL + '</th><th>Campeón ' + G.esc(G.LEAGUES[1].short) + '</th><th>Reducido</th><th>' + G.CUP_NAME + '</th><th>' + G.esc(G.INTL_SHORT) + '</th><th>' + G.esc(G.SUD_SHORT) + '</th><th class="hide-s">Descendidos</th><th>Goleador</th></tr></thead><tbody>' + S.history.map(function (h) { return '<tr><td>' + G.seasonLabel(h.y) + '</td><td>' + nm(h.champs[0]) + '</td><td>' + nm(h.champs[1]) + '</td><td>' + nm(h.champs[2]) + '</td><td>' + nm(h.champs[3]) + '</td><td>' + nm(h.cup) + '</td><td>' + nm(h.lib) + '</td><td>' + nm(h.sud) + '</td><td class="hide-s small">' + (h.down || []).map(nm).join(', ') + '</td><td>' + (h.top.length ? G.esc(h.top[0]) + ' (' + h.top[2] + ')' : '-') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="mute">El historial se completa al terminar la primera temporada.</p>';
   }
   $('#view').innerHTML = html;
   document.querySelectorAll('[data-ct]').forEach(function (b) { b.onclick = function () { U.compTab = b.dataset.ct; U.vTorneos(); U.bindLinks($('#view')); }; });
@@ -326,7 +326,7 @@ U.startScreen = function () {
     G.msg('Directiva', 'Bienvenido a ' + c.n, '<p>Hola, ' + G.esc(S.manager.name) + '. Te damos la bienvenida como nuevo entrenador de <b>' + G.esc(c.n) + '</b>.</p><p>Para esta temporada esperamos: <b>' + G.esc(c.obj) + '</b>.</p><p>Presupuesto de fichajes: <b>' + G.money(c.tBud) + '</b>. Masa salarial: <b>' + G.money(c.wBud) + '/sem</b>.</p><p>El mercado de pases está abierto hasta fin de febrero. ' + (c.div === 0 ? 'El ' + G.COMP_NAMES.AP + ' empieza el ' + G.fmtDate(S.dates.AP[0], true) : 'La ' + G.LEAGUES[1].n + ' empieza el ' + G.fmtDate(S.dates.PN[0], true)) + '.</p>', false);
     G.msg('Asistente', 'Informe del plantel', '<p>Repasé el plantel. Nuestros mejores jugadores:</p><ul>' + G.squadOf(c).sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 5).map(function (p) { return '<li><a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a> (' + G.POS_NAME[p.pos].toLowerCase() + ', MED ' + G.ovr(p) + ')</li>'; }).join('') + '</ul><p>Te recomiendo revisar la táctica y definir el plan de entrenamiento antes del primer partido.</p>', false);
     G.squadOf(c).forEach(function (p) { S.know[p.id] = 100; });
-    G.intlGroupMsg();
+    G.conmStartMsg();
     G.preseasonMsg();
     U.view = 'inicio'; U.boot(); U.save(true);
   };
@@ -417,26 +417,40 @@ U.staffMarket = function (role) {
   });
 };
 
-/* ---------- COPA CONTINENTAL ---------- */
-U.intlView = function () {
-  var S = G.S, I = S.intl;
-  if (!I || I.skip || !I.groups.length) return '<p class="mute">La ' + G.INTL_NAME + ' arranca la próxima temporada. Clasifican los tres primeros de la ' + G.LEAGUES[0].n + ' y el campeón de la ' + G.CUP_NAME + '.</p>';
+/* ---------- COPA LIBERTADORES Y COPA SUDAMERICANA ---------- */
+U.conmOf = function (cid) {
+  var S = G.S, C = S.conm; if (!C) return 'No clasificó';
+  var inG = function (comp) { return C[comp].groups.some(function (g) { return g.indexOf(cid) >= 0; }) || C[comp].direct && C[comp].direct.indexOf(cid) >= 0; };
+  return inG('LIB') ? G.INTL_SHORT : inG('SUD') ? G.SUD_SHORT : S.fixtures.some(function (f) { return f.comp === 'LIB' && f.stage === 'p' && (f.h === cid || f.a === cid); }) ? G.INTL_SHORT + ' (Fase 3)' : 'No clasificó';
+};
+U.conmView = function (comp) {
+  var S = G.S, C = S.conm && S.conm[comp], name = G.conmName(comp);
+  var info = comp === 'LIB' ? '32 clubes en 8 grupos de 4, todos contra todos ida y vuelta. Los dos primeros de cada grupo van a octavos de final; los terceros pasan a los playoffs de la ' + G.SUD_NAME + '. Antes se juega la Fase 3: los ganadores entran a los grupos y los perdedores van a la ' + G.SUD_NAME + '. Llaves a ida y vuelta (si el global queda igualado, penales); final única en cancha neutral.<br>Cupos argentinos: campeones del ' + G.COMP_NAMES.AP + ', del ' + G.COMP_NAMES.CL + ' y de la ' + G.CUP_NAME + ' y los mejores de la tabla anual hasta completar seis (los dos últimos, por la Fase 3), más el campeón argentino de la ' + G.INTL_NAME + ' o la ' + G.SUD_NAME + '.'
+    : '32 clubes en 8 grupos de 4, todos contra todos ida y vuelta. Los primeros de cada grupo van a octavos de final; los segundos juegan un playoff contra los terceros de la ' + G.INTL_NAME + '. Llaves a ida y vuelta (si el global queda igualado, penales); final única en cancha neutral.<br>Cupos argentinos: los seis siguientes de la tabla anual que no van a la ' + G.INTL_NAME + ', más los perdedores de la Fase 3.';
+  if (!C || C.skip) return '<p class="mute">La ' + name + ' arranca la próxima temporada.</p><p class="small mute">' + info + '</p>';
   var cl = function (id, bold) { var c = S.clubs[id]; return U.crest(c, 18) + ' ' + (bold ? '<b>' : '') + G.esc(c.n) + (bold ? '</b>' : '') + ' <span class="small mute">' + G.esc(G.leagueShort(c)) + '</span>'; };
-  var html = '<p class="small mute">16 clubes del continente. Fase de grupos a ida y vuelta: avanzan los dos primeros. Cuartos y semifinales a dos partidos (si el global queda igualado, alargue y penales). Final única en cancha neutral.' + (I.champion != null ? ' <b style="color:var(--ink)">Campeón: ' + G.esc(S.clubs[I.champion].n) + '</b>' : '') + '</p><div class="grid2e">';
-  html += I.groups.map(function (g, gi) {
-    var t = G.intlGroupTable(gi), fx = S.fixtures.filter(function (f) { return f.comp === 'INT' && f.g === gi; }).sort(function (a, b) { return a.day - b.day; });
-    return '<div class="box"><h3>Grupo ' + 'ABCD'.charAt(gi) + '</h3><table><thead><tr><th>#</th><th>Equipo</th><th class="num">PJ</th><th class="num">DG</th><th class="num">Pts</th></tr></thead><tbody>' + t.map(function (r, i) { return '<tr class="cl ' + (r.id === S.user ? 'me' : '') + '" data-c="' + r.id + '"><td style="box-shadow:inset 3px 0 ' + (i < 2 ? 'var(--good)' : 'transparent') + '">' + (i + 1) + '</td><td class="nm">' + cl(r.id) + '</td><td class="num">' + r.p + '</td><td class="num">' + (r.gf - r.ga) + '</td><td class="num"><b>' + r.pts + '</b></td></tr>'; }).join('') + '</tbody></table>' +
-      '<details style="margin-top:6px"><summary class="small">Partidos del grupo</summary><table class="small"><tbody>' + fx.map(function (f) { return '<tr class="' + (f.done ? 'cl' : '') + '" data-fx="' + f.id + '"><td class="mute">' + G.fmtDate(f.day) + '</td><td class="nm" style="text-align:right">' + G.esc(S.clubs[f.h].ab) + '</td><td class="num" style="text-align:center"><b>' + (f.done ? f.hg + '-' + f.ag : 'vs') + '</b></td><td class="nm">' + G.esc(S.clubs[f.a].ab) + '</td></tr>'; }).join('') + '</tbody></table></details></div>';
-  }).join('') + '</div>';
+  var html = '<p class="small mute">' + info + '</p>' + (C.champion != null ? '<p><b>Campeón: ' + G.esc(S.clubs[C.champion].n) + '</b></p>' : '');
+  var ar = (C.ar || []).filter(function (id) { return S.clubs[id]; });
+  if (ar.length) html += '<p class="small">Clubes argentinos: ' + ar.map(function (id) { return '<a data-c="' + id + '">' + G.esc(S.clubs[id].n) + '</a>' + (S.conm.why && S.conm.why[id] ? ' <span class="mute">(' + G.esc(S.conm.why[id]) + ')</span>' : ''); }).join(', ') + '</p>';
   var tieBox = function (stage, tie) {
-    var l = S.fixtures.filter(function (f) { return f.comp === 'INT' && f.stage === stage && f.tie === tie; }).sort(function (a, b) { return a.leg - b.leg; });
+    var l = S.fixtures.filter(function (f) { return f.comp === comp && f.stage === stage && f.tie === tie; }).sort(function (a, b) { return a.leg - b.leg; });
     if (!l.length) return '';
     var A = l[0].h, B = l[0].a, ga = 0, gb = 0, fin = l[1] && l[1].done;
     l.forEach(function (f) { if (f.done) { ga += f.h === A ? f.hg : f.ag; gb += f.h === B ? f.hg : f.ag; } });
     var w = fin ? l[1].tw : null;
-    return '<div class="fx">' + [A, B].map(function (id, i) { return '<div class="' + (w === id ? 'w' : '') + '"><span>' + cl(id) + '</span><b>' + (l[0].done ? (i ? gb : ga) : '') + '</b></div>'; }).join('') + '<div class="small mute">' + l.map(function (f) { return (f.leg === 1 ? 'Ida ' : 'Vuelta ') + (f.done ? f.hg + '-' + f.ag + (f.pen ? ' (pen ' + f.pen[0] + '-' + f.pen[1] + ')' : '') : G.fmtDate(f.day)); }).join(' · ') + '</div></div>';
+    return '<div class="fx">' + [A, B].map(function (id, i) { return '<div class="' + (w === id ? 'w' : '') + '"><span>' + cl(id) + '</span><b>' + (l[0].done ? (i ? gb : ga) : '') + '</b></div>'; }).join('') + '<div class="small mute"><span>' + l.map(function (f) { return f.done ? '<a data-fx="' + f.id + '">' + (f.leg === 1 ? 'Ida' : 'Vuelta') + ' ' + f.hg + '-' + f.ag + (f.pen ? ' (pen ' + f.pen[0] + '-' + f.pen[1] + ')' : '') + '</a>' : (f.leg === 1 ? 'Ida' : 'Vuelta') + ' ' + G.fmtDate(f.day); }).join(' · ') + '</span></div></div>';
   };
-  var fin = S.fixtures.filter(function (f) { return f.comp === 'INT' && f.stage === 'f'; })[0];
-  html += '<h3 style="margin-top:18px">Fase final</h3><div class="bracket"><div><h3>Cuartos de final</h3>' + ([0, 1, 2, 3].map(function (t) { return tieBox('qf', t); }).join('') || '<p class="small mute">Se sortean al terminar los grupos.</p>') + '</div><div><h3>Semifinales</h3>' + ([0, 1].map(function (t) { return tieBox('sf', t); }).join('') || '<p class="small mute">Pendiente</p>') + '</div><div><h3>Final</h3>' + (fin ? '<div class="fx cl" data-fx="' + fin.id + '">' + [fin.h, fin.a].map(function (id, i) { return '<div class="' + (fin.winner === id ? 'w' : '') + '"><span>' + cl(id) + '</span><b>' + (fin.done ? (i ? fin.ag : fin.hg) : '') + '</b></div>'; }).join('') + '<div class="small mute">' + (fin.done ? (fin.pen ? 'Penales ' + fin.pen[0] + '-' + fin.pen[1] : 'Estadio Nacional') : G.fmtDate(fin.day, true) + ' · cancha neutral') + '</div></div>' : '<p class="small mute">Pendiente</p>') + '</div></div>';
+  var col = function (stage, n, empty) { var b = ''; for (var t = 0; t < n; t++) b += tieBox(stage, t); return '<div><h3>' + G.CONM_STAGES[stage] + '</h3>' + (b || '<p class="small mute">' + empty + '</p>') + '</div>'; };
+  if (comp === 'LIB' && S.fixtures.some(function (f) { return f.comp === 'LIB' && f.stage === 'p'; })) html += '<h3>Fase 3</h3><div class="bracket"><div>' + tieBox('p', 0) + '</div><div>' + tieBox('p', 1) + '</div></div>';
+  if (C.groups.length) {
+    html += '<div class="cgroups">' + C.groups.map(function (g, gi) {
+      var t = G.conmGroupTable(comp, gi), fx = S.fixtures.filter(function (f) { return f.comp === comp && f.g === gi; }).sort(function (a, b) { return a.day - b.day; });
+      return '<div class="box"><h3>Grupo ' + 'ABCDEFGH'.charAt(gi) + '</h3><table><thead><tr><th>#</th><th>Equipo</th><th class="num">PJ</th><th class="num">DG</th><th class="num">Pts</th></tr></thead><tbody>' + t.map(function (r, i) { var mk = i === 0 ? 'var(--good)' : i === 1 ? (comp === 'LIB' ? 'var(--good)' : 'var(--gold)') : i === 2 && comp === 'LIB' ? 'var(--gold)' : 'transparent'; return '<tr class="cl ' + (r.id === S.user ? 'me' : '') + '" data-c="' + r.id + '"><td style="box-shadow:inset 3px 0 ' + mk + '">' + (i + 1) + '</td><td class="nm">' + cl(r.id) + '</td><td class="num">' + r.p + '</td><td class="num">' + (r.gf - r.ga) + '</td><td class="num"><b>' + r.pts + '</b></td></tr>'; }).join('') + '</tbody></table>' +
+        '<details style="margin-top:6px"><summary class="small">Partidos del grupo</summary><table class="small"><tbody>' + fx.map(function (f) { return '<tr class="' + (f.done ? 'cl' : '') + '" data-fx="' + f.id + '"><td class="mute">' + G.fmtDate(f.day) + '</td><td class="nm" style="text-align:right">' + G.esc(S.clubs[f.h].ab) + '</td><td class="num">' + (f.done ? f.hg + '-' + f.ag : 'vs') + '</td><td class="nm">' + G.esc(S.clubs[f.a].ab) + '</td></tr>'; }).join('') + '</tbody></table></details></div>';
+    }).join('') + '</div><p class="small mute">Verde: avanzan a octavos. ' + (comp === 'LIB' ? 'Amarillo: el tercero pasa a los playoffs de la ' + G.SUD_NAME + '.' : 'Amarillo: el segundo juega los playoffs contra un tercero de la ' + G.INTL_NAME + '.') + '</p>';
+  } else html += '<p class="small mute">El sorteo de los grupos se hace cuando termina la Fase 3 (' + G.fmtDate(S.conm.LIB.dates.p[1], true) + ').</p>';
+  var fin = S.fixtures.filter(function (f) { return f.comp === comp && f.stage === 'f'; })[0];
+  html += '<h3 style="margin-top:18px">Fase final</h3><div class="bracket">' + (comp === 'SUD' ? col('po', 8, 'Después de los grupos.') : '') + col('o', 8, 'Al terminar los grupos.') + col('q', 4, 'A definir.') + col('s', 2, 'A definir.') +
+    '<div><h3>Final</h3>' + (fin ? '<div class="fx cl" data-fx="' + fin.id + '">' + [fin.h, fin.a].map(function (id, i) { return '<div class="' + (fin.winner === id ? 'w' : '') + '"><span>' + cl(id) + '</span><b>' + (fin.done ? (i ? fin.ag : fin.hg) : '') + '</b></div>'; }).join('') + '<div class="small mute">' + (fin.pen ? 'Penales ' + fin.pen[0] + '-' + fin.pen[1] : G.fmtDate(fin.day, true) + ' · cancha neutral') + '</div></div>' : '<p class="small mute">' + G.fmtDate(C.dates.f, true) + ', en cancha neutral.</p>') + '</div></div>';
   return html;
 };

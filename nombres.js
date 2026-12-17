@@ -38,7 +38,9 @@ var NOMBRES = {
     copa:              'Copa Argentina',       // copa nacional (eliminación directa)
     copaCorto:         'Copa',
     continental:       'Copa Libertadores', // copa internacional
-    continentalCorto:  'Libertadores'
+    continentalCorto:  'Libertadores',
+    sudamericana:      'Copa Sudamericana', // segunda copa internacional
+    sudamericanaCorto: 'Sudamericana'
   },
 
   /* ---------- Clubes argentinos ----------
@@ -243,7 +245,8 @@ var NOMBRES = {
   renombrar: {
   },
 
-  /* ---------- Clubes extranjeros (Copa Continental) ----------
+  /* ---------- Clubes extranjeros (Copa Libertadores y Copa Sudamericana) ----------
+     Son clubes inventados de Brasil, Uruguay, Chile, Colombia, Paraguay, Perú, Ecuador, Bolivia y Venezuela.
      El país no se cambia acá: define la nacionalidad de sus jugadores. */
   clubesExtranjeros: [
     { nombre: 'Esporte Clube Vale Dourado',     sigla: 'EVD', ciudad: 'Vale Dourado',    estadio: '', colores: ['#0b8a3e', '#ffd400'] }, // Brasil
@@ -257,6 +260,46 @@ var NOMBRES = {
     { nombre: 'Independiente Sabana Verde',     sigla: 'ISV', ciudad: 'Sabana Verde',    estadio: '', colores: ['#00843d', '#ffffff'] }, // Colombia
     { nombre: 'Club Guaraní del Este',          sigla: 'CGE', ciudad: 'Ciudad del Este', estadio: '', colores: ['#ffd000', '#111111'] }, // Paraguay
     { nombre: 'Sporting Inca',                  sigla: 'SPI', ciudad: 'Valle Sagrado',   estadio: '', colores: ['#ffffff', '#c8102e'] }, // Perú
-    { nombre: 'Liga Deportiva Volcán',          sigla: 'LDV', ciudad: 'Volcán',          estadio: '', colores: ['#ffffff', '#0b2d6b'] }  // Ecuador
+    { nombre: 'Liga Deportiva Volcán',          sigla: 'LDV', ciudad: 'Volcán',          estadio: '', colores: ['#ffffff', '#0b2d6b'] }, // Ecuador
+    { nombre: 'Associação Desportiva Monte Verde', sigla: 'ADM', ciudad: 'Monte Verde',       estadio: '', colores: ['#006b3f', '#ffffff'] }, // Brasil
+    { nombre: 'Esporte Clube Praia Alegre',        sigla: 'EPA', ciudad: 'Praia Alegre',      estadio: '', colores: ['#e4002b', '#111111'] }, // Brasil
+    { nombre: 'Clube Atlético Pedra Branca',       sigla: 'CPB', ciudad: 'Pedra Branca',      estadio: '', colores: ['#111111', '#ffffff'] }, // Brasil
+    { nombre: 'Associação Atlética Lagoa Funda',   sigla: 'ALF', ciudad: 'Lagoa Funda',       estadio: '', colores: ['#1d3f8f', '#ffd400'] }, // Brasil
+    { nombre: 'Esporte Clube Bandeirantes do Sul', sigla: 'EBS', ciudad: 'Campos do Sul',     estadio: '', colores: ['#7a0019', '#ffffff'] }, // Brasil
+    { nombre: 'Sociedade Esportiva Ouro Verde',    sigla: 'SEO', ciudad: 'Ouro Verde',        estadio: '', colores: ['#00843d', '#ffd400'] }, // Brasil
+    { nombre: 'Clube Náutico Baía Clara',          sigla: 'CNB', ciudad: 'Baía Clara',        estadio: '', colores: ['#d2001f', '#ffffff'] }, // Brasil
+    { nombre: 'Atlético Cerrado Futebol Clube',    sigla: 'ACE', ciudad: 'Cerrado',           estadio: '', colores: ['#e35205', '#111111'] }, // Brasil
+    { nombre: 'Esporte Clube Vila Serena',         sigla: 'EVS', ciudad: 'Vila Serena',       estadio: '', colores: ['#5b2a86', '#ffffff'] }, // Brasil
+    { nombre: 'União Ribeirinha',                  sigla: 'URB', ciudad: 'Ribeira Alta',      estadio: '', colores: ['#0077c8', '#ffffff'] }, // Brasil
+    { nombre: 'Club Atlético Rambla Oeste',        sigla: 'RAO', ciudad: 'Rambla Oeste',      estadio: '', colores: ['#111111', '#ffd100'] }, // Uruguay
+    { nombre: 'Defensores del Prado',              sigla: 'DDP', ciudad: 'El Prado',          estadio: '', colores: ['#6a1b9a', '#ffffff'] }, // Uruguay
+    { nombre: 'Racing del Puerto Viejo',           sigla: 'RPV', ciudad: 'Puerto Viejo',      estadio: '', colores: ['#00843d', '#ffffff'] }, // Uruguay
+    { nombre: 'Club Deportes Valle del Sol',       sigla: 'DVS', ciudad: 'Valle del Sol',     estadio: '', colores: ['#ffffff', '#003da5'] }, // Chile
+    { nombre: 'Unión Austral',                     sigla: 'UAU', ciudad: 'Puerto Austral',    estadio: '', colores: ['#e4002b', '#ffffff'] }, // Chile
+    { nombre: 'Deportes Mineros del Norte',        sigla: 'DMN', ciudad: 'Minas del Norte',   estadio: '', colores: ['#f39200', '#111111'] }, // Chile
+    { nombre: 'Deportivo Montaña Azul',            sigla: 'DMA', ciudad: 'Montaña Azul',      estadio: '', colores: ['#003da5', '#ffffff'] }, // Colombia
+    { nombre: 'Once Llaneros',                     sigla: 'OLL', ciudad: 'Los Llanos',        estadio: '', colores: ['#ffd100', '#d2001f'] }, // Colombia
+    { nombre: 'Atlético Caribeño',                 sigla: 'ACB', ciudad: 'Costa Caribe',      estadio: '', colores: ['#111111', '#e4002b'] }, // Colombia
+    { nombre: 'Real Cumbres',                      sigla: 'RCU', ciudad: 'Cumbres',           estadio: '', colores: ['#5b2a86', '#ffd100'] }, // Colombia
+    { nombre: 'Deportivo Chaco Boreal',            sigla: 'DCB', ciudad: 'Chaco Boreal',      estadio: '', colores: ['#111111', '#ffffff'] }, // Paraguay
+    { nombre: 'Club Atlético Mbaracayú',           sigla: 'CAM', ciudad: 'Mbaracayú',         estadio: '', colores: ['#e4002b', '#003da5'] }, // Paraguay
+    { nombre: 'Sportivo Lago Azul',                sigla: 'SLA', ciudad: 'Lago Azul',         estadio: '', colores: ['#0077c8', '#ffffff'] }, // Paraguay
+    { nombre: 'Club 12 de Mayo',                   sigla: 'DMY', ciudad: 'Villa Mayo',        estadio: '', colores: ['#00843d', '#ffffff'] }, // Paraguay
+    { nombre: 'Club Deportivo Huaca Grande',       sigla: 'CHG', ciudad: 'Huaca Grande',      estadio: '', colores: ['#003da5', '#ffd100'] }, // Perú
+    { nombre: 'Atlético Andino',                   sigla: 'ATA', ciudad: 'Altiplano',         estadio: '', colores: ['#d2001f', '#111111'] }, // Perú
+    { nombre: 'Deportivo Costa Verde',             sigla: 'DCV', ciudad: 'Costa Verde',       estadio: '', colores: ['#00843d', '#ffffff'] }, // Perú
+    { nombre: 'Unión Amazonas',                    sigla: 'UAM', ciudad: 'Selva Baja',        estadio: '', colores: ['#ffd100', '#00843d'] }, // Perú
+    { nombre: 'Club Sport Malecón',                sigla: 'CSM', ciudad: 'Malecón',           estadio: '', colores: ['#ffd100', '#111111'] }, // Ecuador
+    { nombre: 'Deportivo Mitad del Mundo',         sigla: 'DMM', ciudad: 'Mitad del Mundo',   estadio: '', colores: ['#003da5', '#d2001f'] }, // Ecuador
+    { nombre: 'Club Atlético Páramo',              sigla: 'CAP', ciudad: 'Páramo',            estadio: '', colores: ['#ffffff', '#5b2a86'] }, // Ecuador
+    { nombre: 'Delfines del Pacífico',             sigla: 'DDL', ciudad: 'Bahía Delfín',      estadio: '', colores: ['#0077c8', '#ffffff'] }, // Ecuador
+    { nombre: 'Club Técnico Volcanes',             sigla: 'CTV', ciudad: 'Volcanes',          estadio: '', colores: ['#e4002b', '#ffffff'] }, // Ecuador
+    { nombre: 'Club Deportivo Illimani',           sigla: 'CDI', ciudad: 'Illimani',          estadio: '', colores: ['#4fb3e8', '#ffffff'] }, // Bolivia
+    { nombre: 'Club Atlético Valle Alto',          sigla: 'CVA', ciudad: 'Valle Alto',        estadio: '', colores: ['#e4002b', '#ffffff'] }, // Bolivia
+    { nombre: 'Club Real Tierras Bajas',           sigla: 'RTB', ciudad: 'Tierras Bajas',     estadio: '', colores: ['#00843d', '#ffffff'] }, // Bolivia
+    { nombre: 'Club Mineros del Cerro Rico',       sigla: 'MCR', ciudad: 'Cerro Rico',        estadio: '', colores: ['#5b2a86', '#ffd100'] }, // Bolivia
+    { nombre: 'Deportivo Llanos Orientales',       sigla: 'DLO', ciudad: 'Llanos Orientales', estadio: '', colores: ['#d2001f', '#ffd100'] }, // Venezuela
+    { nombre: 'Club Atlético Ávila',               sigla: 'CAV', ciudad: 'El Ávila',          estadio: '', colores: ['#7a0019', '#ffffff'] }, // Venezuela
+    { nombre: 'Unión Costa Oriental',              sigla: 'UCO', ciudad: 'Costa Oriental',    estadio: '', colores: ['#003da5', '#ffffff'] }  // Venezuela
   ]
 };
