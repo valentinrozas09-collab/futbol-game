@@ -55,9 +55,12 @@ U.live = function (fx) {
   $('#tabsw').style.display = 'none'; $('#top').style.display = 'none'; document.body.classList.add('inlive');
   $('#view').innerHTML = '<div class="mhead"><div class="t">' + U.crest(H, 40) + '<span>' + G.esc(H.n) + '</span></div><div><div class="sc" id="sc">0 - 0</div><div class="mn" id="mn">0\'</div><div class="small" id="agg"></div></div><div class="t r"><span>' + G.esc(A.n) + '</span>' + U.crest(A, 40) + '</div></div>' +
     '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><button id="nms" aria-pressed="false">Nombres</button><span class="sp"></span><span class="small mute hide-s">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
-    '<div class="mgrid"><div class="box"><h3>Relato</h3><div class="feed" id="feed"></div></div><div><div class="pitch" id="mp">' + U.pitchLines + '<div id="dots"></div><div class="ball" id="ball" style="left:50%;top:50%"></div></div><div class="momentum" title="Dominio"><i id="momb"></i></div><table class="mst" id="mst"></table></div>' +
+    '<div class="mgrid" id="mgrid" data-pt="feed"><div class="box"><h3>Relato</h3><div class="feed" id="feed"></div></div><div><div class="pitch" id="mp">' + U.pitchLines + '<div id="dots"></div><div class="ball" id="ball" style="left:50%;top:50%"></div></div><div class="momentum" title="Dominio"><i id="momb"></i></div><div class="ltabs" role="tablist"><button data-pt="feed" class="on">Relato</button><button data-pt="mst">Estadísticas</button><button data-pt="team">Tu equipo</button></div><table class="mst" id="mst"></table></div>' +
     '<div class="box"><h3>Tu equipo</h3><div class="row small" style="margin-bottom:6px">Mentalidad</div><div class="row" id="ment"></div><div class="row" style="margin-top:8px"><label class="small">Presión <select id="lpress">' + G.TACT_OPTS.press.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label><label class="small">Ritmo <select id="ltempo">' + G.TACT_OPTS.tempo.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label></div><h3 style="margin-top:12px">Cambios <span class="small mute" id="subc"></span></h3><p class="small mute" style="margin-top:0">Tocá un jugador en cancha y después un suplente.</p><div id="subs"></div></div></div>';
   var side = m.sides[ui];
+  // Teléfono: relato, estadísticas y tu equipo se muestran de a uno, con pestañas bajo la cancha.
+  var ptab = function (k) { $('#mgrid').dataset.pt = k; document.querySelectorAll('.ltabs [data-pt]').forEach(function (b) { b.classList.toggle('on', b.dataset.pt === k); b.setAttribute('aria-selected', b.dataset.pt === k); }); };
+  document.querySelectorAll('.ltabs [data-pt]').forEach(function (b) { b.onclick = function () { ptab(b.dataset.pt); }; });
   var drawCtl = function () {
     $('#ment').innerHTML = G.TACT_OPTS.ment.o.map(function (x, i) { return '<button class="small ' + (side.tac.ment === i ? 'grn' : '') + '" data-m="' + i + '" style="min-height:34px;padding:4px 8px">' + x.replace('Muy ', '+ ') + '</button>'; }).join('');
     $('#lpress').value = side.tac.press; $('#ltempo').value = side.tac.tempo;
@@ -116,7 +119,7 @@ U.live = function (fx) {
     if (paused || m.done) return;
     m.step();
     drawFeed(); drawPitch(); drawCtl();
-    if (m.needSub) { setPause(true); m.resumeAfterSub = true; selOut = m.needSub.slot; drawCtl(); U.toast('Tenés un jugador lesionado: hacé un cambio.'); return; }
+    if (m.needSub) { setPause(true); m.resumeAfterSub = true; selOut = m.needSub.slot; drawCtl(); ptab('team'); U.toast('Tenés un jugador lesionado: hacé un cambio.'); return; }
     if (m.min === 45 && !htDone) { htDone = true; setPause(true); return U.halfTime(m, ui, function () { setPause(false); }); }
     if (m.done) return finish();
     timer = setTimeout(tick, speed);

@@ -185,6 +185,7 @@ td.nm{white-space:normal;min-width:130px}
 @media(max-width:640px){.inbox{grid-template-columns:minmax(0,1fr)}.inbox #ml{max-height:260px;border-right:0;border-bottom:1px solid var(--line)}.attrs{grid-template-columns:minmax(0,1fr)}.mhead .sc{font-size:40px}.mhead .t{font-size:17px}.top .cl b{font-size:20px}.slot{width:66px}.slot .dot{width:32px;height:32px;font-size:14px}.slot .lb{font-size:11px}table{font-size:13px}td,th{padding:6px 5px}.hide-s{display:none}}
 /* ---------- TELÉFONO: barra inferior, encabezado compacto fijo, ventanas a pantalla completa, partido en vivo compacto ---------- */
 .bnav{display:none}
+.ltabs{display:none}
 .msheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .msheet button{min-height:56px;font:700 18px/1.1 "Barlow Condensed",sans-serif}
 @media(max-width:640px){
@@ -225,9 +226,20 @@ td.nm{white-space:normal;min-width:130px}
  .mhead .mn{font-size:13px}
  .mgrid{gap:12px}
  .mgrid > :nth-child(2){order:-1}
- .mgrid .pitch{width:min(100%,31vh)}
+ .mgrid .pitch{width:min(100%,29vh)}
  .feed{max-height:42vh}
  #view > .row button{padding:8px 11px;min-height:40px}
+ /* partido en vivo: controles de velocidad en una sola fila y pestañas Relato / Estadísticas / Tu equipo */
+ .inlive #view > .row{flex-wrap:nowrap;overflow-x:auto;gap:4px;margin-top:8px !important;scrollbar-width:none}
+ .inlive #view > .row button{flex:1 0 auto;padding:5px 5px;min-height:38px;font-size:14px}
+ .ltabs{display:flex;gap:0;margin:10px 0 2px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+ .ltabs button{flex:1 1 0;border:0;border-radius:0;min-height:42px;padding:6px 4px;background:var(--panel);font:600 16px/1 "Barlow Condensed",sans-serif;color:var(--mute)}
+ .ltabs button+button{border-left:1px solid var(--line)}
+ .ltabs button.on{background:var(--grass2);color:#fff}
+ .mgrid[data-pt="feed"] .mst,.mgrid[data-pt="feed"] > .box:last-child{display:none}
+ .mgrid[data-pt="mst"] > .box:first-child,.mgrid[data-pt="mst"] > .box:last-child{display:none}
+ .mgrid[data-pt="team"] > .box:first-child,.mgrid[data-pt="team"] .mst{display:none}
+ .mgrid[data-pt="feed"] .feed{max-height:none}
  #mr{scroll-margin-top:84px}
  .mact{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:14px -12px -28px !important;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);box-shadow:0 -6px 14px rgba(0,0,0,.08)}
  .mact button{flex:1 1 0;min-height:48px}
