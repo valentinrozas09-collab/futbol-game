@@ -89,7 +89,7 @@ td.nm{white-space:normal;min-width:130px}
 .inbox #ml li{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
 .inbox #ml li:hover{background:var(--panel)}
 .inbox #ml li.on{background:var(--panel2)}
-.inbox #ml li.u b{font-weight:700}.inbox #ml li.u::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--card);margin-right:6px}
+.inbox #ml li.u b{font-weight:700}.inbox #ml li.u b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--card);margin-right:6px;vertical-align:1px}
 .inbox #ml li b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inbox .rd{padding:18px;max-height:560px;overflow:auto}
 
