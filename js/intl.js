@@ -277,8 +277,9 @@ G.aggFor = function (fx) {
   return l1 && l1.done ? [l1.ag, l1.hg] : [0, 0];
 };
 /* clasificados para la temporada siguiente (se calcula con los descensos ya definidos) */
-G.conmQualify = function (an, mv) {
-  var S = G.S, down = mv.downLPF, why = {}, lib = [], extra = [];
+// reparto de cupos argentinos: sirve para el cierre de temporada y para la proyección de la tabla anual
+G.conmCupos = function (an, down) {
+  var S = G.S, why = {}, lib = [], extra = [];
   var ok = function (id) { return id != null && S.clubs[id] && S.clubs[id].div !== 2 && down.indexOf(id) < 0; };
   // cupo extra: campeón argentino de la Libertadores o de la Sudamericana
   G.CONM.forEach(function (comp) { var ch = S.conm && S.conm[comp] && S.conm[comp].champion; if (ch != null && S.clubs[ch].div !== 2 && extra.indexOf(ch) < 0) { extra.push(ch); why[ch] = 'campeón de la ' + G.conmName(comp); } });
@@ -286,15 +287,30 @@ G.conmQualify = function (an, mv) {
   if (ok(S.champs.AP)) add(S.champs.AP, 'campeón del ' + G.COMP_NAMES.AP);
   if (ok(S.champs.CL)) add(S.champs.CL, 'campeón del ' + G.COMP_NAMES.CL);
   if (S.cup.champion != null) add(S.cup.champion, 'campeón de la ' + G.CUP_NAME);
+  var pos = {}; an.forEach(function (r, i) { pos[r.id] = i + 1; }); // puesto real en la tabla (los descendidos no clasifican pero ocupan su lugar)
   var anual = an.map(function (r) { return r.id; }).filter(ok);
-  anual.forEach(function (id, i) { add(id, (i + 1) + 'º en la tabla anual'); });
+  anual.forEach(function (id) { add(id, pos[id] + 'º en la tabla anual'); });
   var sud = [];
-  anual.forEach(function (id) { if (sud.length < 6 && lib.indexOf(id) < 0 && extra.indexOf(id) < 0) { sud.push(id); why[id] = 'por la tabla anual'; } });
-  S.conmQual = { LIB: extra.concat(lib.slice(0, 4)), LIBP: lib.slice(4, 6), SUD: sud, why: why };
-  var u = S.user;
+  anual.forEach(function (id) { if (sud.length < 6 && lib.indexOf(id) < 0 && extra.indexOf(id) < 0) { sud.push(id); why[id] = pos[id] + 'º en la tabla anual'; } });
+  return { LIB: extra.concat(lib.slice(0, 4)), LIBP: lib.slice(4, 6), SUD: sud, why: why };
+};
+G.conmQualify = function (an, mv) {
+  var S = G.S;
+  S.conmQual = G.conmCupos(an, mv.downLPF);
+  var u = S.user, why = S.conmQual.why, sud = S.conmQual.SUD;
   if (S.conmQual.LIB.indexOf(u) >= 0) G.msg('CONMEBOL', 'Clasificados a la ' + G.INTL_NAME, '¡Felicitaciones! El año que viene jugamos la fase de grupos de la <b>' + G.INTL_NAME + '</b> (' + why[u] + ').', true);
   else if (S.conmQual.LIBP.indexOf(u) >= 0) G.msg('CONMEBOL', 'Clasificados a la ' + G.INTL_NAME, 'El año que viene jugamos la <b>' + G.INTL_NAME + '</b> (' + why[u] + '), desde la Fase 3.', true);
   else if (sud.indexOf(u) >= 0) G.msg('CONMEBOL', 'Clasificados a la ' + G.SUD_NAME, 'El año que viene jugamos la <b>' + G.SUD_NAME + '</b> (' + why[u] + ').', true);
+};
+/* proyección "si la temporada terminara hoy": campeones ya definidos, el resto por la tabla anual,
+   sin los que hoy descenderían (último de la anual y peor promedio). tag[id] = 'LIB' | 'LIBP' | 'SUD' */
+G.conmProjection = function () {
+  var S = G.S; if (!G.leagueStarted('AN')) return null;
+  var rel = G.relegationLPF(), q = G.conmCupos(G.sortedTable('AN'), [rel.anual, rel.prom]), tag = {};
+  q.LIB.forEach(function (id) { tag[id] = 'LIB'; }); q.LIBP.forEach(function (id) { tag[id] = 'LIBP'; }); q.SUD.forEach(function (id) { tag[id] = 'SUD'; });
+  q.tag = tag;
+  q.pending = [S.champs.AP == null ? G.COMP_NAMES.AP : null, S.champs.CL == null ? G.COMP_NAMES.CL : null, S.cup.champion == null ? G.CUP_NAME : null].filter(Boolean);
+  return q;
 };
 // compatibilidad: partidos de la copa continental anterior que quedaron en partidas guardadas
 G.intlStageName = function (fx) { return fx.cancel ? 'Cancelado' : fx.g != null ? 'Grupo ' + 'ABCD'.charAt(fx.g) + ' · Fecha ' + fx.r : ({ qf: 'Cuartos de final', sf: 'Semifinal', f: 'Final' }[fx.stage] || '') + (fx.leg ? (fx.leg === 1 ? ' (ida)' : ' (vuelta)') : ''); };
