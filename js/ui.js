@@ -172,11 +172,12 @@ U.render = function () {
   var S = G.S, c = U.uc();
   if (S.sacked) return U.sackedView();
   var um = G.userMatchToday();
-  $('#top').innerHTML = '<div class="cl">' + U.crest(c, 38) + '<div><b>' + G.esc(c.n) + '</b><div class="meta"><span>' + G.fmtDate(S.day, true) + '</span><span>' + G.divLabel(c) + ' · ' + G.posLabel(c.id) + '</span><span>Caja ' + G.money(c.bal) + '</span></div></div></div><span class="sp"></span><button class="pri" id="go">' + (um ? 'Ir al partido' : 'Continuar') + '</button>';
+  $('#top').innerHTML = '<div class="cl">' + U.crest(c, 38) + '<div><b>' + G.esc(c.n) + '</b><div class="meta"><span>' + G.fmtDate(S.day, true) + '</span><span>' + G.divLabel(c) + ' · ' + G.posLabel(c.id) + '</span><span>Caja ' + G.money(c.bal) + '</span></div></div></div><span class="sp"></span><div class="gob"><button class="pri" id="go">' + (um ? 'Ir al partido' : 'Continuar') + '</button>' + (um ? '' : '<button class="pri" id="goTo" title="¿Hasta cuándo avanzás?" aria-label="¿Hasta cuándo avanzás?">▾</button>') + '</div>';
   var unread = S.inbox.filter(function (m) { return !m.read; }).length;
   var tabs = [['inicio', 'Inicio'], ['plantel', 'Plantel'], ['tactica', 'Táctica'], ['entreno', 'Entrenamiento'], ['calendario', 'Calendario'], ['torneos', 'Torneos'], ['fichajes', 'Fichajes'], ['staff', 'Cuerpo técnico'], ['finanzas', 'Finanzas'], ['club', 'Club']];
   $('#tabs').innerHTML = tabs.map(function (t) { return '<a href="#' + t[0] + '" class="' + (U.view === t[0] ? 'on' : '') + '" data-v="' + t[0] + '">' + t[1] + (t[0] === 'inicio' && unread ? '<span class="bd">' + unread + '</span>' : '') + '</a>'; }).join('');
   $('#go').onclick = U.cont;
+  if ($('#goTo')) $('#goTo').onclick = U.advPanel;
   U.tabsEdge();
   $('#tabs').onscroll = U.tabsEdge;
   $('#tabs').onclick = function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); U.go(a.dataset.v); };
@@ -221,16 +222,51 @@ U.cont = function () {
   if (S.sacked) return U.render();
   var um = G.userMatchToday();
   if (um) return U.preMatch(um);
+  U.runDays({ max: 40 });
+};
+/* Avanza días hasta: un partido propio (siempre frena: los partidos del usuario no se simulan solos),
+   el despido, un mensaje importante (salvo que se pida no frenar) o el día pedido (o.until). */
+U.runDays = function (o) {
+  var S = G.S, max = o.max || 400;
   S.stop = false;
   G.ledgerStart();
-  for (var i = 0; i < 40; i++) {
+  for (var i = 0; i < max; i++) {
     G.endDay();
-    if (S.stop || G.userMatchToday() || S.sacked) break;
+    if (S.sacked || G.userMatchToday()) break;
+    if (S.stop && !o.noMsgStop) break;
+    S.stop = false;
+    if (o.until != null && S.day >= o.until) break;
   }
   G.ledgerEnd(8);
   U.save(true);
   if (S.stop && U.view !== 'inicio') U.view = 'inicio';
   U.render();
+};
+U.advNoMsg = false; // preferencia de la sesión: frenar o no con mensajes importantes
+U.advPanel = function () {
+  var S = G.S, nx = U.nextFx(), d1 = S.day + 1, opts = [];
+  var winDay = function (open) { for (var d = d1; d < d1 + 400; d++) if (G.windowOpenOn(d) === open && G.windowOpenOn(d - 1) !== open) return d; return null; };
+  var isoOf = function (n) { var o = G.dateOf(n); return o.y + '-' + ('0' + o.m).slice(-2) + '-' + ('0' + o.d).slice(-2); };
+  opts.push(['day', 'Un día', G.fmtDate(d1, true), d1]);
+  opts.push(['week', 'Una semana', 'hasta el ' + G.fmtDate(S.day + 7, true), S.day + 7]);
+  if (nx) opts.push(['match', 'Hasta el próximo partido', G.fmtDate(nx.day, true) + ' · ' + (nx.h === S.user ? 'vs ' : 'en ') + G.esc(S.clubs[nx.h === S.user ? nx.a : nx.h].n) + ' · ' + G.esc(G.compName(nx.comp)), null]);
+  var wo = G.windowOpen(), wd = winDay(!wo);
+  if (wd != null && wo) wd--; // con el mercado abierto: frena en su último día, todavía se puede negociar
+  if (wd != null && wd > S.day) opts.push(['win', wo ? 'Hasta el último día del mercado de pases' : 'Hasta que abra el mercado de pases', G.fmtDate(wd, true), wd]);
+  if (S.seasonEnd > d1) opts.push(['end', 'Hasta el fin de la temporada', G.fmtDate(S.seasonEnd, true), S.seasonEnd]);
+  var html = '<div class="mdh"><h2 style="margin:0;flex:1">¿Hasta cuándo avanzás?</h2><button class="x" aria-label="Cerrar">✕</button></div><div class="mdb"><div class="advl">' +
+    opts.map(function (o) { return '<button data-adv="' + o[0] + '"><b>' + o[1] + '</b><span class="small mute">' + o[2] + '</span></button>'; }).join('') +
+    '<div class="advd"><label for="advDate"><b>Hasta una fecha</b></label><div class="row"><input type="date" id="advDate" min="' + isoOf(d1) + '" max="' + isoOf(S.seasonEnd + 365) + '" value="' + isoOf(Math.min(S.day + 14, S.seasonEnd + 365)) + '"><button class="grn" id="advGo">Avanzar</button></div></div></div>' +
+    '<label class="small advc"><input type="checkbox" id="advMsg"' + (U.advNoMsg ? '' : ' checked') + '> Frenar si llega un mensaje importante (ofertas, lesiones, avisos de la directiva)</label>' +
+    '<p class="small mute" style="margin:6px 0 0">El juego siempre frena en tus partidos: los dirigís vos.</p></div>';
+  U.modal(html, 'sm');
+  var go = function (until) { U.advNoMsg = !$('#advMsg').checked; U.close(); U.runDays({ until: until, noMsgStop: U.advNoMsg }); };
+  document.querySelectorAll('[data-adv]').forEach(function (b) { b.onclick = function () { var o = opts.filter(function (x) { return x[0] === b.dataset.adv; })[0]; go(o[3]); }; });
+  $('#advGo').onclick = function () {
+    var v = $('#advDate').value.split('-').map(Number); if (v.length < 3 || !v[0]) return U.toast('Elegí una fecha.');
+    var n = G.dayNum(v[0], v[1], v[2]); if (n <= S.day) return U.toast('Elegí una fecha posterior a hoy.');
+    go(n);
+  };
 };
 
 /* ---------- INICIO ---------- */
