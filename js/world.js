@@ -333,10 +333,9 @@ G.weeklyUserReport = function () {
   if (c.conf < 25 && !c.warned) { c.warned = true; G.msg('Directiva', 'Ultimátum de la directiva', 'Los resultados están muy por debajo de lo esperado. Si no hay una mejora inmediata, tu continuidad está en duda.', true); }
   if (c.conf > 35) c.warned = false;
 };
-G.windowOpen = function () {
-  var o = G.dateOf(G.S.day), d = G.S.day;
-  return o.m === 1 || o.m === 2 || o.m === 7; // libro de pases: enero-febrero y julio
-};
+// libro de pases: enero-febrero y julio
+G.windowOpenOn = function (day) { var m = G.dateOf(day).m; return m === 1 || m === 2 || m === 7; };
+G.windowOpen = function () { return G.windowOpenOn(G.S.day); };
 G.calendarEvents = function (o) {
   var S = G.S;
   if (o.m === 1 && o.d === 1) G.msg('Asociación de Fútbol', 'Se abre el mercado de pases', 'El mercado de pases de verano permanece abierto hasta fin de febrero.', false);

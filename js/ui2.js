@@ -96,14 +96,57 @@ U.vEntreno = function () {
 };
 
 /* ---------- CALENDARIO ---------- */
+U.MESES_L = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+// color de la tapa del calendario: el color del club, o el segundo si el primero es muy claro
+U.calColor = function (c) {
+  var lum = function (h) { var n = parseInt(String(h).replace('#', ''), 16); if (isNaN(n)) return 1; return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
+  return lum(c.c1) < 0.62 ? c.c1 : lum(c.c2) < 0.62 ? c.c2 : 'var(--grass)';
+};
+U.compCls = function (f) { return f.comp === 'CUP' ? 'cup' : f.comp === 'INT' ? 'int' : 'lg'; };
+// resultado de un partido del usuario: G (ganó), E o P; en llaves cuenta quién avanzó
+U.resOf = function (f) {
+  var S = G.S, home = f.h === S.user, gf = home ? f.hg : f.ag, ga = home ? f.ag : f.hg;
+  var w = f.winner != null && (f.pen || f.leg === 2 || (f.ko && gf === ga) || (f.adv != null && gf === ga)) ? (f.winner === S.user ? 'G' : 'P') : gf > ga ? 'G' : gf < ga ? 'P' : 'E';
+  return { gf: gf, ga: ga, r: w };
+};
 U.vCal = function () {
-  var S = G.S, fx = S.fixtures.filter(function (f) { return f.h === S.user || f.a === S.user; }).sort(function (a, b) { return a.day - b.day; });
-  $('#view').innerHTML = '<h2>Calendario ' + G.seasonLabel(S.year) + '</h2><div class="scroll"><table><thead><tr><th>Fecha</th><th>Competición</th><th></th><th>Rival</th><th class="num">Resultado</th></tr></thead><tbody>' + fx.map(function (f) {
+  var S = G.S, c = U.uc(), Y = S.year, today = G.dateOf(S.day);
+  if (U.calM == null || U.calY !== Y) { U.calY = Y; U.calM = today.y === Y ? today.m - 1 : 0; }
+  var M = U.calM, mine = S.fixtures.filter(function (f) { return f.h === S.user || f.a === S.user; }).sort(function (a, b) { return a.day - b.day; });
+  var byDay = {}; mine.forEach(function (f) { (byDay[f.day] = byDay[f.day] || []).push(f); });
+  var first = G.dayNum(Y, M + 1, 1), last = G.dayNum(M === 11 ? Y + 1 : Y, M === 11 ? 1 : M + 2, 1) - 1;
+  var lead = (G.dateOf(first).wd + 6) % 7, cells = '';
+  for (var k = 0; k < lead; k++) cells += '<div class="cd out" aria-hidden="true"></div>';
+  for (var d = first; d <= last; d++) {
+    var o = G.dateOf(d), fx = byDay[d] || [], cls = 'cd' + (d < S.day ? ' past' : '') + (d === S.day ? ' today' : '') + (o.wd === 0 ? ' sun' : '');
+    var badges = fx.map(function (f) {
+      var home = f.h === S.user, opp = S.clubs[home ? f.a : f.h], tag = f.neutral ? 'NEUTRAL' : home ? 'LOCAL' : 'VISIT.', title = G.compName(f.comp) + ' · ' + G.roundName(f) + ' · ' + (home ? 'vs ' : 'en ') + opp.n;
+      if (f.done) { var r = U.resOf(f); return '<button class="cb ' + U.compCls(f) + ' r' + r.r + '" data-fx="' + f.id + '" title="' + G.esc(title) + '">' + U.crest(opp, 24) + '<b>' + r.gf + '-' + r.ga + '</b></button>'; }
+      return '<span class="cb ' + U.compCls(f) + '" title="' + G.esc(title) + '">' + U.crest(opp, 24) + '<small>' + tag + '</small></span>';
+    }).join('');
+    cells += '<div class="' + cls + '"><span class="dn">' + o.d + '</span>' + badges + (G.windowOpenOn(d) ? '<i class="mk" title="Mercado de pases abierto"></i>' : '') + '</div>';
+  }
+  var cal = '<div class="cal" style="--cc:' + U.calColor(c) + '"><div class="rings" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div><div class="calh"><button class="calnav" data-cm="-1" ' + (M === 0 ? 'disabled' : '') + ' aria-label="Mes anterior">‹</button><div><div class="calm">' + U.MESES_L[M] + '</div><div class="caly">' + Y + '</div></div><button class="calnav" data-cm="1" ' + (M === 11 ? 'disabled' : '') + ' aria-label="Mes siguiente">›</button></div>' +
+    '<div class="calw">' + ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'].map(function (w, i) { return '<span' + (i === 6 ? ' class="sun"' : '') + '>' + w + '</span>'; }).join('') + '</div><div class="calg">' + cells + '</div>' +
+    '<div class="calleg"><span><i class="lg"></i>Liga</span><span><i class="cup"></i>Copa</span><span><i class="int"></i>Internacional</span><span><i class="mkl"></i>Mercado abierto</span>' + (today.y === Y && today.m - 1 !== M ? '<a data-cm="hoy">Volver a hoy</a>' : '') + '</div></div>';
+  // próximos partidos y últimos resultados
+  var next = mine.filter(function (f) { return !f.done; }).slice(0, 5), prev = mine.filter(function (f) { return f.done; }).slice(-5).reverse();
+  var side = '<div class="box calside"><h3>Próximos partidos</h3>' + (next.length ? next.map(function (f) {
+    var home = f.h === S.user, opp = S.clubs[home ? f.a : f.h], o = G.dateOf(f.day);
+    return '<div class="nx ' + U.compCls(f) + '"><div class="nxd"><small>' + G.DIAS[o.wd].toUpperCase() + '</small><b>' + o.d + '</b><small>' + G.MESES[o.m - 1].toUpperCase() + '</small></div>' + U.crest(opp, 30) + '<div class="nxt"><b>' + (home || f.neutral ? 'vs ' : 'en ') + G.esc(opp.n) + '</b><small>' + G.esc(G.compName(f.comp)) + ' · ' + G.esc(G.roundName(f)) + '</small></div><span class="lv">' + (f.neutral ? 'N' : home ? 'L' : 'V') + '</span></div>';
+  }).join('') : '<p class="small mute">No quedan partidos esta temporada.</p>') + '<h3 style="margin-top:16px">Últimos resultados</h3>' + (prev.length ? '<div class="lres">' + prev.map(function (f) {
+    var home = f.h === S.user, opp = S.clubs[home ? f.a : f.h], r = U.resOf(f);
+    return '<button class="lr r' + r.r + '" data-fx="' + f.id + '" title="' + G.esc((home ? 'vs ' : 'en ') + opp.n + ' · ' + G.compName(f.comp)) + '">' + U.crest(opp, 26) + '<b>' + r.gf + '-' + r.ga + '</b><small>' + { G: 'GANÓ', E: 'EMPATÓ', P: 'PERDIÓ' }[r.r] + '</small></button>';
+  }).join('') + '</div>' : '<p class="small mute">Todavía no jugaste partidos.</p>') + '</div>';
+  var list = U.calList ? '<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Fecha</th><th>Competición</th><th></th><th>Rival</th><th class="num">Resultado</th></tr></thead><tbody>' + mine.map(function (f) {
     var home = f.h === S.user, opp = S.clubs[home ? f.a : f.h], res = '';
-    if (f.done) { var gf = home ? f.hg : f.ag, ga = home ? f.ag : f.hg, w = f.winner != null ? (f.winner === S.user ? 'G' : 'P') : gf > ga ? 'G' : gf < ga ? 'P' : 'E'; res = '<span class="frm"><i class="f' + w + '">' + w + '</i></span> <b>' + gf + '-' + ga + '</b>' + (f.pen ? ' <span class="small">(pen)</span>' : ''); }
+    if (f.done) { var r = U.resOf(f); res = '<span class="frm"><i class="f' + r.r + '">' + r.r + '</i></span> <b>' + r.gf + '-' + r.ga + '</b>' + (f.pen ? ' <span class="small">(pen)</span>' : ''); }
     return '<tr class="' + (f.done ? 'cl' : '') + '" data-fx="' + f.id + '"><td>' + G.fmtDate(f.day, true) + '</td><td class="small">' + G.compName(f.comp) + ' · ' + G.roundName(f) + '</td><td>' + (f.neutral ? 'N' : home ? 'L' : 'V') + '</td><td class="nm">' + U.crest(opp, 20) + ' ' + G.esc(opp.n) + '</td><td class="num">' + (res || '<span class="mute">' + G.fmtDate(f.day) + '</span>') + '</td></tr>';
-  }).join('') + '</tbody></table></div>';
-  document.querySelectorAll('tr[data-fx]').forEach(function (tr) { tr.onclick = function () { var f = S.fixtures[+tr.dataset.fx]; if (f.done) U.report(f); }; });
+  }).join('') + '</tbody></table></div>' : '';
+  $('#view').innerHTML = '<div class="row"><h2>Calendario ' + G.seasonLabel(Y) + '</h2><span class="sp"></span><button data-cl="1">' + (U.calList ? 'Ocultar lista' : 'Ver lista completa') + '</button></div><div class="calwrap">' + cal + side + '</div>' + list;
+  document.querySelectorAll('[data-cm]').forEach(function (b) { b.onclick = function () { U.calM = b.dataset.cm === 'hoy' ? today.m - 1 : G.clamp(U.calM + +b.dataset.cm, 0, 11); U.vCal(); }; });
+  $('[data-cl]').onclick = function () { U.calList = !U.calList; U.vCal(); };
+  document.querySelectorAll('[data-fx]').forEach(function (b) { b.onclick = function () { var f = S.fixtures[+b.dataset.fx]; if (f && f.done) U.report(f); }; });
 };
 U.report = function (f) {
   var S = G.S, h = S.clubs[f.h], a = S.clubs[f.a], st = f.stats || {};
