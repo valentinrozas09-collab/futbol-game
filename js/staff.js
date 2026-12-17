@@ -208,6 +208,8 @@ G.migrate = function (S) {
   G.S = S;
   if (!S.staff) G.initStaff();
   if (G.migrateIntl) G.migrateIntl();
+  // calendario de la Nacional: la final por el ascenso debe jugarse antes de la 1ª fase del Reducido
+  if (S.dates && S.dates.RED && S.dates.PNfin >= S.dates.RED[0] && !S.fixtures.some(function (f) { return f.comp === 'PN' && f.stage === 'fin'; })) { S.dates.PNfin = S.dates.RED[0] - 3; S.redFinalLoser = null; }
   if (G.applyNamesToSave) G.applyNamesToSave(S);
   S.clubs.forEach(function (c) { if (!c.loanOut) c.loanOut = []; if (!c.staff) c.staff = {}; });
   return S;

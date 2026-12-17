@@ -68,7 +68,7 @@ G.seasonDates = function (Y) {
     APpo: [apo, apo + 4, apo + 8, apo + 14], // octavos (sáb), cuartos (mié), semis (dom), final (sáb)
     CLpo: [clo, clo + 4, clo + 8, clo + 14],
     PN: wkly(G.nextWd(G.dayNum(Y, 2, 14), 0), 36), // domingos
-    PNfin: G.nextWd(G.dayNum(Y, 11, 4), 3), // final entre ganadores de zona (miércoles)
+    PNfin: G.nextWd(G.dayNum(Y, 11, 7), 0) - 3, // final entre ganadores de zona: el jueves anterior a la 1ª fase del Reducido (su perdedor entra en cuartos)
     RED: [G.nextWd(G.dayNum(Y, 11, 7), 0), G.nextWd(G.dayNum(Y, 11, 14), 0), [G.nextWd(G.dayNum(Y, 11, 21), 0), G.nextWd(G.dayNum(Y, 11, 28), 0)], [G.nextWd(G.dayNum(Y, 12, 5), 0), G.nextWd(G.dayNum(Y, 12, 12), 0)]],
     CUP: [G.dayNum(Y, 2, 25), G.dayNum(Y, 4, 1), G.dayNum(Y, 6, 10), G.dayNum(Y, 8, 19), G.dayNum(Y, 9, 30), G.dayNum(Y, 10, 28)].map(function (d) { return G.nextWd(d, 3); }),
     end: G.dayNum(Y, 12, 22)
@@ -163,7 +163,7 @@ G.pnFixtures = function (D) {
 G.setupSeason = function () {
   var S = G.S, Y = S.year, D = G.seasonDates(Y);
   S.fmt = G.FMT; S.dates = D; S.phase = 'AP';
-  S.fixtures = []; S.champs = { AP: null, CL: null, PN: null, RED: null };
+  S.fixtures = []; S.champs = { AP: null, CL: null, PN: null, RED: null }; S.redFinalLoser = null;
   S.tables = {};
   ['AP_A', 'AP_B', 'CL_A', 'CL_B', 'AN', 'PN_A', 'PN_B'].forEach(function (k) { S.tables[k] = {}; });
   S.clubs.forEach(function (c) {
