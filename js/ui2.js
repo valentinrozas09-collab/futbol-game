@@ -177,11 +177,11 @@ U.roundBox = function (comp, dates) { U.rdComp = comp; return '<div class="box">
 U.vTorneos = function () {
   var S = G.S, uc = S.clubs[S.user];
   if (U.compTab === 'L0' || U.compTab === 'L1') U.compTab = uc.div === 1 ? 'PN' : 'LPF';
-  var tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span>' + [['LPF', G.LEAGUES[0].short], ['PN', G.LEAGUES[1].short], ['CUP', G.CUP_SHORT], ['LIB', G.INTL_SHORT], ['SUD', G.SUD_SHORT], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  var tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span><div class="segs">' + [['LPF', G.LEAGUES[0].short], ['PN', G.LEAGUES[1].short], ['CUP', G.CUP_SHORT], ['LIB', G.INTL_SHORT], ['SUD', G.SUD_SHORT], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>';
   U.rdComp = null;
   if (tab === 'LPF') {
     var lt = U.lpfTab || S.phase || 'AP';
-    html += '<div class="row" style="margin-bottom:10px">' + [['AP', 'Apertura'], ['CL', 'Clausura'], ['AN', 'Tabla anual'], ['PROM', 'Promedios']].map(function (t) { return '<button class="' + (lt === t[0] ? 'grn' : '') + '" data-lt="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    html += '<div class="row segs" style="margin-bottom:10px">' + [['AP', 'Apertura'], ['CL', 'Clausura'], ['AN', 'Tabla anual'], ['PROM', 'Promedios']].map(function (t) { return '<button class="' + (lt === t[0] ? 'grn' : '') + '" data-lt="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
     if (lt === 'AP' || lt === 'CL') {
       var champ = S.champs[lt];
       html += (champ != null ? '<p><b>Campeón del ' + G.COMP_NAMES[lt] + ': ' + G.esc(S.clubs[champ].n) + '</b></p>' : '') + '<div class="grid2e">' + U.zoneBox(lt + '_A', 'Zona A') + U.zoneBox(lt + '_B', 'Zona B') + '</div><p class="small mute">Verde: los ocho primeros de cada zona juegan los playoffs (octavos cruzados entre zonas, a partido único en cancha del mejor ubicado; si empatan, penales). La final es en cancha neutral, con alargue.</p>';
@@ -220,6 +220,7 @@ U.vTorneos = function () {
   document.querySelectorAll('[data-ct]').forEach(function (b) { b.onclick = function () { U.compTab = b.dataset.ct; U.vTorneos(); U.bindLinks($('#view')); }; });
   document.querySelectorAll('[data-sd]').forEach(function (b) { b.onclick = function () { U.stDiv = +b.dataset.sd; U.vTorneos(); U.bindLinks($('#view')); }; });
   document.querySelectorAll('[data-lt]').forEach(function (b) { b.onclick = function () { U.lpfTab = b.dataset.lt; U.vTorneos(); U.bindLinks($('#view')); }; });
+  if (U.phone()) document.querySelectorAll('.segs .grn').forEach(function (b) { b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   document.querySelectorAll('[data-fx]').forEach(function (b) { b.onclick = function () { var f = S.fixtures[+b.dataset.fx]; if (f.done) U.report(f); }; });
   var rd = $('#rd');
   if (rd) {
