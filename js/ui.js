@@ -5,6 +5,26 @@ G.SAVE_KEY = 'futbol_manager_partidas_v1';
 
 /* ---------- utilidades de dibujo ---------- */
 U.crestN = 0;
+// Estilo retro: las rayas de la página llevan los colores del club que dirigís.
+// --s1/--s2: los dos colores tal cual (el texto encima va sobre recuadros color crema, así siempre se lee).
+// --tdark: el más oscuro de los dos, oscurecido hasta poder usarse como texto, bordes y barras (luminancia <= 0.03).
+// --tmid: el mismo color en un tono medio, para barras y gráficos. Sin club (pantalla inicial) quedan celeste y blanco.
+U.teamColors = function (c) {
+  var hex = function (h) { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); var n = parseInt(h, 16); return isNaN(n) || h.length !== 6 ? null : [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  var lum = function (c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  var mix = function (c, t, w) { return c.map(function (v, i) { return Math.round(v + (t[i] - v) * w); }); };
+  var css = function (c) { return '#' + c.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); };
+  var toward = function (c, t, ok) { for (var w = 0; w <= 1.001; w += 0.04) { var m = mix(c, t, w); if (ok(lum(m))) return m; } return t; };
+  var W = [255, 255, 255], K = [0, 0, 0], a = c && hex(c.c1), b = c && hex(c.c2), r = document.documentElement.style;
+  if (!a || !b) { ['--s1', '--s2', '--tdark', '--tmid'].forEach(function (k) { r.removeProperty(k); }); U.themeMeta('#1d3557'); return; }
+  var strong = lum(a) <= lum(b) ? a : b;
+  var dark = toward(strong, K, function (l) { return l <= 0.03; });
+  var mid = lum(strong) > 0.2 ? toward(strong, K, function (l) { return l <= 0.2; }) : toward(strong, W, function (l) { return l >= 0.06; });
+  r.setProperty('--s1', css(a)); r.setProperty('--s2', css(b));
+  r.setProperty('--tdark', css(dark)); r.setProperty('--tmid', css(mid));
+  U.themeMeta(css(dark));
+};
+U.themeMeta = function (col) { var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', col); };
 U.crest = function (c, sz) {
   sz = sz || 34;
   if (c.kit) {
@@ -170,6 +190,7 @@ U.boot = function () {
 };
 U.render = function () {
   var S = G.S, c = U.uc();
+  U.teamColors(S.sacked ? null : c);
   if (S.sacked) return U.sackedView();
   var um = G.userMatchToday();
   $('#top').innerHTML = '<div class="cl">' + U.crest(c, 38) + '<div><b>' + G.esc(c.n) + '</b><div class="meta"><span>' + G.fmtDate(S.day, true) + '</span><span>' + G.divLabel(c) + ' · ' + G.posLabel(c.id) + '</span><span>Caja ' + G.money(c.bal) + '</span></div></div></div><span class="sp"></span><div class="gob"><button class="pri" id="go">' + (um ? 'Ir al partido' : 'Continuar') + '</button>' + (um ? '' : '<button class="pri" id="goTo" title="¿Hasta cuándo avanzás?" aria-label="¿Hasta cuándo avanzás?">▾</button>') + '</div>';

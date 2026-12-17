@@ -306,6 +306,7 @@ U.boardHtml = function (c) {
 
 /* ---------- PANTALLA DE INICIO ---------- */
 U.startScreen = function () {
+  U.teamColors(null);
   var slots = U.slots();
   var pre = G.S && !G.S.user ? null : null;
   G.newWorld('Entrenador');
@@ -323,7 +324,7 @@ U.startScreen = function () {
     '<div class="startbox"><h3>Nueva partida</h3><div class="row"><label>Tu nombre <input type="text" id="mn" value="Entrenador" maxlength="30"></label><button class="pri" id="st" disabled>Elegí un club de la lista ↓</button></div><div id="cl">' + cards() + '</div></div>' +
     '<div class="startbox"><h3>Importar partida</h3><p class="small" style="margin-top:0">Elegí el archivo .json exportado o pegá el texto.</p><div class="row" style="margin-bottom:8px"><label class="filebtn">Elegir archivo… <input type="file" id="impf" accept=".json,application/json,text/plain" hidden></label></div><textarea id="imp" placeholder="…o pegá acá el texto exportado" style="width:100%;height:70px"></textarea><button id="impb">Importar texto</button></div></div>';
   var bind = function () {
-    document.querySelectorAll('[data-pick]').forEach(function (b) { b.onclick = function () { chosen = +b.dataset.pick; $('#cl').innerHTML = cards(); bind(); var c = S.clubs[chosen]; $('#st').disabled = false; $('#st').textContent = 'Dirigir a ' + c.n; }; });
+    document.querySelectorAll('[data-pick]').forEach(function (b) { b.onclick = function () { chosen = +b.dataset.pick; $('#cl').innerHTML = cards(); bind(); var c = S.clubs[chosen]; U.teamColors(c); $('#st').disabled = false; $('#st').textContent = 'Dirigir a ' + c.n; }; });
   };
   bind();
   $('#st').onclick = function () {
