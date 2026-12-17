@@ -31,14 +31,14 @@ var NOMBRES = {
 
   /* ---------- Competiciones ---------- */
   competiciones: {
-    primera:           'Primera División',   // nombre completo de la liga mayor
+    primera:           'Liga Profesional De Futbol',   // nombre completo de la liga mayor
     primeraCorto:      'Primera',            // nombre corto (pestañas y tablas)
     nacional:          'Primera Nacional',   // segunda división
     nacionalCorto:     'Nacional',
-    copa:              'Copa Federal',       // copa nacional (eliminación directa)
+    copa:              'Copa Argentina',       // copa nacional (eliminación directa)
     copaCorto:         'Copa',
-    continental:       'Copa Continental de Clubes', // copa internacional
-    continentalCorto:  'Continental'
+    continental:       'Copa Libertadores', // copa internacional
+    continentalCorto:  'Libertadores'
   },
 
   /* ---------- Clubes argentinos ----------
