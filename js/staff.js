@@ -212,5 +212,7 @@ G.migrate = function (S) {
   if (S.dates && S.dates.RED && S.dates.PNfin >= S.dates.RED[0] && !S.fixtures.some(function (f) { return f.comp === 'PN' && f.stage === 'fin'; })) { S.dates.PNfin = S.dates.RED[0] - 3; S.redFinalLoser = null; }
   if (G.applyNamesToSave) G.applyNamesToSave(S);
   S.clubs.forEach(function (c) { if (!c.loanOut) c.loanOut = []; if (!c.staff) c.staff = {}; });
+  // objetivo "Pelear arriba": ahora pide terminar entre los 3 primeros (antes exigía el 1º)
+  S.clubs.forEach(function (c) { if (c.obj === 'Pelear arriba en la tabla anual') { c.obj = G.OBJ[0][0]; c.objPos = G.OBJ[0][1]; } });
   return S;
 };

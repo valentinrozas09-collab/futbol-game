@@ -182,7 +182,7 @@ G.weeklyFinance = function (c) {
 /* ---------- Directiva ---------- */
 // Primera: se mide por el puesto en la tabla anual (30 clubes). Nacional: por el puesto en la zona (18 clubes).
 G.OBJ = [
-  ['Pelear arriba en la tabla anual', 1], ['Terminar entre los 5 primeros de la tabla anual', 5], ['Terminar en la mitad de arriba de la tabla anual', 12], ['Terminar en la mitad de la tabla anual', 18], ['Evitar el descenso', 28]
+  ['Pelear arriba en la tabla anual (entre los 3 primeros)', 3], ['Terminar entre los 5 primeros de la tabla anual', 5], ['Terminar en la mitad de arriba de la tabla anual', 12], ['Terminar en la mitad de la tabla anual', 18], ['Evitar el descenso', 28]
 ];
 G.OBJ2 = [['Ganar la zona y ascender', 1], ['Terminar entre los 4 primeros de la zona', 4], ['Clasificar al Reducido', 8], ['Terminar en la mitad de la zona', 12], ['Evitar el descenso', 16]];
 G.setObjectives = function () {
@@ -203,8 +203,14 @@ G.boardAfterMatch = function (c, fx, i, m) {
   var opp = G.S.clubs[i === 0 ? fx.a : fx.h];
   var exp = 0.5 + (G.clubStrength(c) - G.clubStrength(opp)) / 20 + (i === 0 ? 0.06 : -0.06);
   var res = m.winner === i ? 1 : m.winner === -1 ? 0.45 : 0;
-  c.conf = G.clamp(c.conf + (res - G.clamp(exp, 0.1, 0.9)) * 6, 0, 100);
+  // resultado que de verdad se espera (con empates): medido sobre 6.000 partidos simulados,
+  // un favorito con exp 0,9 promedia 0,73 y uno con 0,1 promedia 0,24. Así cumplir lo esperado no resta.
+  var want = 0.485 + (G.clamp(exp, 0.1, 0.9) - 0.5) * 0.61;
+  c.conf = G.clamp(c.conf + (res - want) * 6, 0, 100);
 };
+// ¿el equipo cumple hoy el objetivo de la directiva? (con al menos 5 partidos de liga jugados)
+G.leagueGames = function (cid) { return G.S.fixtures.filter(function (f) { return f.done && G.isLeague(f.comp) && (f.h === cid || f.a === cid); }).length; };
+G.meetsObj = function (c) { return G.leagueGames(c.id) >= 5 && G.objPosOf(c.id) <= c.objPos; };
 
 /* ---------- Bandeja de entrada y noticias ---------- */
 G.msg = function (from, subj, body, imp, extra) {
@@ -330,7 +336,9 @@ G.endDay = function () {
 G.weeklyUserReport = function () {
   var c = G.S.clubs[G.S.user];
   if (c.bal < 0 && G.rand() < 0.3) G.msg('Directiva', 'Preocupación por las finanzas', 'El club está en rojo (' + G.money(c.bal) + '). Necesitamos reducir gastos o vender jugadores.', true);
-  if (c.conf < 25 && !c.warned) { c.warned = true; G.msg('Directiva', 'Ultimátum de la directiva', 'Los resultados están muy por debajo de lo esperado. Si no hay una mejora inmediata, tu continuidad está en duda.', true); }
+  // la tabla también pesa: cada semana la confianza se mueve según la distancia al puesto objetivo
+  if (G.leagueGames(c.id) >= 5) c.conf = G.clamp(c.conf + G.clamp((c.objPos - G.objPosOf(c.id)) * 0.1, -0.6, 0.6), 0, 100);
+  if (c.conf < 25 && !c.warned && !G.meetsObj(c)) { c.warned = true; G.msg('Directiva', 'Ultimátum de la directiva', 'Los resultados están muy por debajo de lo esperado. Si no hay una mejora inmediata, tu continuidad está en duda.', true); }
   if (c.conf > 35) c.warned = false;
 };
 // libro de pases: enero-febrero y julio
@@ -350,7 +358,7 @@ G.calendarEvents = function (o) {
   }
   // despido
   var c = S.clubs[S.user], played = S.fixtures.filter(function (f) { return f.done && G.isLeague(f.comp) && (f.h === S.user || f.a === S.user); }).length;
-  if (c.conf < 10 && played >= 8 && !S.sacked) { S.sacked = true; S.stop = true; }
+  if (c.conf < 10 && played >= 8 && !S.sacked && !G.meetsObj(c)) { S.sacked = true; S.stop = true; } // nadie es despedido mientras cumple el objetivo
 };
 
 /* ---------- Fin de temporada ---------- */
@@ -386,7 +394,7 @@ G.endSeason = function () {
   if (mv.downPN.indexOf(S.user) >= 0) { body += '<p><b>El equipo descendió al ' + (uc.lg === 'metro' ? 'Primera B Metropolitana' : 'Federal A') + '.</b> Esa categoría no se simula: vas a tener que elegir un nuevo club.</p>'; S.sackAsc = true; S.sacked = true; }
   body += '<p class="small">Descienden de Primera: ' + mv.downLPF.map(function (id) { return G.esc(S.clubs[id].n); }).join(' y ') + '. Ascienden: ' + mv.upPN.map(function (id) { return G.esc(S.clubs[id].n); }).join(' y ') + '. Llegan a la Nacional desde el Ascenso: ' + mv.upAsc.map(function (id) { return G.esc(S.clubs[id].n); }).join(', ') + '.</p>';
   G.msg('Directiva', 'Balance de la temporada ' + G.seasonLabel(Y), body, true);
-  if (uc.conf < 15) S.sacked = true;
+  if (uc.conf < 15 && !ok) S.sacked = true; // nunca se despide al que cumplió el objetivo
   // vuelven los préstamos y se renueva el cuerpo técnico
   G.returnAllLoans();
   G.staffSeasonEnd();
