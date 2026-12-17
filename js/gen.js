@@ -130,14 +130,14 @@ G.roundRobin = function (teams) {
 G.newWorld = function (managerName) {
   G.seed = (Date.now() % 2147483646) + 1;
   var S = G.S = {
-    v: 1, day: G.dayNum(2026, 7, 1), year: 2026, user: -1, manager: { name: managerName || 'Entrenador', hist: [], trophies: [] },
+    v: 1, fmt: G.FMT, day: G.dayNum(2026, 1, 2), year: 2026, user: -1, manager: { name: managerName || 'Entrenador', hist: [], trophies: [] },
     clubs: [], players: {}, nextPid: 1, comps: null, inbox: [], know: {}, scouts: [], neg: [], pending: [],
     history: [], msgId: 1, staff: {}, nextSid: 1, fixtures: [], lastResults: [], news: []
   };
   G.CLUBS.forEach(function (def, i) {
-    var div = i < 16 ? 0 : 1;
-    var rep = div === 0 ? Math.round(84 - i * 2.2 + G.ri(-2, 2)) : Math.round(52 - (i - 16) * 1.3 + G.ri(-2, 2));
-    var c = G.newClub(i, def, div, rep);
+    var meta = G.CLUB_META[i], rep = G.clamp(meta[2] + G.ri(-2, 2), 20, 95);
+    var c = G.newClub(i, def, meta[0], rep);
+    c.zone = meta[1]; c.lg = meta[3];
     S.clubs.push(c);
     G.buildSquad(c);
   });

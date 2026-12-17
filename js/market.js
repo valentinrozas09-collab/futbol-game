@@ -73,7 +73,7 @@ G.askingPrice = function (p) {
   if (G.windowLate()) f *= 1.1;
   return Math.round(p.value * f / 10000) * 10000;
 };
-G.windowLate = function () { var o = G.dateOf(G.S.day); return (o.m === 8 && o.d > 20) || (o.m === 1 && o.d > 22); };
+G.windowLate = function () { var o = G.dateOf(G.S.day); return (o.m === 2 && o.d > 20) || (o.m === 7 && o.d > 22); };
 
 /* ---------- Ofertas del usuario ---------- */
 G.makeBid = function (pid, fee) {

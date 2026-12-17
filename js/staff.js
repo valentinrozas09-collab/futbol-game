@@ -201,7 +201,10 @@ G.respondLoanOffer = function (m, accept) {
 G.returnAllLoans = function () { Object.values(G.S.players).forEach(function (p) { if (p.loan) G.endLoan(p); }); };
 
 /* ---------- Migración de partidas guardadas ---------- */
+G.OLD_FMT_MSG = 'Esta partida es de una versión anterior del juego (temporada julio–junio con clubes ficticios) y no es compatible con el formato real de 2026. Sigue guardada, pero para jugar hay que empezar una partida nueva.';
 G.migrate = function (S) {
+  // las partidas anteriores al formato real (sin S.fmt) usan otros clubes y otro calendario: no se pueden continuar
+  if (!S.fmt || S.fmt < G.FMT) { var e = new Error(G.OLD_FMT_MSG); e.oldFmt = true; throw e; }
   G.S = S;
   if (!S.staff) G.initStaff();
   if (G.migrateIntl) G.migrateIntl();

@@ -136,10 +136,10 @@ G.Match.prototype.step = function () {
 G.Match.prototype.tot = function () { var g = this.opt.agg || [0, 0]; return [this.score[0] + g[0], this.score[1] + g[1]]; };
 G.Match.prototype.endCheck = function () {
   var t = this.tot();
-  if (this.opt.ko && t[0] === t[1] && this.maxMin === 90) {
+  if (this.opt.ko && !this.opt.noET && t[0] === t[1] && this.maxMin === 90) {
     this.maxMin = 120; this.log(90, -1, 'et', (this.opt.agg ? 'Igualdad en el global (' + t[0] + '-' + t[1] + ')' : 'Empate al cabo de los 90') + ': se juega el alargue.'); return;
   }
-  if (this.opt.ko && t[0] === t[1]) { this.penalties(); }
+  if (this.opt.ko && t[0] === t[1]) { if (this.opt.noET) this.log(90, -1, 'et', (this.opt.agg ? 'Igualdad en el global (' + t[0] + '-' + t[1] + ')' : 'Empate al cabo de los 90') + ': se define por penales, sin alargue.'); this.penalties(); }
   this.finish();
 };
 

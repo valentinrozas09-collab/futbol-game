@@ -29,7 +29,7 @@ G.addForeignClubs = function () {
 };
 G.leagueShort = function (c) { return c.div === 2 ? c.country : G.LEAGUES[c.div].short; };
 
-/* clasificados: 3 primeros de Primera + campeón de copa (o el 4º) */
+/* clasificados: campeones del Apertura y del Clausura, campeón de copa y los mejores de la tabla anual hasta completar cuatro */
 G.intlQualifiers = function () {
   var S = G.S, q = (S.intlQual || []).filter(function (id) { return S.clubs[id] && S.clubs[id].div !== 2; });
   if (q.length < 4) {
@@ -39,13 +39,13 @@ G.intlQualifiers = function () {
   return q.slice(0, 4);
 };
 G.intlSetup = function () {
-  var S = G.S, dates = S.leagueDates;
+  var S = G.S, D = S.dates.INT;
   var dom = G.intlQualifiers(), fr = S.clubs.filter(function (c) { return c.div === 2; }).sort(function (a, b) { return b.rep - a.rep; }).map(function (c) { return c.id; });
   // bombos: un club argentino por grupo; el resto por reputación
   var groups = [[], [], [], []];
   G.shuffle(dom).forEach(function (id, i) { groups[i].push(id); });
   [fr.slice(0, 4), fr.slice(4, 8), fr.slice(8, 12)].forEach(function (pot) { G.shuffle(pot).forEach(function (id, i) { groups[i].push(id); }); });
-  S.intl = { groups: groups, tables: groups.map(function (g) { var t = {}; g.forEach(function (id) { t[id] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }; }); return t; }), stage: 'groups', champion: null, dates: { g: [3, 5, 7, 9, 11, 13].map(function (i) { return dates[i] + 3; }), qf: [dates[20] + 3, dates[21] + 3], sf: [dates[24] + 3, dates[25] + 3], f: dates[27] + 3 } };
+  S.intl = { groups: groups, tables: groups.map(function (g) { var t = {}; g.forEach(function (id) { t[id] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }; }); return t; }), stage: 'groups', champion: null, dates: { g: D.g, qf: D.qf, sf: D.sf, f: D.f } };
   groups.forEach(function (g, gi) {
     G.roundRobin(g).forEach(function (rd, r) {
       rd.forEach(function (m) { S.fixtures.push({ id: S.fixtures.length, comp: 'INT', r: r + 1, g: gi, day: S.intl.dates.g[r], h: m[0], a: m[1], done: false }); });
@@ -138,12 +138,12 @@ G.aggFor = function (fx) {
   return l1 && l1.done ? [l1.ag, l1.hg] : [0, 0];
 };
 /* clasificación al terminar la temporada (antes de ascensos y descensos) */
-G.intlQualify = function (t0) {
-  var S = G.S, q = t0.slice(0, 3).map(function (r) { return r.id; });
-  var cupW = S.cup.champion;
-  if (cupW != null && q.indexOf(cupW) < 0) q.push(cupW); else q.push(t0[3].id);
+G.intlQualify = function (an) {
+  var S = G.S, q = [], why = {}, add = function (id, w) { if (id != null && q.length < 4 && q.indexOf(id) < 0) { q.push(id); why[id] = w; } };
+  add(S.champs.AP, 'campeón del ' + G.COMP_NAMES.AP); add(S.champs.CL, 'campeón del ' + G.COMP_NAMES.CL); add(S.cup.champion, 'campeón de la ' + G.CUP_NAME);
+  an.forEach(function (r) { add(r.id, 'por la tabla anual'); });
   S.intlQual = q;
-  if (q.indexOf(S.user) >= 0) G.msg('Confederación', 'Clasificados a la ' + G.INTL_NAME, '¡Felicitaciones! El club jugará la <b>' + G.INTL_NAME + '</b> la próxima temporada' + (cupW === S.user && t0.slice(0, 3).every(function (r) { return r.id !== S.user; }) ? ' como campeón de la ' + G.CUP_NAME : '') + '.', true);
+  if (q.indexOf(S.user) >= 0) G.msg('Confederación', 'Clasificados a la ' + G.INTL_NAME, '¡Felicitaciones! El club jugará la <b>' + G.INTL_NAME + '</b> la próxima temporada (' + why[S.user] + ').', true);
 };
 G.migrateIntl = function () {
   var S = G.S;
@@ -154,7 +154,7 @@ G.migrateIntl = function () {
   }
   if (!S.intl) {
     // si la fase de grupos ya empezó, la copa arranca la temporada que viene
-    if (S.leagueDates && S.day < S.leagueDates[3] + 3) G.intlSetup();
+    if (S.dates && S.dates.INT && S.day < S.dates.INT.g[0]) G.intlSetup();
     else S.intl = { skip: true, groups: [], tables: [], stage: 'none' };
   }
 };

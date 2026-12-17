@@ -41,6 +41,7 @@
 <script src="js/gen.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/world.js"></script>
+<script src="js/liga.js"></script>
 <script src="js/market.js"></script>
 <script src="js/staff.js"></script>
 <script src="js/intl.js"></script>
@@ -54,7 +55,7 @@
     try {
       if (data && data.clubs && data.user >= 0) { G.migrate(data); var h = (location.hash || '').slice(1); if (h) G.U.view = h; G.U.boot(); }
       else G.U.startScreen();
-    } catch (e) { console.error(e); G.U.startScreen(); }
+    } catch (e) { console.error(e); G.U.startScreen(); if (e.oldFmt) G.U.toast(G.OLD_FMT_MSG, 9000); }
   };
   var hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(function () { return G.S && G.S.user >= 0 ? G.S : {}; });

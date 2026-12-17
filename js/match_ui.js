@@ -23,7 +23,7 @@ U.preMatch = function (fx) {
   var ms = G.clubStrength(c), os = G.clubStrength(opp), diff = ms - os + (home ? 1.5 : -1.5);
   var ctx = diff > 2.5 ? 0 : diff < -2.5 ? 2 : 1;
   var keys = opp.xi.map(function (s) { return S.players[s.id]; }).sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 3);
-  var oppPos = opp.div === c.div && fx.comp.charAt(0) === 'L' ? G.posLabel(opp.id) : G.leagueShort(opp);
+  var oppPos = opp.div === c.div && G.isLeague(fx.comp) ? G.posLabel(opp.id) : G.leagueShort(opp);
   var tired = c.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return p.cond < 78; });
   var advice = ctx === 0 ? 'Somos favoritos. Conviene tener la pelota y presionar.' : ctx === 2 ? 'Son superiores en el papel. Un bloque bajo con contragolpe puede sorprenderlos.' : 'Partido parejo: los detalles y la pelota parada van a pesar.';
   var jud = G.sv(c, 'AT', 'jud');

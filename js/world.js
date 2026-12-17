@@ -59,61 +59,7 @@ G.validateLineup = function (c) {
   return issues;
 };
 
-/* ---------- Temporada ---------- */
-G.seasonLabel = function (y) { return y + '/' + String((y + 1) % 100).padStart(2, '0'); };
-G.setupSeason = function () {
-  var S = G.S, Y = S.year;
-  S.fixtures = []; S.tables = [{}, {}]; S.cup = { round: 0, alive: [], draws: [] };
-  var d = G.dayNum(Y, 8, 8); while (G.dateOf(d).wd !== 6) d++;
-  var dates = [];
-  while (dates.length < 30) {
-    var o = G.dateOf(d);
-    var winter = (o.m === 12 && o.d > 18) || (o.m === 1 && o.d < 22);
-    if (!winter) dates.push(d);
-    d += 7;
-  }
-  S.leagueDates = dates;
-  [0, 1].forEach(function (div) {
-    var teams = G.shuffle(S.clubs.filter(function (c) { return c.div === div; }).map(function (c) { return c.id; }));
-    teams.forEach(function (id) { S.tables[div][id] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, f: [] }; });
-    G.roundRobin(teams).forEach(function (rd, r) {
-      rd.forEach(function (m) { S.fixtures.push({ id: S.fixtures.length, comp: 'L' + div, r: r + 1, day: dates[r] + (div === 1 ? 0 : 1), h: m[0], a: m[1], done: false }); });
-    });
-  });
-  // copa: 32 equipos, eliminación directa a partido único
-  S.cupDates = [4, 10, 16, 23, 28].map(function (i) { return dates[i] + 4; });
-  S.cup.alive = S.clubs.filter(function (c) { return c.div <= 1; }).map(function (c) { return c.id; });
-  G.cupDraw();
-  S.seasonEnd = dates[29] + 14;
-  S.clubs.forEach(function (c) { c.conf = c.conf || 60; c.seasonFin = { inc: 0, exp: 0 }; });
-  G.setObjectives();
-  S.clubs.forEach(function (c) { G.squadOf(c).forEach(function (p) { p.st = G.emptyStats(); p.minsSeason = 0; p.o0 = G.ovr(p); }); });
-  G.intlSetup();
-};
-G.CUP_ROUNDS = ['Dieciseisavos', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
-G.cupDraw = function () {
-  var S = G.S, r = S.cup.round, teams = G.shuffle(S.cup.alive.slice());
-  for (var i = 0; i < teams.length; i += 2) {
-    var h = teams[i], a = teams[i + 1];
-    if (S.clubs[h].div < S.clubs[a].div && r < 4) { var x = h; h = a; a = x; } // el de menor categoría es local
-    S.fixtures.push({ id: S.fixtures.length, comp: 'CUP', r: r + 1, day: S.cupDates[r], h: h, a: a, done: false, ko: true, neutral: r === 4 });
-  }
-};
-G.compName = function (comp) { return comp === 'CUP' ? G.CUP_NAME : comp === 'INT' ? G.INTL_NAME : G.LEAGUES[+comp.charAt(1)].n; };
-G.roundName = function (fx) { return fx.comp === 'CUP' ? G.CUP_ROUNDS[fx.r - 1] : fx.comp === 'INT' ? G.intlStageName(fx) : 'Fecha ' + fx.r; };
-
-/* ---------- Tablas ---------- */
-G.sortedTable = function (div) {
-  var t = G.S.tables[div];
-  return Object.keys(t).map(function (id) { return Object.assign({ id: +id }, t[id]); }).sort(function (a, b) {
-    return b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || G.S.clubs[a.id].n.localeCompare(G.S.clubs[b.id].n);
-  });
-};
-// la liga empezó si algún club de esa división jugó al menos un partido
-G.leagueStarted = function (div) { var t = G.S.tables[div]; return !!t && Object.keys(t).some(function (id) { return t[id].p > 0; }); };
-// puesto para mostrar: '–' antes de la primera fecha
-G.posLabel = function (cid) { var c = G.S.clubs[cid], n = G.posOf(cid); return n && G.leagueStarted(c.div) ? n + 'º' : '–'; };
-G.posOf = function (cid) { var c = G.S.clubs[cid]; if (!G.S.tables[c.div]) return 0; var t = G.sortedTable(c.div); for (var i = 0; i < t.length; i++) if (t[i].id === cid) return i + 1; return 0; };
+/* La temporada, el fixture, las tablas y los playoffs están en liga.js */
 
 /* ---------- Jugar un partido ---------- */
 G.sideFor = function (c, isUser) {
@@ -125,7 +71,7 @@ G.makeMatch = function (fx, live) {
   if (h.id === S.user) G.validateLineup(h); else G.autoLineup(h);
   if (a.id === S.user) G.validateLineup(a); else G.autoLineup(a);
   var plan = G.planFor ? G.planFor(fx) : null;
-  return new G.Match(G.sideFor(h, h.id === S.user), G.sideFor(a, a.id === S.user), { live: live, ko: fx.ko, agg: fx.comp === 'INT' ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.neutral ? 'Estadio Nacional' : h.stadium, plan: plan });
+  return new G.Match(G.sideFor(h, h.id === S.user), G.sideFor(a, a.id === S.user), { live: live, ko: fx.ko, noET: fx.noET, agg: fx.leg === 2 ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.neutral ? 'Estadio Nacional' : h.stadium, plan: plan });
 };
 G.applyResult = function (fx, m) {
   var S = G.S;
@@ -137,18 +83,12 @@ G.applyResult = function (fx, m) {
   var involved = fx.h === S.user || fx.a === S.user;
   if (involved) fx.rat = [0, 1].map(function (i) { return m.sides[i].on.concat(m.sides[i].gone).map(function (s) { return [s.id, s.rt, s.pos, s.on, s.off]; }); });
   // tabla
-  if (fx.comp.charAt(0) === 'L') {
-    var div = +fx.comp.charAt(1), T = S.tables[div], th = T[fx.h], ta = T[fx.a];
-    th.p++; ta.p++; th.gf += fx.hg; th.ga += fx.ag; ta.gf += fx.ag; ta.ga += fx.hg;
-    if (fx.hg > fx.ag) { th.w++; th.pts += 3; ta.l++; th.f.push('G'); ta.f.push('P'); }
-    else if (fx.hg < fx.ag) { ta.w++; ta.pts += 3; th.l++; th.f.push('P'); ta.f.push('G'); }
-    else { th.d++; ta.d++; th.pts++; ta.pts++; th.f.push('E'); ta.f.push('E'); }
-    if (th.f.length > 5) th.f.shift(); if (ta.f.length > 5) ta.f.shift();
-  } else if (fx.comp === 'CUP') {
+  if (G.isLeague(fx.comp)) G.leagueResult(fx, m);
+  else if (fx.comp === 'CUP') {
     var w = m.winner === 0 ? fx.h : fx.a, l = m.winner === 0 ? fx.a : fx.h;
     S.cup.alive = S.cup.alive.filter(function (id) { return id !== l; });
     fx.winner = w;
-    var prize = [150000, 300000, 600000, 1200000, 3000000][fx.r - 1];
+    var prize = [100000, 150000, 300000, 600000, 1200000, 3000000][fx.r - 1];
     G.income(S.clubs[w], 'Premios', prize);
   }
   // jugadores
@@ -183,7 +123,7 @@ G.applyResult = function (fx, m) {
   if (fx.comp === 'CUP') {
     var pending = S.fixtures.filter(function (f) { return f.comp === 'CUP' && f.r === fx.r && !f.done; });
     if (!pending.length) {
-      if (fx.r < 5) { S.cup.round++; G.cupDraw(); G.cupDrawNews(); }
+      if (fx.r < G.CUP_ROUNDS.length) { S.cup.round++; G.cupDraw(); G.cupDrawNews(); }
       else { S.cup.champion = fx.winner; G.news('🏆'.slice(0, 0) + G.S.clubs[fx.winner].n + ' es campeón de la ' + G.CUP_NAME + '.'); }
     }
   }
@@ -222,7 +162,7 @@ G.ledgerEnd = function (minDays) {
     '<p><b>Resultado del período: ' + (ti - te >= 0 ? '+' : '−') + G.money(Math.abs(ti - te)) + '</b>. Caja: ' + G.money(L.b0) + ' → ' + G.money(c.bal) + '.</p><p class="small mute">El detalle de toda la temporada está en Finanzas.</p>', false);
 };
 G.gate = function (c, fx) {
-  var t = G.S.tables[c.div] && G.S.tables[c.div][c.id];
+  var t = G.rowOf(c.id);
   var formB = t ? t.f.filter(function (x) { return x === 'G'; }).length * 0.02 : 0;
   var priceF = Math.pow(Math.round(3 + c.rep * 0.12) / Math.max(1, c.ticket), 0.6);
   var fill = G.clamp((0.32 + c.rep / 150 + formB + (fx.comp === 'CUP' ? 0.08 * fx.r : fx.comp === 'INT' ? 0.15 + 0.05 * fx.r : 0) + G.rf(-0.05, 0.05)) * priceF, 0.1, 1);
@@ -235,26 +175,30 @@ G.weeklyFinance = function (c) {
   G.expense(c, 'Cuerpo técnico', G.staffBill(c));
   G.expense(c, 'Operación del club', Math.round(c.rep * 300 + 3000));
   G.income(c, 'Comercial', Math.round(c.rep * c.rep * 5));
-  G.income(c, 'Televisión', c.div === 1 ? 14000 : 55000);
-  if (c.div === 2) G.income(c, 'Liga local', Math.round(G.wageBill(c) * 1.05 + c.rep * 300 + 3000)); // su campeonato no se simula
+  G.income(c, 'Televisión', c.div === 1 ? 14000 : c.div === 3 ? 4000 : 55000);
+  if (c.div >= 2) G.income(c, 'Liga local', Math.round(G.wageBill(c) * 1.05 + c.rep * 300 + 3000)); // su campeonato no se simula
 };
 
 /* ---------- Directiva ---------- */
+// Primera: se mide por el puesto en la tabla anual (30 clubes). Nacional: por el puesto en la zona (18 clubes).
 G.OBJ = [
-  ['Ganar el campeonato', 1], ['Terminar entre los 4 primeros', 4], ['Terminar en la mitad de arriba', 8], ['Terminar en la mitad de tabla', 11], ['Evitar el descenso', 13]
+  ['Pelear arriba en la tabla anual', 1], ['Terminar entre los 5 primeros de la tabla anual', 5], ['Terminar en la mitad de arriba de la tabla anual', 12], ['Terminar en la mitad de la tabla anual', 18], ['Evitar el descenso', 28]
 ];
-G.OBJ2 = [['Ascender como campeón', 1], ['Conseguir el ascenso', 3], ['Pelear los puestos de ascenso', 6], ['Terminar en la mitad de tabla', 11], ['Evitar los últimos puestos', 14]];
+G.OBJ2 = [['Ganar la zona y ascender', 1], ['Terminar entre los 4 primeros de la zona', 4], ['Clasificar al Reducido', 8], ['Terminar en la mitad de la zona', 12], ['Evitar el descenso', 16]];
 G.setObjectives = function () {
-  [0, 1].forEach(function (div) {
-    var cl = G.S.clubs.filter(function (c) { return c.div === div; }).sort(function (a, b) { return G.clubStrength(b) - G.clubStrength(a); });
-    cl.forEach(function (c, i) {
+  var S = G.S, groups = [S.clubs.filter(function (c) { return c.div === 0; })];
+  ['A', 'B'].forEach(function (z) { groups.push(S.clubs.filter(function (c) { return c.div === 1 && c.zone === z; })); });
+  groups.forEach(function (g, gi) {
+    g.sort(function (a, b) { return G.clubStrength(b) - G.clubStrength(a); }).forEach(function (c, i) {
       c.pred = i + 1;
-      var list = div === 0 ? G.OBJ : G.OBJ2;
-      var k = i === 0 ? 0 : i <= 3 ? 1 : i <= 6 ? 2 : i <= 10 ? 3 : 4;
+      var k = gi === 0 ? (i === 0 ? 0 : i <= 4 ? 1 : i <= 11 ? 2 : i <= 17 ? 3 : 4) : (i === 0 ? 0 : i <= 3 ? 1 : i <= 7 ? 2 : i <= 11 ? 3 : 4);
+      var list = gi === 0 ? G.OBJ : G.OBJ2;
       c.obj = list[k][0]; c.objPos = list[k][1];
     });
   });
 };
+// puesto con el que se evalúa el objetivo: tabla anual en Primera, zona en la Nacional
+G.objPosOf = function (cid) { var c = G.S.clubs[cid]; return c.div === 0 ? G.posIn('AN', cid) : G.posOf(cid); };
 G.boardAfterMatch = function (c, fx, i, m) {
   var opp = G.S.clubs[i === 0 ? fx.a : fx.h];
   var exp = 0.5 + (G.clubStrength(c) - G.clubStrength(opp)) / 20 + (i === 0 ? 0.06 : -0.06);
@@ -322,7 +266,7 @@ G.weeklyClub = function (c) {
   Object.keys(c.fam).forEach(function (f) { if (f !== c.tactic.form) c.fam[f] = Math.max(0, c.fam[f] - 1); });
   c.fam[c.tactic.form] = Math.min(100, (c.fam[c.tactic.form] || 20) + (tr.focus === 'Táctico' ? 9 : 4) * (0.6 + G.sv(c, 'AT', 'tac') / 25));
   var ps = G.squadOf(c);
-  if (c.div === 2) { // minutos de su liga local (no simulada)
+  if (c.div >= 2) { // minutos de su liga local (no simulada)
     ps.slice().sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 14).forEach(function (p) { if (!p.inj) { p.minsW += 90; p.sharp = Math.min(100, p.sharp + 8); } });
   }
   ps.forEach(function (p) {
@@ -391,54 +335,56 @@ G.weeklyUserReport = function () {
 };
 G.windowOpen = function () {
   var o = G.dateOf(G.S.day), d = G.S.day;
-  return (o.m === 7 || o.m === 8) || o.m === 1 || (d > G.S.seasonEnd - 1 && o.m === 6);
+  return o.m === 1 || o.m === 2 || o.m === 7; // libro de pases: enero-febrero y julio
 };
 G.calendarEvents = function (o) {
   var S = G.S;
-  if (o.m === 1 && o.d === 1) G.msg('Asociación de Fútbol', 'Se abre el mercado de invierno', 'El mercado de pases permanece abierto hasta el 31 de enero.', false);
-  if (o.m === 2 && o.d === 1) G.msg('Asociación de Fútbol', 'Cierre del mercado', 'Se cerró el mercado de pases de invierno. Solo se pueden fichar agentes libres.', false);
-  if (o.m === 1 && o.d === 10) {
+  if (o.m === 1 && o.d === 1) G.msg('Asociación de Fútbol', 'Se abre el mercado de pases', 'El mercado de pases de verano permanece abierto hasta fin de febrero.', false);
+  if (o.m === 3 && o.d === 1) G.msg('Asociación de Fútbol', 'Cierre del mercado', 'Se cerró el mercado de pases de verano. Solo se pueden fichar agentes libres hasta julio.', false);
+  if (o.m === 7 && o.d === 1) G.msg('Asociación de Fútbol', 'Se abre el mercado de invierno', 'El mercado de pases de mitad de año permanece abierto hasta el 31 de julio.', false);
+  if (o.m === 8 && o.d === 1) G.msg('Asociación de Fútbol', 'Cierre del mercado', 'Se cerró el mercado de pases de invierno. Solo se pueden fichar agentes libres.', false);
+  if (o.m === 7 && o.d === 10) {
     var stE = G.ROLE_KEYS.map(function (r) { return G.staffOf(S.clubs[S.user], r); }).filter(function (s) { return s && s.years <= 1; });
-    if (stE.length) G.msg('Secretaría técnica', 'Cuerpo técnico: contratos que vencen', 'Terminan contrato en junio: ' + stE.map(function (s) { return G.esc(s.fn + ' ' + s.ln) + ' (' + G.STAFF_ROLES[s.role].n.toLowerCase() + ')'; }).join(', ') + '. Podés renovarlos desde Cuerpo técnico.', true);
+    if (stE.length) G.msg('Secretaría técnica', 'Cuerpo técnico: contratos que vencen', 'Terminan contrato en diciembre: ' + stE.map(function (s) { return G.esc(s.fn + ' ' + s.ln) + ' (' + G.STAFF_ROLES[s.role].n.toLowerCase() + ')'; }).join(', ') + '. Podés renovarlos desde Cuerpo técnico.', true);
     var exp = G.squadOf(S.clubs[S.user]).filter(function (p) { return p.contract && p.contract.years <= 1 && !p.loan; });
-    if (exp.length) G.msg('Secretaría técnica', 'Contratos que vencen en junio', 'Estos jugadores terminan contrato a fin de temporada y se irán libres si no renuevan:<ul>' + exp.map(function (p) { return '<li><a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a> (' + p.age + ' años, MED ' + G.ovr(p) + ')</li>'; }).join('') + '</ul>', true);
+    if (exp.length) G.msg('Secretaría técnica', 'Contratos que vencen en diciembre', 'Estos jugadores terminan contrato a fin de año y se irán libres si no renuevan:<ul>' + exp.map(function (p) { return '<li><a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a> (' + p.age + ' años, MED ' + G.ovr(p) + ')</li>'; }).join('') + '</ul>', true);
   }
   // despido
-  var c = S.clubs[S.user], played = S.fixtures.filter(function (f) { return f.done && f.comp.charAt(0) === 'L' && (f.h === S.user || f.a === S.user); }).length;
+  var c = S.clubs[S.user], played = S.fixtures.filter(function (f) { return f.done && G.isLeague(f.comp) && (f.h === S.user || f.a === S.user); }).length;
   if (c.conf < 10 && played >= 8 && !S.sacked) { S.sacked = true; S.stop = true; }
 };
 
 /* ---------- Fin de temporada ---------- */
 G.endSeason = function () {
-  var S = G.S, Y = S.year, rec = { y: Y, champs: [], cup: S.cup.champion, top: [], up: [], down: [] };
-  var t0 = G.sortedTable(0), t1 = G.sortedTable(1);
-  rec.champs = [t0[0].id, t1[0].id];
-  rec.table0 = t0.map(function (r) { return [r.id, r.pts]; });
-  // goleadores
+  var S = G.S, Y = S.year, rec = { y: Y, fmt: G.FMT, champs: [S.champs.AP, S.champs.CL, S.champs.PN, S.champs.RED], cup: S.cup.champion, top: [], up: [], down: [] };
+  var an = G.sortedTable('AN');
+  rec.table0 = an.map(function (r) { return [r.id, r.pts]; });
+  // goleador de Primera
   var all = Object.keys(S.players).map(function (k) { return S.players[k]; }).filter(function (p) { return p.club >= 0 && S.clubs[p.club].div === 0; });
   var tg = all.sort(function (a, b) { return b.st.g - a.st.g; })[0];
   if (tg) rec.top = [G.fullname(tg), S.clubs[tg.club].n, tg.st.g];
-  // premios
-  t0.forEach(function (r, i) { G.income(S.clubs[r.id], 'Premios', Math.round(5e6 * Math.pow(0.84, i))); });
-  t1.forEach(function (r, i) { G.income(S.clubs[r.id], 'Premios', Math.round(1.2e6 * Math.pow(0.84, i))); });
+  // premios por la tabla anual y por la zona de la Nacional
+  an.forEach(function (r, i) { G.income(S.clubs[r.id], 'Premios', Math.round(3e6 * Math.pow(0.88, i))); });
+  ['PN_A', 'PN_B'].forEach(function (k) { G.sortedTable(k).forEach(function (r, i) { G.income(S.clubs[r.id], 'Premios', Math.round(0.8e6 * Math.pow(0.86, i))); }); });
   // evaluación del usuario
-  var uc = S.clubs[S.user], pos = G.posOf(S.user), div = uc.div;
-  var ok = pos <= uc.objPos, great = pos < uc.objPos - 2 || pos === 1;
-  uc.conf = G.clamp(uc.conf + (great ? 25 : ok ? 12 : -(pos - uc.objPos) * 5), 0, 100);
-  S.manager.hist.push({ y: G.seasonLabel(Y), club: uc.n, div: G.LEAGUES[div].short, pos: pos, obj: uc.obj, cup: S.cup.champion === S.user });
-  if (pos === 1) S.manager.trophies.push(G.LEAGUES[div].n + ' ' + G.seasonLabel(Y));
+  var uc = S.clubs[S.user], div = uc.div, pos = G.objPosOf(S.user);
+  var ok = pos <= uc.objPos, great = pos < uc.objPos - 2 || pos === 1 || S.champs.AP === S.user || S.champs.CL === S.user || (div === 1 && (S.champs.PN === S.user || S.champs.RED === S.user));
+  uc.conf = G.clamp(uc.conf + (great ? 25 : ok ? 12 : -Math.min(6, pos - uc.objPos) * 5), 0, 100);
+  var where = div === 0 ? 'tabla anual' : 'Zona ' + uc.zone;
+  S.manager.hist.push({ y: G.seasonLabel(Y), club: uc.n, div: G.LEAGUES[div].short, pos: pos, where: where, obj: uc.obj, cup: S.cup.champion === S.user });
   if (S.cup.champion === S.user) S.manager.trophies.push(G.CUP_NAME + ' ' + G.seasonLabel(Y));
-  G.intlQualify(t0);
+  G.intlQualify(an);
   // ascensos y descensos
-  var down = t0.slice(-3).map(function (r) { return r.id; }), up = t1.slice(0, 3).map(function (r) { return r.id; });
-  down.forEach(function (id) { S.clubs[id].div = 1; S.clubs[id].rep = Math.max(25, S.clubs[id].rep - 5); });
-  up.forEach(function (id) { S.clubs[id].div = 0; S.clubs[id].rep = Math.min(90, S.clubs[id].rep + 5); });
-  rec.up = up; rec.down = down;
-  t0.slice(0, 3).forEach(function (r, i) { S.clubs[r.id].rep = Math.min(95, S.clubs[r.id].rep + 3 - i); });
+  var mv = G.seasonMoves(), wasDiv = div, wasZone = uc.zone;
+  rec.down = mv.downLPF; rec.up = mv.upPN; rec.downPN = mv.downPN; rec.upAsc = mv.upAsc; rec.relWhy = mv.rel;
+  G.applyMoves(mv);
+  [S.champs.AP, S.champs.CL].forEach(function (id) { if (id != null) S.clubs[id].rep = Math.min(95, S.clubs[id].rep + 1); });
   S.history.unshift(rec);
-  var body = '<p>Terminaste en el puesto <b>' + pos + '</b> de la ' + G.LEAGUES[div].n + '. El objetivo era: ' + G.esc(uc.obj) + '.</p><p>' + (great ? 'La directiva está encantada con tu trabajo.' : ok ? 'Se cumplió el objetivo. La directiva confía en vos.' : 'No se cumplió el objetivo. La directiva espera una mejora clara.') + '</p>';
-  if (up.indexOf(S.user) >= 0) body += '<p><b>¡Ascendiste a ' + G.LEAGUES[0].n + '!</b></p>';
-  if (down.indexOf(S.user) >= 0) body += '<p><b>El equipo descendió.</b></p>';
+  var body = '<p>Terminaste en el puesto <b>' + pos + '</b> de la ' + (wasDiv === 0 ? 'tabla anual de la ' + G.LEAGUES[0].n : G.LEAGUES[1].n + ' (Zona ' + wasZone + ')') + '. El objetivo era: ' + G.esc(uc.obj) + '.</p><p>' + (great ? 'La directiva está encantada con tu trabajo.' : ok ? 'Se cumplió el objetivo. La directiva confía en vos.' : 'No se cumplió el objetivo. La directiva espera una mejora clara.') + '</p>';
+  if (mv.upPN.indexOf(S.user) >= 0) body += '<p><b>¡Ascendiste a ' + G.LEAGUES[0].n + '!</b></p>';
+  if (mv.downLPF.indexOf(S.user) >= 0) body += '<p><b>El equipo descendió a la ' + G.LEAGUES[1].n + '</b> (' + (mv.rel.anual === S.user ? 'último de la tabla anual' : 'peor promedio') + ').</p>';
+  if (mv.downPN.indexOf(S.user) >= 0) { body += '<p><b>El equipo descendió al ' + (uc.lg === 'metro' ? 'Primera B Metropolitana' : 'Federal A') + '.</b> Esa categoría no se simula: vas a tener que elegir un nuevo club.</p>'; S.sackAsc = true; S.sacked = true; }
+  body += '<p class="small">Descienden de Primera: ' + mv.downLPF.map(function (id) { return G.esc(S.clubs[id].n); }).join(' y ') + '. Ascienden: ' + mv.upPN.map(function (id) { return G.esc(S.clubs[id].n); }).join(' y ') + '. Llegan a la Nacional desde el Ascenso: ' + mv.upAsc.map(function (id) { return G.esc(S.clubs[id].n); }).join(', ') + '.</p>';
   G.msg('Directiva', 'Balance de la temporada ' + G.seasonLabel(Y), body, true);
   if (uc.conf < 15) S.sacked = true;
   // vuelven los préstamos y se renueva el cuerpo técnico
@@ -489,7 +435,7 @@ G.endSeason = function () {
     c.fin = { inc: {}, exp: {} };
   });
   S.year++;
-  S.day = G.dayNum(S.year, 7, 1) - 1; // salta al 30 de junio
+  S.day = G.dayNum(S.year, 1, 2) - 1; // receso de fin de año: la nueva temporada arranca el 2 de enero
   G.setupSeason();
   var nc = S.clubs[S.user];
   G.msg('Directiva', 'Objetivos para la temporada ' + G.seasonLabel(S.year), 'Para esta temporada en la ' + G.LEAGUES[nc.div].n + ' la directiva espera: <b>' + G.esc(nc.obj) + '</b>.<br>Presupuesto de fichajes: <b>' + G.money(nc.tBud) + '</b>. Masa salarial: <b>' + G.money(nc.wBud) + '/sem</b>.', true);

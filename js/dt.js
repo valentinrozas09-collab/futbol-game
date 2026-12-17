@@ -105,7 +105,7 @@ G.afterPlan = function (fx, m) {
   if (!pl || pl.fx !== fx.id) return;
   var c = S.clubs[S.user], side = fx.h === S.user ? 0 : 1;
   // winner / tieWinner son el índice del lado (0 local, 1 visitante, -1 empate)
-  var w = fx.comp === 'INT' && fx.leg === 2 ? m.tieWinner : m.winner;
+  var w = fx.leg === 2 ? m.tieWinner : m.winner;
   var won = w === side, lost = w === 1 - side;
   if (pl.claim > 0 && lost) {
     c.conf = G.clamp(c.conf - 4, 0, 100);
@@ -180,7 +180,7 @@ G.boardRequest = function (k) {
   if (why) return why;
   var bill = G.wageBill(c) * 52;
   if (k === 'fichajes') {
-    var p = G.clamp(0.15 + (c.conf - 50) / 60 + (c.bal > bill * 0.5 ? 0.2 : c.bal < 0 ? -0.3 : 0) + (G.posOf(c.id) && G.posOf(c.id) <= c.objPos ? 0.1 : -0.05), 0.05, 0.85);
+    var p = G.clamp(0.15 + (c.conf - 50) / 60 + (c.bal > bill * 0.5 ? 0.2 : c.bal < 0 ? -0.3 : 0) + (G.objPosOf(c.id) && G.objPosOf(c.id) <= c.objPos ? 0.1 : -0.05), 0.05, 0.85);
     if (G.rand() < p) { var add = Math.max(100000, Math.round(Math.max(0, c.bal) * 0.12 / 10000) * 10000); c.tBud += add; B.used[k] = 'aprobado'; r = 'La directiva aprobó ' + G.money(add) + ' más para fichajes.'; }
     else { c.conf = G.clamp(c.conf - 5, 0, 100); B.used[k] = 'rechazado'; r = 'La directiva rechazó el pedido: "No es el momento". La confianza bajó un poco.'; }
   } else if (k === 'instalaciones' || k === 'cantera') {
