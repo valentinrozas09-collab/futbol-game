@@ -348,7 +348,10 @@ U.sackedView = function () {
   document.querySelectorAll('[data-job]').forEach(function (b) {
     b.onclick = function () {
       var c = S.clubs[+b.dataset.job];
-      if (!S.sackAsc) S.manager.hist.push({ y: G.seasonLabel(S.year), club: old.n + ' (despedido)', div: G.LEAGUES[old.div].short, pos: G.objPosOf(old.id), where: old.div === 0 ? 'tabla anual' : 'Zona ' + old.zone, obj: old.obj });
+      var H = S.manager.hist, last = H[H.length - 1];
+      // despido al cierre de la temporada: ya hay una fila con el puesto final y la temporada nueva todavía no se jugó: se marca ahí
+      if (last && last.club === old.n && G.leagueGames(old.id) === 0) last.club = old.n + ' (despedido)';
+      else if (!S.sackAsc) H.push({ y: G.seasonLabel(S.year), club: old.n + ' (despedido)', div: G.LEAGUES[old.div].short, pos: G.objPosOf(old.id), where: old.div === 0 ? 'tabla anual' : 'Zona ' + old.zone, obj: old.obj });
       S.sackAsc = false;
       S.user = c.id; S.sacked = false; c.conf = 55; S.pending = []; S.neg = []; S.scouts = [];
       G.squadOf(c).forEach(function (p) { S.know[p.id] = 100; });
