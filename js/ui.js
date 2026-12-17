@@ -145,7 +145,7 @@ U.download = function (name, text) {
 U.exportName = function (S) {
   var c = S.clubs[S.user], d = G.dateOf(S.day);
   var clean = function (t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase(); };
-  return 'gestor-futbol_' + clean(c ? c.n : 'partida') + '_' + d.y + '-' + ('0' + d.m).slice(-2) + '-' + ('0' + d.d).slice(-2) + '.json';
+  return 'fubol-manager_' + clean(c ? c.n : 'partida') + '_' + d.y + '-' + ('0' + d.m).slice(-2) + '-' + ('0' + d.d).slice(-2) + '.json';
 };
 U.exportGame = function () { U.download(U.exportName(G.S), G.pack(G.S)); U.toast('Partida exportada a un archivo.'); };
 U.exportSlot = function (k) {

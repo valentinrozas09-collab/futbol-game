@@ -1,4 +1,4 @@
-# Gestor de Fútbol
+# Fubol Manager
 
 Juego de gestión de fútbol para el navegador: la experiencia de un modo carrera, con la profundidad de un simulador de entrenador. Todo está en español, con los clubes del fútbol argentino (definidos en `nombres.js`) y jugadores, clubes extranjeros y copas inventados.
 
