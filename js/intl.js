@@ -118,9 +118,11 @@ G.newConm = function (comp, D) { return { comp: comp, groups: [], tables: [], st
 G.conmSetup = function () {
   var S = G.S, D = G.conmDates(S.year), q = S.conmQual || G.conmDefaultQual();
   S.conm = { LIB: G.newConm('LIB', D.LIB), SUD: G.newConm('SUD', D.SUD) };
-  var libD = q.LIB.slice(0, 6), libP = q.LIBP.slice(0, 2), sud = q.SUD.slice(0, 6);
-  var fo = G.conmForeign(30 - libD.length);
+  var libD = q.LIB.slice(0, 8), libP = (q.LIBP || []).slice(0, 2), sud = q.SUD.slice(0, 6);
+  // 32 en grupos: si hay argentinos en la Fase 3, dos lugares quedan para los ganadores de esas llaves
+  var fo = G.conmForeign(32 - libD.length - (libP.length ? 2 : 0));
   S.conm.LIB.direct = libD.concat(fo.lib); S.conm.SUD.direct = sud.concat(fo.sud);
+  if (!libP.length) S.conm.SUD.direct = S.conm.SUD.direct.concat(fo.prev); // sin Fase 3 no hay perdedores que bajen: entran los dos extranjeros de la previa
   S.conm.LIB.ar = libD.concat(libP); S.conm.SUD.ar = sud.slice();
   S.conm.why = q.why || {};
   // Fase 3: los argentinos que entran por la previa contra los dos mejores extranjeros restantes
@@ -278,21 +280,39 @@ G.aggFor = function (fx) {
 };
 /* clasificados para la temporada siguiente (se calcula con los descensos ya definidos) */
 // reparto de cupos argentinos: sirve para el cierre de temporada y para la proyección de la tabla anual
+// subcampeón de la Copa Argentina de esta temporada (el perdedor de la final), o null si no se jugó
+G.cupRunnerUp = function () {
+  var fin = G.S.fixtures.filter(function (f) { return f.comp === 'CUP' && f.r === G.CUP_ROUNDS.length && f.done; })[0];
+  return fin ? (fin.winner === fin.h ? fin.a : fin.h) : null;
+};
 G.conmCupos = function (an, down) {
   var S = G.S, why = {}, lib = [], extra = [];
   var ok = function (id) { return id != null && S.clubs[id] && S.clubs[id].div !== 2 && down.indexOf(id) < 0; };
   // cupo extra: campeón argentino de la Libertadores o de la Sudamericana
   G.CONM.forEach(function (comp) { var ch = S.conm && S.conm[comp] && S.conm[comp].champion; if (ch != null && S.clubs[ch].div !== 2 && extra.indexOf(ch) < 0) { extra.push(ch); why[ch] = 'campeón de la ' + G.conmName(comp); } });
-  var add = function (id, w) { if (id != null && lib.length < 6 && lib.indexOf(id) < 0 && extra.indexOf(id) < 0) { lib.push(id); why[id] = w; } };
+  var pos = {}; an.forEach(function (r, i) { pos[r.id] = i + 1; }); // puesto real en la tabla (los descendidos no clasifican pero ocupan su lugar)
+  var anual = an.map(function (r) { return r.id; }).filter(ok), sud = [], top = [];
+  var inLib = function (id) { return lib.indexOf(id) >= 0 || extra.indexOf(id) >= 0 || top.indexOf(id) >= 0; };
+  var add = function (id, w) { if (id != null && lib.length < 6 && !inLib(id)) { lib.push(id); why[id] = w; } };
+  var tw = function (id) { return pos[id] + 'º en la tabla anual'; };
+  // seis cupos, todos directo a la fase de grupos de la Libertadores:
+  // campeones del Apertura y del Clausura (si ya clasificaron por otro lado, liberan el cupo para la tabla anual)
   if (ok(S.champs.AP)) add(S.champs.AP, 'campeón del ' + G.COMP_NAMES.AP);
   if (ok(S.champs.CL)) add(S.champs.CL, 'campeón del ' + G.COMP_NAMES.CL);
-  if (S.cup.champion != null) add(S.cup.champion, 'campeón de la ' + G.CUP_NAME);
-  var pos = {}; an.forEach(function (r, i) { pos[r.id] = i + 1; }); // puesto real en la tabla (los descendidos no clasifican pero ocupan su lugar)
-  var anual = an.map(function (r) { return r.id; }).filter(ok);
-  anual.forEach(function (id) { add(id, pos[id] + 'º en la tabla anual'); });
-  var sud = [];
-  anual.forEach(function (id) { if (sud.length < 6 && lib.indexOf(id) < 0 && extra.indexOf(id) < 0) { sud.push(id); why[id] = pos[id] + 'º en la tabla anual'; } });
-  return { LIB: extra.concat(lib.slice(0, 4)), LIBP: lib.slice(4, 6), SUD: sud, why: why };
+  // 1º, 2º y 3º de la tabla anual (sin contar a los que ya clasificaron)
+  anual.forEach(function (id) { if (top.length < 3 && !inLib(id)) top.push(id); });
+  // campeón de la Copa Argentina; si ya está en la Libertadores por otro lado, el cupo es del subcampeón
+  var cup = S.cup.champion, ru = G.cupRunnerUp();
+  if (cup != null) {
+    if (!inLib(cup)) add(cup, 'campeón de la ' + G.CUP_NAME);
+    else if (ru != null && !inLib(ru)) add(ru, 'subcampeón de la ' + G.CUP_NAME + ' (el campeón ya estaba clasificado)');
+  }
+  top.forEach(function (id) { lib.push(id); why[id] = tw(id); });
+  // cupos que quedaron libres (o títulos que faltan definir, en la proyección): los siguientes de la tabla anual
+  anual.forEach(function (id) { if (lib.length < 6 && !inLib(id)) { lib.push(id); why[id] = tw(id); } });
+  // Sudamericana: los seis siguientes de la tabla anual (normalmente del 4º al 9º)
+  anual.forEach(function (id) { if (sud.length < 6 && !inLib(id)) { sud.push(id); why[id] = tw(id); } });
+  return { LIB: extra.concat(lib), LIBP: [], SUD: sud, why: why };
 };
 G.conmQualify = function (an, mv) {
   var S = G.S;
