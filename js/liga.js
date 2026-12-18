@@ -183,6 +183,7 @@ G.setupSeason = function () {
   G.setObjectives();
   S.clubs.forEach(function (c) { G.squadOf(c).forEach(function (p) { p.st = G.emptyStats(); p.minsSeason = 0; p.o0 = G.ovr(p); }); });
   G.conmSetup();
+  if (G.natSetup) G.natSetup(); // Supercopas con los títulos de la temporada anterior (titulos.js)
 };
 G.CUP_ROUNDS = ['32avos de final', '16avos de final', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final'];
 G.cupDraw = function () {
@@ -193,10 +194,11 @@ G.cupDraw = function () {
     G.addFx({ comp: 'CUP', r: r + 1, day: S.cupDates[r], h: h, a: a, ko: true, neutral: r === last });
   }
 };
-G.compName = function (comp) { return comp === 'CUP' ? G.CUP_NAME : G.isConm(comp) ? G.conmName(comp) : comp === 'INT' ? 'Copa Continental' : comp === 'PN' ? G.LEAGUES[1].n : G.LEAGUES[0].n + ' · ' + G.COMP_NAMES[comp]; };
+G.compName = function (comp) { return G.isNat && G.isNat(comp) ? G.NAT[comp] : comp === 'CUP' ? G.CUP_NAME : G.isConm(comp) ? G.conmName(comp) : comp === 'INT' ? 'Copa Continental' : comp === 'PN' ? G.LEAGUES[1].n : G.LEAGUES[0].n + ' · ' + G.COMP_NAMES[comp]; };
 G.STAGE_NAMES = { o: 'Octavos de final', q: 'Cuartos de final', s: 'Semifinal', f: 'Final', fin: 'Final por el ascenso', r1: 'Reducido · 1ª fase', r2: 'Reducido · Cuartos de final', r3: 'Reducido · Semifinal', r4: 'Reducido · Final' };
 G.roundName = function (fx) {
   if (fx.comp === 'CUP') return G.CUP_ROUNDS[fx.r - 1];
+  if (G.isNat && G.isNat(fx.comp)) return G.natRound(fx);
   if (G.isConm(fx.comp)) return G.conmStageName(fx);
   if (fx.comp === 'INT') return G.intlStageName(fx);
   if (fx.stage) return G.STAGE_NAMES[fx.stage] + (fx.leg ? (fx.leg === 1 ? ' (ida)' : ' (vuelta)') : '');
@@ -230,6 +232,7 @@ G.checkRegularEnd = function (comp) {
   if (!G.regularDone(comp)) return;
   if (comp === 'PN') { if (!S.fixtures.some(function (f) { return f.comp === 'PN' && f.stage; })) G.pnPlayoffs(); return; }
   if (!S.fixtures.some(function (f) { return f.comp === comp && f.stage; })) G.lpfOctavos(comp);
+  if (comp === 'CL' && G.natLiga) G.natLiga(); // la tabla anual quedó cerrada: Trofeo de Liga
 };
 // posición en la fase regular para decidir localía y ventaja deportiva
 G.seedVal = function (comp, id) {
@@ -279,6 +282,7 @@ G.lpfChampion = function (comp, fx) {
   if (w === S.user) { S.manager.trophies.push(G.COMP_NAMES[comp] + ' ' + S.year); S.clubs[w].conf = G.clamp(S.clubs[w].conf + 15, 0, 100); G.msg('Directiva', '¡Campeones del ' + G.COMP_NAMES[comp] + '!', '¡Somos campeones! Ganamos el <b>' + G.COMP_NAMES[comp] + '</b> ' + S.year + '. La directiva y la hinchada están de fiesta.', true); }
   else if (l === S.user) G.msg('Asistente', 'Perdimos la final', 'Se nos escapó el ' + G.COMP_NAMES[comp] + ' en la final ante ' + G.esc(S.clubs[w].n) + '.', true);
   if (comp === 'AP') S.phase = 'CL';
+  if (comp === 'CL' && G.natTC) G.natTC(); // ya están los dos campeones: Trofeo de Campeones
 };
 G.koNews = function (comp, st) {
   var S = G.S, mine = S.fixtures.filter(function (f) { return f.comp === comp && f.stage === st && !f.done && (f.h === S.user || f.a === S.user); }).sort(function (a, b) { return a.day - b.day; })[0];

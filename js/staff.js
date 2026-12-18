@@ -214,5 +214,7 @@ G.migrate = function (S) {
   S.clubs.forEach(function (c) { if (!c.loanOut) c.loanOut = []; if (!c.staff) c.staff = {}; });
   // objetivo "Pelear arriba": ahora pide terminar entre los 3 primeros (antes exigía el 1º)
   S.clubs.forEach(function (c) { if (c.obj === 'Pelear arriba en la tabla anual') { c.obj = G.OBJ[0][0]; c.objPos = G.OBJ[0][1]; } });
+  // títulos nacionales (Trofeo de Liga, Trofeo de Campeones, Supercopas, Recopa): desde esta temporada
+  if (G.natMigrate) G.natMigrate();
   return S;
 };

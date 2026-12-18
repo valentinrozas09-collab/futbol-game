@@ -90,7 +90,7 @@ G.makeMatch = function (fx, live) {
   if (h.id === S.user) G.validateLineup(h); else G.autoLineup(h);
   if (a.id === S.user) G.validateLineup(a); else G.autoLineup(a);
   var plan = G.planFor ? G.planFor(fx) : null;
-  return new G.Match(G.sideFor(h, h.id === S.user), G.sideFor(a, a.id === S.user), { live: live, ko: fx.ko, noET: fx.noET, agg: fx.leg === 2 ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.neutral ? 'Estadio Nacional' : h.stadium, plan: plan });
+  return new G.Match(G.sideFor(h, h.id === S.user), G.sideFor(a, a.id === S.user), { live: live, ko: fx.ko, noET: fx.noET, agg: fx.leg === 2 ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.venue || (fx.neutral ? 'Estadio Nacional' : h.stadium), plan: plan });
 };
 G.applyResult = function (fx, m) {
   var S = G.S;
@@ -139,6 +139,7 @@ G.applyResult = function (fx, m) {
     if (!fx.neutral && i === 0) G.gate(club, fx);
   });
   if (G.isConm(fx.comp)) G.conmResult(fx, m);
+  if (G.isNat && G.isNat(fx.comp)) G.natResult(fx, m);
   if (fx.comp === 'CUP') {
     var pending = S.fixtures.filter(function (f) { return f.comp === 'CUP' && f.r === fx.r && !f.done; });
     if (!pending.length) {
@@ -407,6 +408,7 @@ G.endSeason = function () {
   G.applyMoves(mv);
   [S.champs.AP, S.champs.CL].forEach(function (id) { if (id != null) S.clubs[id].rep = Math.min(95, S.clubs[id].rep + 1); });
   S.history.unshift(rec);
+  if (G.natSeasonEnd) G.natSeasonEnd(an); // títulos del año al historial y clasificados a las Supercopas
   var body = '<p>Terminaste en el puesto <b>' + pos + '</b> de la ' + (wasDiv === 0 ? 'tabla anual de la ' + G.LEAGUES[0].n : G.LEAGUES[1].n + ' (Zona ' + wasZone + ')') + '. El objetivo era: ' + G.esc(uc.obj) + '.</p><p>' + (great ? 'La directiva está encantada con tu trabajo.' : ok ? 'Se cumplió el objetivo. La directiva confía en vos.' : 'No se cumplió el objetivo. La directiva espera una mejora clara.') + '</p>';
   if (mv.upPN.indexOf(S.user) >= 0) body += '<p><b>¡Ascendiste a ' + G.LEAGUES[0].n + '!</b></p>';
   if (mv.downLPF.indexOf(S.user) >= 0) body += '<p><b>El equipo descendió a la ' + G.LEAGUES[1].n + '</b> (' + (mv.rel.anual === S.user ? 'último de la tabla anual' : 'peor promedio') + ').</p>';

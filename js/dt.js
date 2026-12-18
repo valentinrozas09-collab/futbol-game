@@ -78,7 +78,7 @@ G.pressQuestion = function (fx) {
   var star = opp.xi ? opp.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return G.LINE[p.pos] === 'M' || G.LINE[p.pos] === 'A'; }).sort(function (a, b) { return G.ovr(b) - G.ovr(a); })[0] : null;
   var pool = [];
   if (noWin) pool.push('bad', 'bad'); if (streak) pool.push('good', 'good');
-  if (fx.comp === 'CUP' || G.isConm(fx.comp)) pool.push('cup', 'cup');
+  if (fx.comp === 'CUP' || G.isConm(fx.comp) || (G.isNat && G.isNat(fx.comp))) pool.push('cup', 'cup');
   if (diff > 2.5) pool.push('fav'); else if (diff < -2.5) pool.push('under'); else pool.push('fav', 'under');
   if (star && G.ovr(star) >= G.clubStrength(opp) + 4) pool.push('star');
   if (res.length && G.rand() < 0.15) pool.push('ref');
