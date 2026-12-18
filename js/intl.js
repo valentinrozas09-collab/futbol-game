@@ -278,14 +278,6 @@ G.aggFor = function (fx) {
 };
 /* clasificados para la temporada siguiente (se calcula con los descensos ya definidos) */
 // reparto de cupos argentinos: sirve para el cierre de temporada y para la proyección de la tabla anual
-// la temporada 2027 define las copas 2028, las primeras con el sistema nuevo (el 9º de la anual va a la Fase 3)
-G.cupos2028 = function (y) { return (y == null ? G.S.year : y) >= 2027; };
-// texto de los cupos argentinos para las ayudas
-G.cuposTxt = function () {
-  return G.cupos2028()
-    ? 'a la ' + G.INTL_NAME + ' van seis: campeones del ' + G.COMP_NAMES.AP + ', del ' + G.COMP_NAMES.CL + ' y de la ' + G.CUP_NAME + ', los dos mejores de la tabla anual y, por la Fase 3, el siguiente a los que van a la ' + G.SUD_NAME + ' (normalmente el 9º); a la ' + G.SUD_NAME + ' van los seis siguientes de la tabla anual (normalmente del 3º al 8º)'
-    : 'a la ' + G.INTL_NAME + ' van seis (campeones del ' + G.COMP_NAMES.AP + ', del ' + G.COMP_NAMES.CL + ' y de la ' + G.CUP_NAME + ' y los mejores de la tabla anual; los dos últimos cupos, por la Fase 3) y a la ' + G.SUD_NAME + ' los seis siguientes de la tabla anual';
-};
 G.conmCupos = function (an, down) {
   var S = G.S, why = {}, lib = [], extra = [];
   var ok = function (id) { return id != null && S.clubs[id] && S.clubs[id].div !== 2 && down.indexOf(id) < 0; };
@@ -297,17 +289,9 @@ G.conmCupos = function (an, down) {
   if (S.cup.champion != null) add(S.cup.champion, 'campeón de la ' + G.CUP_NAME);
   var pos = {}; an.forEach(function (r, i) { pos[r.id] = i + 1; }); // puesto real en la tabla (los descendidos no clasifican pero ocupan su lugar)
   var anual = an.map(function (r) { return r.id; }).filter(ok);
-  var sud = [], free = function (id) { return lib.indexOf(id) < 0 && extra.indexOf(id) < 0 && sud.indexOf(id) < 0; };
-  if (G.cupos2028()) {
-    // sistema AFA desde las copas 2028: cinco cupos a la Libertadores por títulos y tabla anual (normalmente 1º y 2º),
-    // los seis siguientes a la Sudamericana (normalmente 3º a 8º) y el siguiente a esos (normalmente el 9º) a la Fase 3
-    anual.forEach(function (id) { if (lib.length < 5) add(id, pos[id] + 'º en la tabla anual'); });
-    anual.forEach(function (id) { if (sud.length < 6 && free(id)) { sud.push(id); why[id] = pos[id] + 'º en la tabla anual'; } });
-    anual.forEach(function (id) { if (lib.length < 6 && free(id)) add(id, pos[id] + 'º en la tabla anual'); });
-  } else {
-    anual.forEach(function (id) { add(id, pos[id] + 'º en la tabla anual'); });
-    anual.forEach(function (id) { if (sud.length < 6 && free(id)) { sud.push(id); why[id] = pos[id] + 'º en la tabla anual'; } });
-  }
+  anual.forEach(function (id) { add(id, pos[id] + 'º en la tabla anual'); });
+  var sud = [];
+  anual.forEach(function (id) { if (sud.length < 6 && lib.indexOf(id) < 0 && extra.indexOf(id) < 0) { sud.push(id); why[id] = pos[id] + 'º en la tabla anual'; } });
   return { LIB: extra.concat(lib.slice(0, 4)), LIBP: lib.slice(4, 6), SUD: sud, why: why };
 };
 G.conmQualify = function (an, mv) {
