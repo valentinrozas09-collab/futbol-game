@@ -1,16 +1,13 @@
 /* VOICE   juego de gestión: denso como una planilla de secretaría técnica, con alma de día de partido
    IDEA    la pizarra del vestuario y el césped cortado a rayas: todo se organiza sobre la cancha
    PICTURE la cancha (táctica, partido en vivo) y la banda del próximo partido con los dos escudos grandes
-   COLOUR  estilo retro: fondo crema y rayas de camiseta con los colores del club que dirigís
-           (--s1/--s2 aclarados para que el texto se lea, --tdark oscuro del club para texto, bordes y barras;
-           los calcula U.teamColors en ui.js); amarillo como acento, rojo para alertas
-   TYPE    Alfa Slab One (títulos, aire de álbum de figuritas) + Nunito Sans (texto) + Barlow Condensed (marcadores y números)
+   COLOUR  verde césped dominante, blanco tiza, amarillo tarjeta como acento, rojo para alertas
+   TYPE    Barlow Condensed (marcador de estadio) + Barlow para el texto
    LAYOUT  barra superior verde, navegación en una fila, vistas en grilla de 2 columnas; en teléfono todo apilado */
-:root{color-scheme:light;
---s1:#74acdf;--s2:#ffffff;--tdark:#1d3557;--tmid:#2f6fa8;
---bg:#fbf3e0;--panel:#fffaf0;--panel2:#f3e4c2;--line:#e2cfa5;
---ink:var(--tdark);--mute:#6b6f7a;--grass:var(--tdark);--grass2:var(--tdark);--grass3:var(--tmid);
---card:#f2b705;--cardink:#1d1600;--red:#d1495b;--blue:#2f6fa8;--good:#2a8a4a;--gold:#b07800}
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#07130c);--panel:light-dark(#f2f6f1,#0e2017);--panel2:light-dark(#e6eee4,#14301f);--line:light-dark(#d7e2d5,#21402c);
+--ink:light-dark(#0d1a12,#e9f2eb);--mute:light-dark(#566b5c,#93ab9a);--grass:#0f6b3c;--grass2:#0b5a31;--grass3:#13804a;
+--card:#ffd23f;--cardink:#1d1600;--red:light-dark(#d62839,#ff5d6c);--blue:light-dark(#1f5fbf,#7fb0ff);--good:light-dark(#0f7a3f,#5fd38f);--gold:light-dark(#b07800,#ffcf4a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -234,7 +231,7 @@ td.nm{white-space:normal;min-width:130px}
  #view > .row button{padding:8px 11px;min-height:40px}
  /* partido en vivo: controles de velocidad en una sola fila y pestañas Relato / Estadísticas / Tu equipo */
  .inlive #view > .row{flex-wrap:nowrap;overflow-x:auto;gap:4px;margin-top:8px !important;scrollbar-width:none}
- .inlive #view > .row button{flex:1 0 auto;padding:5px 5px;min-height:38px;font:700 16px/1 "Barlow Condensed",sans-serif}
+ .inlive #view > .row button{flex:1 0 auto;padding:5px 5px;min-height:38px;font-size:14px}
  .ltabs{display:flex;gap:0;margin:10px 0 2px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
  .ltabs button{flex:1 1 0;border:0;border-radius:0;min-height:42px;padding:6px 4px;background:var(--panel);font:600 16px/1 "Barlow Condensed",sans-serif;color:var(--mute)}
  .ltabs button+button{border-left:1px solid var(--line)}
@@ -326,46 +323,11 @@ button.cb:hover{transform:translateY(-1px);background:light-dark(#fff,#21402c)}
 .filebtn{display:inline-block;padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.1);color:#fff;font-weight:600;cursor:pointer}
 .filebtn:focus-within{outline:2px solid var(--card)}
 
-/* ---------- ESTILO RETRO CON LOS COLORES DEL CLUB ----------
-   Las bandas (barra superior, próximo partido, encabezado de ventanas, pantalla inicial) llevan rayas
-   verticales con los dos colores reales del club. Los textos encima van en recuadros crema con borde
-   (como una figurita), así se leen con cualquier combinación de colores. */
-body{font-family:"Nunito Sans",Barlow,system-ui,sans-serif}
-h1,h2,h3{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;letter-spacing:0}
-.top{background:repeating-linear-gradient(90deg,var(--s1) 0 46px,var(--s2) 46px 92px);color:var(--tdark);border-bottom:3px solid var(--tdark)}
-.next,.mdh{background:repeating-linear-gradient(90deg,var(--s1) 0 46px,var(--s2) 46px 92px);color:var(--tdark)}
-.start{background:repeating-linear-gradient(90deg,var(--s1) 0 70px,var(--s2) 70px 140px);color:var(--tdark)}
-.top .cl > div,.next .tm b,.next .vs,.next .info,.mdh > div:not(.big),.start h1,.start .lead{background:var(--panel);color:var(--tdark);border:2px solid var(--tdark);border-radius:12px;box-shadow:3px 3px 0 var(--tdark)}
-.top .cl > div{padding:3px 12px 4px}
-.top .cl b{color:var(--tdark)}
-.next .tm{display:flex;flex-direction:column;align-items:center}
-.next .tm b{display:inline-block;padding:4px 12px;margin-top:10px}
-.next .vs{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:34px;justify-self:center}
-.next .info{justify-self:center;padding:4px 14px;opacity:1}
-.next::after{display:none}
-.mdh > div:not(.big){padding:6px 12px}
-.start h1{display:inline-block;padding:6px 18px 10px}
-.start .lead{padding:10px 16px}
-.x{background:var(--panel);color:var(--tdark);border-color:var(--tdark)}
-.x:hover{background:var(--panel2)}
-nav.tabs,.bnav{background:var(--tdark)}
-.tabsw::after{background:linear-gradient(to right,transparent,var(--tdark) 65%)}
-.mhead{background:var(--tdark)}
-.box,.inbox,.kv>div,.next{border-radius:18px;border:2px solid var(--tdark)}
-button{border-radius:12px;border:2px solid color-mix(in srgb,var(--tdark) 55%,var(--line));font-weight:800}
-button.pri,button.grn{border-color:var(--tdark)}
-button.pri:hover{background:#ffcb2e}
-.cc{background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--tdark);border:2px solid color-mix(in srgb,var(--tdark) 35%,transparent)}
-.cc:hover{background:var(--panel)}
-.cc.on{background:var(--panel);border-color:var(--tdark);box-shadow:0 0 0 3px var(--card)}
-.startbox{background:color-mix(in srgb,var(--panel) 80%,transparent);border:2px solid var(--tdark)}
-.start button.pri:disabled{background:var(--panel);color:var(--tdark);border:2px dashed var(--tdark)}
-
 /* ---------- TÍTULOS: esquema de los ocho títulos del año ---------- */
 .tgrid{margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"ap cup sca" "cl yr tc" "liga rec sci";gap:14px}
 .t-AP{grid-area:ap}.t-CUP{grid-area:cup}.t-SCA{grid-area:sca}.t-CL{grid-area:cl}.t-TC{grid-area:tc}.t-LIGA{grid-area:liga}.t-REC{grid-area:rec}.t-SCI{grid-area:sci}
-.tyear{grid-area:yr;display:grid;place-items:center;font:400 clamp(48px,7vw,84px)/1 "Alfa Slab One",serif;color:transparent;-webkit-text-stroke:2px var(--tdark);opacity:.55}
-.tcard{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:2px solid var(--tdark);border-radius:18px;padding:14px;box-shadow:3px 3px 0 var(--tdark)}
+.tyear{grid-area:yr;display:grid;place-items:center;font:700 clamp(56px,8vw,96px)/1 "Barlow Condensed",sans-serif;color:transparent;-webkit-text-stroke:2px var(--grass);opacity:.5}
+.tcard{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
 .tcard .tico{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--panel2);color:var(--mute)}
 .tcard.won .tico{background:var(--card);color:var(--cardink)}
 .tcard.mine{background:color-mix(in srgb,var(--card) 22%,var(--panel))}
@@ -373,6 +335,6 @@ button.pri:hover{background:#ffcb2e}
 .tcard .tw{display:flex;align-items:center;gap:6px;min-height:26px}
 .tcard .tw svg{flex:none}
 .tcard .tdet{margin-top:4px}
-.tcard .tto{margin-top:6px;color:var(--tmid);font-weight:700}
+.tcard .tto{margin-top:6px;color:var(--good);font-weight:600}
 @media(max-width:900px){.tgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"ap" "cl" "liga" "cup" "tc" "sca" "sci" "rec"}.tyear{display:none}}
 
