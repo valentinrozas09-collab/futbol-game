@@ -159,6 +159,47 @@ U.report = function (f) {
   U.modal('<div class="mdh">' + U.crest(h, 44) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(f.comp) + ' · ' + G.roundName(f) + (f.leg === 2 && G.aggFor(f) ? ' · Global ' + (f.hg + G.aggFor(f)[0]) + '-' + (f.ag + G.aggFor(f)[1]) : '') + (f.att ? ' · ' + f.att.toLocaleString('es-AR') + ' espectadores' : '') + '</div><h2 style="margin:0;font-size:40px">' + f.hg + ' - ' + f.ag + (f.pen ? ' <span style="font-size:20px">(' + f.pen[0] + '-' + f.pen[1] + ' pen)</span>' : '') + '</h2><div class="small">' + G.esc(h.n) + ' vs ' + G.esc(a.n) + '</div></div>' + U.crest(a, 44) + '<button class="x">✕</button></div><div class="mdb"><div class="rgoals"><p class="small">' + gl(0) + '</p><p class="small" style="text-align:right">' + gl(1) + '</p></div>' + (mom ? '<p class="small">Figura: <b>' + G.esc(G.fullname(mom)) + '</b></p>' : '') + '<table class="mst" style="max-width:420px;margin:0 auto">' + row('Posesión', 'poss', 1) + row('Remates', 'sh') + row('Al arco', 'sot') + row('Goles esperados (xG)', 'xg') + row('Córners', 'cor') + row('Faltas', 'fl') + '</table><div class="grid2e" style="margin-top:12px"><div>' + (f.rat ? '<h3 class="rteam">' + U.crest(h, 20) + ' ' + G.esc(h.n) + '</h3>' : '') + rat(0) + '</div><div>' + (f.rat ? '<h3 class="rteam">' + U.crest(a, 20) + ' ' + G.esc(a.n) + '</h3>' : '') + rat(1) + '</div></div></div>');
 };
 
+/* ---------- TÍTULOS (formato AFA 2027: ocho títulos por año y cómo se clasifica de uno a otro) ---------- */
+U.trophyIco = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1.2 1.8A5 5 0 0 1 7 8zm10 0v1q0 .9-.2 1.8A2 2 0 0 0 18 8V7zM7 20h10v1H7z"/></svg>';
+U.titulosView = function () {
+  var S = G.S, hist = S.natHist || [], years = [S.year].concat(hist.map(function (h) { return h.y; }));
+  var Y = years.indexOf(U.titY) >= 0 ? U.titY : S.year, cur = Y === S.year, h = cur ? null : hist.filter(function (x) { return x.y === Y; })[0];
+  var N = cur ? (S.nat || {}) : h, prevOK = cur ? !!(S.nat && S.nat.prev && S.nat.prev.TC != null) : true;
+  var club = function (id) { return id != null && S.clubs[id] ? '<a data-c="' + id + '">' + U.crest(S.clubs[id], 22) + '</a> <b>' + G.esc(S.clubs[id].n) + '</b>' : ''; };
+  var fxOf = function (comp) { return cur ? S.fixtures.filter(function (f) { return f.comp === comp; }) : []; };
+  var vs = function (f) { return G.esc(S.clubs[f.h].n) + (f.done ? ' <b>' + f.hg + '-' + f.ag + '</b>' + (f.pen ? ' (' + f.pen[0] + '-' + f.pen[1] + ' pen)' : '') + ' ' : ' vs ') + G.esc(S.clubs[f.a].n); };
+  var finalTxt = function (comp, idle) { var f = fxOf(comp)[0]; return f ? (f.done ? 'Final: ' + vs(f) : 'Final el ' + G.fmtDate(f.day, true) + ': ' + vs(f)) : idle; };
+  var leader = cur && G.leagueStarted('AN') ? G.sortedTable('AN')[0] : null;
+  var champ = { AP: cur ? S.champs.AP : h.AP, CL: cur ? S.champs.CL : h.CL, CUP: cur ? S.cup.champion : h.CUP, LIGA: N.LIGA, TC: N.TC, SCA: N.SCA, SCI: N.SCI, REC: N.REC };
+  var recDet = function () {
+    var t = cur ? G.natRecTable() : [];
+    if (t.length) return t.map(function (r) { return G.esc(S.clubs[r.id].n) + ' ' + r.pts + ' pts'; }).join(' · ');
+    return prevOK ? 'Triangular de junio y julio entre los campeones de la ' + G.CUP_NAME + ', la ' + G.NAT.SCA + ' y la ' + G.NAT.SCI + '.' : 'Primera edición en ' + (Y + 1) + '.';
+  };
+  var det = {
+    AP: cur && champ.AP == null ? 'Se está jugando.' : '',
+    CL: cur && champ.CL == null ? (S.phase === 'CL' ? 'Se está jugando.' : 'Arranca en julio.') : '',
+    LIGA: cur && champ.LIGA == null ? (leader ? 'Líder hoy: ' + G.esc(S.clubs[leader.id].n) + ' (' + leader.pts + ' pts).' : '1º de la tabla anual.') : '',
+    CUP: cur && champ.CUP == null ? (S.cup && S.cup.alive ? 'En juego: ' + G.CUP_ROUNDS[Math.min(S.cup.round, G.CUP_ROUNDS.length - 1)].toLowerCase() + '.' : '') : '',
+    TC: cur && champ.TC == null ? finalTxt('TC', 'Campeón del Apertura vs campeón del Clausura, a mediados de diciembre.') : cur ? finalTxt('TC', '') : '',
+    SCA: cur && champ.SCA == null ? finalTxt('SCA', prevOK ? '' : 'Primera edición en ' + (Y + 1) + ', con los títulos de ' + Y + '.') : cur ? finalTxt('SCA', '') : '',
+    SCI: cur && champ.SCI == null ? finalTxt('SCI', prevOK ? '' : 'Primera edición en ' + (Y + 1) + ', con los títulos de ' + Y + '.') : cur ? finalTxt('SCI', '') : '',
+    REC: cur ? recDet() : ''
+  };
+  var nx = ' ' + (Y + 1);
+  var to = { AP: G.NAT.TC, CL: G.NAT.TC, LIGA: G.NAT.SCI + nx, CUP: G.NAT.SCA + ' y ' + G.NAT.REC + nx, TC: G.NAT.SCA + ' y ' + G.NAT.SCI + nx, SCA: G.NAT.REC, SCI: G.NAT.REC, REC: '' };
+  var name = { AP: G.COMP_NAMES.AP, CL: G.COMP_NAMES.CL, LIGA: G.NAT.LIGA, CUP: G.CUP_NAME, TC: G.NAT.TC, SCA: G.NAT.SCA, SCI: G.NAT.SCI, REC: G.NAT.REC };
+  var card = function (k) {
+    var w = champ[k], mine = w != null && w === S.user;
+    return '<div class="tcard t-' + k + (mine ? ' mine' : '') + (w != null ? ' won' : '') + '"><div class="tico">' + U.trophyIco + '</div><div class="tbody"><h3>' + G.esc(name[k]) + '</h3>' +
+      '<div class="tw">' + (w != null ? club(w) : '<span class="mute">' + (cur ? 'A definir' : 'No se jugó') + '</span>') + '</div>' +
+      (det[k] ? '<div class="small tdet">' + det[k] + '</div>' : '') + (to[k] ? '<div class="small tto">Clasifica a: ' + G.esc(to[k]) + '</div>' : '') + '</div></div>';
+  };
+  return (years.length > 1 ? '<div class="row segs" style="margin-bottom:10px">' + years.map(function (y) { return '<button data-ty="' + y + '" class="' + (y === Y ? 'grn' : '') + '">' + G.seasonLabel(y) + '</button>'; }).join('') + '</div>' : '') +
+    '<div class="tgrid">' + ['AP', 'CUP', 'SCA', 'CL', 'TC', 'LIGA', 'REC', 'SCI'].map(card).join('') + '<div class="tyear" aria-hidden="true">' + Y + '</div></div>' +
+    '<p class="small mute" style="margin-top:12px">Ocho títulos por año en la ' + G.LEAGUES[0].n + '. Los campeones del Apertura y del Clausura juegan el ' + G.NAT.TC + '. El líder de la tabla anual gana el ' + G.NAT.LIGA + '. El ganador del ' + G.NAT.TC + ' juega al año siguiente la ' + G.NAT.SCA + ' (contra el campeón de la ' + G.CUP_NAME + ') y la ' + G.NAT.SCI + ' (contra el del ' + G.NAT.LIGA + '). Los ganadores de las dos Supercopas y el campeón de la ' + G.CUP_NAME + ' juegan el triangular de la ' + G.NAT.REC + '. Las finales son a partido único en cancha neutral; si hay empate, penales.</p>';
+};
+
 /* ---------- TORNEOS ---------- */
 // llaves de playoffs: una columna por instancia; las series de ida y vuelta muestran los dos partidos
 U.koCols = function (comp, stages) {
@@ -177,7 +218,7 @@ U.roundBox = function (comp, dates) { U.rdComp = comp; return '<div class="box">
 U.vTorneos = function () {
   var S = G.S, uc = S.clubs[S.user];
   if (U.compTab === 'L0' || U.compTab === 'L1') U.compTab = uc.div === 1 ? 'PN' : 'LPF';
-  var tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span><div class="segs">' + [['LPF', G.LEAGUES[0].short], ['PN', G.LEAGUES[1].short], ['CUP', G.CUP_SHORT], ['LIB', G.INTL_SHORT], ['SUD', G.SUD_SHORT], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>';
+  var tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span><div class="segs">' + [['LPF', G.LEAGUES[0].short], ['PN', G.LEAGUES[1].short], ['CUP', G.CUP_SHORT], ['TIT', 'Títulos'], ['LIB', G.INTL_SHORT], ['SUD', G.SUD_SHORT], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>';
   U.rdComp = null;
   if (tab === 'LPF') {
     var lt = U.lpfTab || S.phase || 'AP';
@@ -195,6 +236,8 @@ U.vTorneos = function () {
   } else if (tab === 'PN') {
     html += (S.champs.PN != null ? '<p><b>Campeón y ascendido: ' + G.esc(S.clubs[S.champs.PN].n) + '</b>' + (S.champs.RED != null ? ' · <b>Ganador del Reducido: ' + G.esc(S.clubs[S.champs.RED].n) + '</b>' : '') + '</p>' : '') + '<div class="grid2e">' + U.zoneBox('PN_A', 'Zona A') + U.zoneBox('PN_B', 'Zona B') + '</div><p class="small mute">Dorado: el ganador de cada zona juega la final por el primer ascenso. Verde: del 2º al 8º juegan el Reducido por el segundo ascenso. Rojo: los dos últimos de cada zona descienden.</p>';
     html += '<h3 style="margin-top:14px">Final y Reducido</h3>' + U.koCols('PN', ['fin', 'r1', 'r2', 'r3', 'r4']) + '<p class="small mute">Reducido: 1ª fase y cuartos a partido único (si empatan, avanza el mejor ubicado; el perdedor de la final entra en cuartos). Semifinales a ida y vuelta con ventaja deportiva. Final a ida y vuelta: si el global queda igualado, penales.</p><div style="margin-top:14px">' + U.roundBox('PN', S.dates.PN) + '</div>';
+  } else if (tab === 'TIT') {
+    html += U.titulosView();
   } else if (tab === 'LIB' || tab === 'SUD') {
     html += U.conmView(tab);
   } else if (tab === 'CUP') {
@@ -219,6 +262,7 @@ U.vTorneos = function () {
   $('#view').innerHTML = html;
   document.querySelectorAll('[data-ct]').forEach(function (b) { b.onclick = function () { U.compTab = b.dataset.ct; U.vTorneos(); U.bindLinks($('#view')); }; });
   document.querySelectorAll('[data-sd]').forEach(function (b) { b.onclick = function () { U.stDiv = +b.dataset.sd; U.vTorneos(); U.bindLinks($('#view')); }; });
+  document.querySelectorAll('[data-ty]').forEach(function (b) { b.onclick = function () { U.titY = +b.dataset.ty; U.vTorneos(); U.bindLinks($('#view')); }; });
   document.querySelectorAll('[data-lt]').forEach(function (b) { b.onclick = function () { U.lpfTab = b.dataset.lt; U.vTorneos(); U.bindLinks($('#view')); }; });
   if (U.phone()) document.querySelectorAll('.segs .grn').forEach(function (b) { b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   document.querySelectorAll('[data-fx]').forEach(function (b) { b.onclick = function () { var f = S.fixtures[+b.dataset.fx]; if (f.done) U.report(f); }; });
