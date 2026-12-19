@@ -114,8 +114,6 @@ td.nm{white-space:normal;min-width:130px}
 .feed{max-height:520px;overflow:auto;font-size:14px}
 .feed p{margin:0;padding:7px 4px;border-bottom:1px solid var(--line)}
 .feed p .m{display:inline-block;width:34px;font-weight:700;color:var(--mute)}
-.feed p.chant{color:var(--mute);font-size:13px}
-.feed p.chant i{color:var(--ink)}
 .feed p.goal{background:color-mix(in srgb,var(--card) 30%,transparent);font-size:15px}
 .feed .gl{font:700 17px/1 "Barlow Condensed",sans-serif;color:var(--good)}
 .feed p.rc .m::after,.feed p.yc .m::after{content:"";display:inline-block;width:8px;height:11px;margin-left:3px;border-radius:2px;background:var(--card);vertical-align:-1px}
