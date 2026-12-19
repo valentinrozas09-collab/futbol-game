@@ -293,7 +293,8 @@ U.vFichajes = function () {
   html += '<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Pos</th><th>Jugador</th><th class="num">Edad</th><th class="hide-s">Club</th><th class="num">MED</th><th class="num">Valor</th></tr></thead><tbody>' + res.slice(0, lim).map(function (p) {
     return '<tr class="cl" data-p="' + p.id + '"><td>' + U.pos(p.pos) + '</td><td class="nm">' + G.esc(G.fullname(p)) + ' ' + (p.listed ? '<span class="tag y">Transferible</span>' : '') + (S.know[p.id] >= 100 ? '<span class="tag g">Ojeado</span>' : '') + '</td><td class="num">' + p.age + '</td><td class="hide-s small">' + (p.club >= 0 ? G.esc(S.clubs[p.club].n) : '<b>Libre</b>') + '</td><td class="num">' + U.ovr(p) + '</td><td class="num">' + G.money(p.value) + '</td></tr>';
   }).join('') + '</tbody></table>' + (res.length ? '' : '<p class="mute">Sin resultados con esos filtros.</p>') + '</div>' + (res.length > lim ? '<button id="fmore" style="width:100%;margin-top:8px">Ver ' + Math.min(30, res.length - lim) + ' más (quedan ' + (res.length - lim) + ')</button>' : '') + '</div><div>';
-  html += '<div class="box"><h3>Ojeadores (' + S.scouts.length + '/' + G.maxScouts() + ')</h3>' + (S.scouts.length ? S.scouts.map(function (s) { var p = S.players[s.pid]; return '<div class="row small"><a data-p="' + s.pid + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span>' + s.d + ' días</div>'; }).join('') : '<p class="small mute">Sin seguimientos. Abrí la ficha de un jugador para enviar un ojeador y conocer sus atributos y potencial reales.</p>') + '</div>';
+  var yms = S.acad ? S.acad.ms : [];
+  html += '<div class="box"><h3>Ojeadores (' + G.scoutsBusy() + '/' + G.maxScouts() + ')</h3>' + (S.scouts.length || yms.length ? S.scouts.map(function (s) { var p = S.players[s.pid]; return '<div class="row small"><a data-p="' + s.pid + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span>' + s.d + ' días</div>'; }).join('') + yms.map(function (m) { return '<div class="row small"><a data-go="cantera">Juveniles: ' + G.esc(G.YREG[m.reg].n) + '</a><span class="sp"></span>' + m.d + ' días</div>'; }).join('') : '<p class="small mute">Sin seguimientos. Abrí la ficha de un jugador para enviar un ojeador y conocer sus atributos y potencial reales.</p>') + '</div>';
   html += '<div class="box" style="margin-top:12px"><h3>Negociaciones</h3>' + (S.neg.length || S.pending.length ? S.neg.map(function (n) { var p = S.players[n.pid]; return '<div class="small row"><a data-p="' + n.pid + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span>' + (n.t === 'loan' ? 'Pedido de préstamo (' + n.pct + '% del sueldo)' : 'Oferta ' + G.money(n.fee)) + ' · esperando respuesta</div>'; }).join('') + S.pending.map(function (n) { var p = S.players[n.pid]; return '<div class="small row"><a data-p="' + n.pid + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span><button class="pri" data-neg="' + n.pid + '" style="min-height:32px;padding:4px 10px">Negociar contrato</button></div>'; }).join('') : '<p class="small mute">No hay negociaciones abiertas.</p>') + '</div>';
   var listed = G.squadOf(c).filter(function (p) { return p.listed; });
   html += '<div class="box" style="margin-top:12px"><h3>Tus transferibles</h3>' + (listed.length ? listed.map(function (p) { return '<div class="small row"><a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a><span class="sp"></span>' + G.money(p.value) + '</div>'; }).join('') : '<p class="small mute">Declarar transferible a un jugador atrae ofertas de otros clubes.</p>') + '</div>';
@@ -403,7 +404,7 @@ U.sackedView = function () {
       if (last && last.club === old.n && G.leagueGames(old.id) === 0) last.club = old.n + ' (despedido)';
       else if (!S.sackAsc) H.push({ y: G.seasonLabel(S.year), club: old.n + ' (despedido)', div: G.LEAGUES[old.div].short, pos: G.objPosOf(old.id), where: old.div === 0 ? 'tabla anual' : 'Zona ' + old.zone, obj: old.obj });
       S.sackAsc = false;
-      S.user = c.id; S.sacked = false; c.conf = 55; S.pending = []; S.neg = []; S.scouts = [];
+      S.user = c.id; S.sacked = false; c.conf = 55; S.pending = []; S.neg = []; S.scouts = []; S.acad = null;
       G.squadOf(c).forEach(function (p) { S.know[p.id] = 100; });
       G.msg('Directiva', 'Bienvenido a ' + c.n, 'Confiamos en vos para dar vuelta la temporada. Objetivo: <b>' + G.esc(c.obj) + '</b>.', false);
       U.view = 'inicio'; U.boot(); U.save(true);
@@ -515,4 +516,49 @@ U.conmView = function (comp) {
   html += '<h3 style="margin-top:18px">Fase final</h3><div class="bracket">' + (comp === 'SUD' ? col('po', 8, 'Después de los grupos.') : '') + col('o', 8, 'Al terminar los grupos.') + col('q', 4, 'A definir.') + col('s', 2, 'A definir.') +
     '<div><h3>Final</h3>' + (fin ? '<div class="fx cl" data-fx="' + fin.id + '">' + [fin.h, fin.a].map(function (id, i) { return '<div class="' + (fin.winner === id ? 'w' : '') + '"><span>' + cl(id) + '</span><b>' + (fin.done ? (i ? fin.ag : fin.hg) : '') + '</b></div>'; }).join('') + '<div class="small mute">' + (fin.pen ? 'Penales ' + fin.pen[0] + '-' + fin.pen[1] : G.fmtDate(fin.day, true) + ' · cancha neutral') + '</div></div>' : '<p class="small mute">' + G.fmtDate(C.dates.f, true) + ', en cancha neutral.</p>') + '</div></div>';
   return html;
+};
+
+/* ---------- CANTERA: búsqueda de juveniles e inferiores ---------- */
+U.yReg = 'AMBA'; U.yPos = '';
+U.vCantera = function () {
+  var S = G.S, c = U.uc(), A = G.acad();
+  var ovrN = function (o) { return '<span class="ovr ' + G.ovrColor(o) + '">' + o + '</span>'; };
+  var pot = function (p) { var t = G.yPotLabel(p.est); return '<span class="ypot t' + t + '" title="Potencial estimado: ' + G.YTIER_NAME[t].toLowerCase() + '">' + p.est[0] + '–' + p.est[1] + '</span>'; };
+  var who = function (p) { return '<b>' + G.esc(G.fullname(p)) + '</b>' + (p.nat !== 'ARG' ? ' <span class="small mute">' + G.esc(G.NATS[p.nat].n) + '</span>' : '') + '<br><span class="small mute">' + (p.foot === 'I' ? 'Zurdo' : p.foot === 'A' ? 'Ambidiestro' : 'Diestro') + ' · ' + (p.h / 100).toFixed(2).replace('.', ',') + ' m · Fuerte en ' + G.strengths(p).join(', ') + '</span>'; };
+  var R = G.YREG[U.yReg], busy = G.scoutsBusy(), free = G.maxScouts() - busy;
+  var html = '<div class="row"><h2>Cantera</h2><span class="sp"></span><span class="small">Ojeadores ocupados <b>' + busy + '/' + G.maxScouts() + '</b> · Inferiores <b>' + A.pl.length + '/' + G.ACAD_MAX + '</b> · Caja ' + G.money(c.bal) + '</span></div>';
+  html += '<p class="small mute" style="margin-top:0">Mandá ojeadores a buscar chicos de 15 a 18 años. Vuelven con candidatos y una estimación de su potencial: puede haber joyas y también chicos que no van a llegar. Los que fichás entrenan en inferiores hasta que los subís al plantel.</p>';
+  html += '<div class="grid2"><div>';
+  // candidatos
+  html += '<div class="box"><h3>Candidatos (' + A.cands.length + ')</h3>' + (A.cands.length ? '<div class="scroll"><table class="ytab"><thead><tr><th>Pos</th><th>Juvenil</th><th class="num">Edad</th><th class="num">Nivel</th><th class="num">Potencial</th><th class="num hide-s">Vence</th><th class="yact"></th></tr></thead><tbody>' + A.cands.map(function (p) {
+    var acts = '<button class="pri" data-ysign="' + p.id + '">Fichar ' + G.money(p.fee) + '</button><button data-ydrop="' + p.id + '" title="Descartar" aria-label="Descartar">✕</button>';
+    return '<tr><td>' + U.pos(p.pos) + '</td><td class="nm">' + who(p) + '<div class="yacts">' + acts + '<span class="small mute">vence en ' + Math.max(0, p.exp - S.day) + ' d</span></div></td><td class="num">' + p.age + '</td><td class="num">~' + p.estNow + '</td><td class="num">' + pot(p) + '</td><td class="num hide-s small">' + Math.max(0, p.exp - S.day) + ' d</td><td class="yact">' + acts + '</td></tr>';
+  }).join('') + '</tbody></table></div>' : '<p class="small mute">Todavía no hay candidatos. Mandá un ojeador a alguna región.</p>') + '</div>';
+  // inferiores
+  html += '<div class="box" style="margin-top:12px"><h3>Inferiores (' + A.pl.length + '/' + G.ACAD_MAX + ')</h3>' + (A.pl.length ? '<div class="scroll"><table class="ytab"><thead><tr><th>Pos</th><th>Juvenil</th><th class="num">Edad</th><th class="num">Nivel</th><th class="num">Potencial</th><th class="num hide-s">Progreso</th><th class="yact"></th></tr></thead><tbody>' + A.pl.slice().sort(function (a, b) { return b.est[1] - a.est[1]; }).map(function (p) {
+    var o = G.ovr(p), d = o - (p.ovr0 || o);
+    var acts = '<button class="pri" data-yup="' + p.id + '"' + (p.age < 16 ? ' disabled title="Puede subir desde los 16 años"' : '') + '>' + (p.age < 16 ? 'Sube desde los 16' : 'Subir al plantel') + '</button><button data-yrel="' + p.id + '" title="Dejar ir" aria-label="Dejar ir">✕</button>';
+    return '<tr><td>' + U.pos(p.pos) + '</td><td class="nm">' + who(p) + '<div class="yacts">' + acts + (d > 0 ? '<span class="small" style="color:var(--good)">+' + d + ' desde que llegó</span>' : '') + '</div></td><td class="num">' + p.age + '</td><td class="num">' + ovrN(o) + '</td><td class="num">' + pot(p) + '</td><td class="num hide-s small">' + (d > 0 ? '<b style="color:var(--good)">+' + d + '</b>' : '=') + '</td><td class="yact">' + acts + '</td></tr>';
+  }).join('') + '</tbody></table></div>' : '<p class="small mute">No hay juveniles en inferiores. Fichá a alguno de los candidatos.</p>') +
+    '<p class="small mute" style="margin-bottom:0">Entrenan toda la semana y mejoran más con buenas instalaciones, un buen entrenador de campo, el coordinador de inferiores y el nivel de la cantera del club (se sube en las reuniones con la directiva). Desde los 16 años pueden subir al plantel; al cumplir 19 suben solos.</p></div>';
+  html += '</div><div>';
+  // enviar ojeador
+  html += '<div class="box"><h3>Enviar un ojeador</h3><label class="small">Región<br><select id="yreg" style="width:100%">' + G.YREG_KEYS.map(function (k) { return '<option value="' + k + '"' + (U.yReg === k ? ' selected' : '') + '>' + G.esc(G.YREG[k].n) + '</option>'; }).join('') + '</select></label>' +
+    '<p class="small mute" style="margin:6px 0 10px">' + G.esc(R.info) + ' Viaje: ' + G.money(R.cost) + ' · unos ' + G.yMissionDays(U.yReg) + ' días.</p>' +
+    '<label class="small">Posición<br><select id="ypos" style="width:100%"><option value="">Cualquiera</option>' + G.POS.map(function (k) { return '<option value="' + k + '"' + (U.yPos === k ? ' selected' : '') + '>' + G.esc(G.POS_NAME[k]) + '</option>'; }).join('') + '</select></label>' +
+    '<button class="pri" id="ygo" style="width:100%;margin-top:12px"' + (free <= 0 ? ' disabled' : '') + '>' + (free <= 0 ? 'Todos los ojeadores están ocupados' : 'Enviar ojeador (' + G.money(R.cost) + ')') + '</button></div>';
+  // misiones en curso
+  html += '<div class="box" style="margin-top:12px"><h3>Búsquedas en curso</h3>' + (A.ms.length ? A.ms.map(function (m) { return '<div class="row small" style="margin-bottom:6px"><span>' + G.esc(G.YREG[m.reg].n) + ' · ' + (m.pos ? G.esc(G.POS_NAME[m.pos]) : 'cualquier posición') + '</span><span class="sp"></span><span>' + m.d + ' días</span></div>'; }).join('') : '<p class="small mute">Ningún ojeador está buscando juveniles.</p>') +
+    (S.scouts.length ? '<p class="small mute" style="margin-bottom:0">Otros ' + S.scouts.length + ' ojeadores siguen jugadores del mercado (Fichajes).</p>' : '') + '</div>';
+  html += '<div class="box" style="margin-top:12px"><h3>Cómo leer el informe</h3><ul class="small" style="margin:0;padding-left:18px"><li><b>Nivel</b>: valoración actual aproximada del chico.</li><li><b>Potencial</b>: rango donde el ojeador cree que puede llegar. ' + G.YTIER_NAME.map(function (n, i) { return '<span class="ypot t' + i + '">' + n + '</span>'; }).join(' ') + '</li><li>El rango es más preciso con un jefe de ojeadores con buen juicio de potencial, y con más contactos vuelve antes y con más chicos.</li><li>Es una estimación: algunos superan lo esperado y otros se quedan cortos.</li></ul></div>';
+  html += '</div></div>';
+  $('#view').innerHTML = html;
+  $('#yreg').onchange = function () { U.yReg = this.value; U.vCantera(); };
+  $('#ypos').onchange = function () { U.yPos = this.value; };
+  $('#ygo').onclick = function () { var e = G.startYouthScout(U.yReg, U.yPos); U.toast(e || 'El ojeador salió hacia ' + G.esc(G.YREG[U.yReg].n) + '.'); if (!e) U.render(); };
+  var act = function (sel, fn, ok) { document.querySelectorAll(sel).forEach(function (b) { b.onclick = function () { var id = +b.getAttribute(sel.slice(1, -1)); var e = fn(id); if (e) return U.toast(e); if (ok) U.toast(ok); U.render(); }; }); };
+  act('[data-ysign]', G.signYouth, 'Juvenil fichado: ya entrena en inferiores.');
+  act('[data-ydrop]', function (id) { G.dropYouthCand(id); return null; });
+  act('[data-yup]', G.promoteYouth, 'Subió al plantel con contrato de juvenil.');
+  act('[data-yrel]', function (id) { G.releaseYouth(id); return null; }, 'El juvenil dejó el club.');
 };

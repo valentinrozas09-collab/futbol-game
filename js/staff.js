@@ -216,5 +216,6 @@ G.migrate = function (S) {
   S.clubs.forEach(function (c) { if (c.obj === 'Pelear arriba en la tabla anual') { c.obj = G.OBJ[0][0]; c.objPos = G.OBJ[0][1]; } });
   // títulos nacionales (Trofeo de Liga, Trofeo de Campeones, Supercopas, Recopa): desde esta temporada
   if (G.natMigrate) G.natMigrate();
+  if (G.acadMigrate) G.acadMigrate();
   return S;
 };

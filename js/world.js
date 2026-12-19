@@ -344,11 +344,13 @@ G.endDay = function () {
     S.userMins = S.fixtures.filter(function (f) { return f.done && (f.h === S.user || f.a === S.user); }).length * 90;
     S.weekGames = true;
     S.clubs.forEach(G.weeklyClub);
+    if (G.weeklyAcad && S.user >= 0) G.weeklyAcad(S.clubs[S.user]); // juveniles de inferiores
     G.weeklyUserReport();
   }
   G.dailyTransfers();
   G.dailyLoans();
   G.dailyScouting();
+  if (G.dailyYouthScouting) G.dailyYouthScouting();
   G.processNegotiations();
   G.calendarEvents(o);
   if (S.day === S.seasonEnd) G.endSeason();
@@ -409,6 +411,7 @@ G.endSeason = function () {
   [S.champs.AP, S.champs.CL].forEach(function (id) { if (id != null) S.clubs[id].rep = Math.min(95, S.clubs[id].rep + 1); });
   S.history.unshift(rec);
   if (G.natSeasonEnd) G.natSeasonEnd(an); // títulos del año al historial y clasificados a las Supercopas
+  if (G.acadSeasonEnd) G.acadSeasonEnd(); // inferiores: cumplen años y los de 19 suben al plantel
   var body = '<p>Terminaste en el puesto <b>' + pos + '</b> de la ' + (wasDiv === 0 ? 'tabla anual de la ' + G.LEAGUES[0].n : G.LEAGUES[1].n + ' (Zona ' + wasZone + ')') + '. El objetivo era: ' + G.esc(uc.obj) + '.</p><p>' + (great ? 'La directiva está encantada con tu trabajo.' : ok ? 'Se cumplió el objetivo. La directiva confía en vos.' : 'No se cumplió el objetivo. La directiva espera una mejora clara.') + '</p>';
   if (mv.upPN.indexOf(S.user) >= 0) body += '<p><b>¡Ascendiste a ' + G.LEAGUES[0].n + '!</b></p>';
   if (mv.downLPF.indexOf(S.user) >= 0) body += '<p><b>El equipo descendió a la ' + G.LEAGUES[1].n + '</b> (' + (mv.rel.anual === S.user ? 'último de la tabla anual' : 'peor promedio') + ').</p>';

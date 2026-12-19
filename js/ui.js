@@ -174,7 +174,7 @@ U.render = function () {
   var um = G.userMatchToday();
   $('#top').innerHTML = '<div class="cl">' + U.crest(c, 38) + '<div><b>' + G.esc(c.n) + '</b><div class="meta"><span>' + G.fmtDate(S.day, true) + '</span><span>' + G.divLabel(c) + ' · ' + G.posLabel(c.id) + '</span><span>Caja ' + G.money(c.bal) + '</span></div></div></div><span class="sp"></span><div class="gob"><button class="pri" id="go">' + (um ? 'Ir al partido' : 'Continuar') + '</button>' + (um ? '' : '<button class="pri" id="goTo" title="¿Hasta cuándo avanzás?" aria-label="¿Hasta cuándo avanzás?">▾</button>') + '</div>';
   var unread = S.inbox.filter(function (m) { return !m.read; }).length;
-  var tabs = [['inicio', 'Inicio'], ['plantel', 'Plantel'], ['tactica', 'Táctica'], ['entreno', 'Entrenamiento'], ['calendario', 'Calendario'], ['torneos', 'Torneos'], ['fichajes', 'Fichajes'], ['staff', 'Cuerpo técnico'], ['finanzas', 'Finanzas'], ['club', 'Club']];
+  var tabs = [['inicio', 'Inicio'], ['plantel', 'Plantel'], ['tactica', 'Táctica'], ['entreno', 'Entrenamiento'], ['calendario', 'Calendario'], ['torneos', 'Torneos'], ['fichajes', 'Fichajes'], ['cantera', 'Cantera'], ['staff', 'Cuerpo técnico'], ['finanzas', 'Finanzas'], ['club', 'Club']];
   $('#tabs').innerHTML = tabs.map(function (t) { return '<a href="#' + t[0] + '" class="' + (U.view === t[0] ? 'on' : '') + '" data-v="' + t[0] + '">' + t[1] + (t[0] === 'inicio' && unread ? '<span class="bd">' + unread + '</span>' : '') + '</a>'; }).join('');
   $('#go').onclick = U.cont;
   if ($('#goTo')) $('#goTo').onclick = U.advPanel;
@@ -182,7 +182,7 @@ U.render = function () {
   $('#tabs').onscroll = U.tabsEdge;
   $('#tabs').onclick = function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); U.go(a.dataset.v); };
   U.bnav(tabs, unread);
-  ({ inicio: U.vInicio, plantel: U.vPlantel, tactica: U.vTactica, entreno: U.vEntreno, calendario: U.vCal, torneos: U.vTorneos, fichajes: U.vFichajes, staff: U.vStaff, finanzas: U.vFin, club: U.vClub }[U.view] || U.vInicio)();
+  ({ inicio: U.vInicio, plantel: U.vPlantel, tactica: U.vTactica, entreno: U.vEntreno, calendario: U.vCal, torneos: U.vTorneos, fichajes: U.vFichajes, cantera: U.vCantera, staff: U.vStaff, finanzas: U.vFin, club: U.vClub }[U.view] || U.vInicio)();
   U.bindLinks($('#view'));
 };
 /* Barra inferior para teléfono: 4 secciones principales y "Más" con el resto (en computadora queda oculta por CSS) */
@@ -214,6 +214,7 @@ U.go = function (v) { U.view = v; try { history.replaceState(null, '', '#' + v);
 U.bindLinks = function (root) {
   root.querySelectorAll('[data-p]').forEach(function (el) { el.onclick = function (e) { e.preventDefault(); e.stopPropagation(); U.player(+el.dataset.p); }; });
   root.querySelectorAll('[data-c]').forEach(function (el) { el.onclick = function (e) { e.preventDefault(); e.stopPropagation(); U.clubView(+el.dataset.c); }; });
+  root.querySelectorAll('[data-go]').forEach(function (el) { el.onclick = function (e) { e.preventDefault(); e.stopPropagation(); if (U.close) U.close(); U.go(el.dataset.go); }; });
 };
 
 /* ---------- continuar ---------- */

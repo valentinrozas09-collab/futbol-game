@@ -338,3 +338,12 @@ button.cb:hover{transform:translateY(-1px);background:light-dark(#fff,#21402c)}
 .tcard .tto{margin-top:6px;color:var(--good);font-weight:600}
 @media(max-width:900px){.tgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"ap" "cl" "liga" "cup" "tc" "sca" "sci" "rec"}.tyear{display:none}}
 
+
+/* ---------- CANTERA ---------- */
+.ypot{display:inline-block;font:700 15px/1 "Barlow Condensed",sans-serif;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.ypot.t0{background:var(--panel2);color:var(--mute)}.ypot.t1{background:light-dark(#fff1c2,#4a3c10);color:light-dark(#7a5a00,#ffd86b)}
+.ypot.t2{background:light-dark(#d6f0de,#174a2a);color:var(--good)}.ypot.t3{background:var(--good);color:#fff}
+.ytab td{vertical-align:middle}
+.yact{white-space:nowrap;text-align:right}.yact button{padding:6px 10px}.yact button+button{margin-left:4px}
+.yacts{display:none}
+@media(max-width:640px){.ytab .nm > .small{display:none}.ytab .yact{display:none}.yacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.yacts button{padding:6px 10px;font-size:13px}}

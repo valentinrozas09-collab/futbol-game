@@ -35,7 +35,7 @@ G.SCOUT_COST = 6000;
 G.maxScouts = function () { var r = G.sv(G.S.clubs[G.S.user], 'OJ', 'red'); return 2 + (r >= 10 ? 1 : 0) + (r >= 15 ? 1 : 0); };
 G.startScout = function (pid) {
   var S = G.S, c = S.clubs[S.user], p = S.players[pid];
-  if (S.scouts.length >= G.maxScouts()) return 'Tus ' + G.maxScouts() + ' ojeadores ya están ocupados. Un jefe de ojeadores con más contactos permite más seguimientos.';
+  if ((G.scoutsBusy ? G.scoutsBusy() : S.scouts.length) >= G.maxScouts()) return 'Tus ' + G.maxScouts() + ' ojeadores ya están ocupados. Un jefe de ojeadores con más contactos permite más seguimientos.';
   if (S.scouts.some(function (s) { return s.pid === pid; })) return 'Ya hay un ojeador siguiendo a este jugador.';
   if (c.bal < G.SCOUT_COST) return 'No hay fondos para el viaje del ojeador.';
   G.expense(c, 'Ojeo', G.SCOUT_COST);
