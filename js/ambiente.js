@@ -1,9 +1,8 @@
 /* Ambientación de los partidos en vivo: hinchada sintetizada con Web Audio (sin archivos de audio).
    - Murmullo de la tribuna, "uuuh" en las situaciones de gol, grito de gol y silbato del árbitro.
    - Dos cantos por club: cada uno combina un ritmo de bombo y una melodía coral generados a partir del
-     club, así que suenan siempre igual para ese club. La letra se escucha con la voz del dispositivo
-     (síntesis de voz del navegador, en castellano) sobre el bombo y el coro. Las letras son originales
-     (escritas para el juego con el nombre y los colores del club): no son cantos reales.
+     club, así que suenan siempre igual para ese club. La letra que aparece en el relato es original
+     (escrita para el juego con el nombre y los colores del club): no son cantos reales.
    - Se puede silenciar desde el partido; la elección queda guardada en el navegador. */
 
 G.AMB_KEY = 'fubol_manager_hinchada';
@@ -64,40 +63,9 @@ G.chantMusic = function (c, k) {
   return { root: root, bpm: bpm, notes: notes, drum: G.BOMBO[Math.floor(R() * G.BOMBO.length)] };
 };
 
-/* ---------- Voz que canta la letra (síntesis de voz del navegador) ---------- */
-G.SPEECH = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
-G.ambVoice = function () {
-  if (!G.SPEECH) return null;
-  var vs = speechSynthesis.getVoices() || [], pick = function (re) { return vs.filter(function (v) { return re.test(v.lang.replace('_', '-')); })[0]; };
-  return pick(/^es-AR/i) || pick(/^es-(419|UY|CL|PY)/i) || pick(/^es-(US|MX|CO|PE|VE)/i) || pick(/^es/i) || null;
-};
-if (G.SPEECH && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', function () {}); // algunos navegadores cargan las voces recién al pedirlas
-
 /* ---------- Motor de sonido ---------- */
 G.Amb = function (H, A, ui) {
-  this.H = H; this.A = A; this.ui = ui; this.on = G.ambOn(); this.ctx = null; this.next = 0; this.busyTo = 0; this.lastEv = 0; this.talk = 0;
-  // se crea durante el toque en "Jugar en vivo": iPhone y Android solo habilitan el sonido si arranca con un toque
-  if (this.on) this.unlock();
-};
-G.Amb.prototype.unlock = function () {
-  if (this.init() && this.ctx.resume) this.ctx.resume();
-  if (G.SPEECH) { try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
-};
-// la voz canta la letra frase por frase; la altura de cada frase sigue la melodía del canto
-G.Amb.prototype.sing = function (c, k, loud) {
-  if (!G.SPEECH) return;
-  var self = this, mu = G.chantMusic(c, k), v = G.ambVoice(), txt = G.clubChants(c)[k];
-  var parts = txt.split(/[,.]\s*/).filter(function (x) { return x.trim(); });
-  speechSynthesis.cancel(); this.talk = parts.length;
-  parts.forEach(function (ph, i) {
-    var u = new SpeechSynthesisUtterance(ph);
-    if (v) u.voice = v;
-    u.lang = v ? v.lang : 'es-AR';
-    u.rate = 1.05; u.volume = loud ? 1 : 0.75;
-    u.pitch = G.clamp(0.85 + mu.notes[i % mu.notes.length][2] / 24, 0.6, 1.5);
-    u.onend = u.onerror = function () { self.talk = Math.max(0, self.talk - 1); };
-    speechSynthesis.speak(u);
-  });
+  this.H = H; this.A = A; this.ui = ui; this.on = G.ambOn(); this.ctx = null; this.next = 0; this.busyTo = 0; this.lastEv = 0;
 };
 G.Amb.prototype.init = function () {
   if (this.ctx || !this.on) return !!this.ctx;
@@ -181,7 +149,6 @@ G.Amb.prototype.step = function (m) {
     }
   }
   if (now < this.busyTo) return;
-  if (this.talk > 0 && this.cur) { this.busyTo = now + this.chant(this.cur[0], this.cur[1], this.cur[2]); return; } // la voz sigue: otra vuelta de bombo y coro
   var side;
   if (this.queued && now >= this.queued.at) { side = this.queued.side; this.queued = null; }
   else if (!this.queued && now >= this.next) {
@@ -190,19 +157,18 @@ G.Amb.prototype.step = function (m) {
     side = Math.random() < pH ? 0 : 1;
   } else return;
   var c = side === 0 ? this.H : this.A, k = Math.random() < 0.5 ? 0 : 1, dur = this.chant(c, k, side === 0);
-  this.cur = [c, k, side === 0];
-  this.sing(c, k, side === 0);
   this.busyTo = now + dur; this.next = now + dur + 2 + Math.random() * 4;
+  m.log(m.min, side, 'chant', 'Canta la hinchada de ' + G.esc(c.n) + ': <i>«' + G.esc(G.clubChants(c)[k]) + '»</i>');
+  this.lastEv = m.ev.length;
 };
-G.Amb.prototype.hush = function () { this.talk = 0; if (G.SPEECH) try { speechSynthesis.cancel(); } catch (e) {} };
-G.Amb.prototype.pause = function (v) { if (v) this.hush(); if (this.ctx) { if (v) this.ctx.suspend(); else this.ctx.resume(); } };
+G.Amb.prototype.pause = function (v) { if (this.ctx) { if (v) this.ctx.suspend(); else this.ctx.resume(); } };
 G.Amb.prototype.stop = function (delay) {
-  var x = this.ctx, self = this;
+  var x = this.ctx; if (!x) return;
   this.ctx = null;
-  setTimeout(function () { self.hush(); if (x) try { x.close(); } catch (e) {} }, (delay || 0) * 1000);
+  setTimeout(function () { try { x.close(); } catch (e) {} }, (delay || 0) * 1000);
 };
 G.Amb.prototype.toggle = function () {
   this.on = !this.on; G.ambSet(this.on);
-  if (!this.on) this.stop(); else { this.skip = true; this.unlock(); }
+  if (!this.on) this.stop(); else this.skip = true;
   return this.on;
 };
