@@ -51,10 +51,10 @@ U.preMatch = function (fx) {
 U.live = function (fx) {
   var S = G.S, m = G.makeMatch(fx, true), ui = m.sides[0].user ? 0 : 1, speed = 450, timer = null, shown = 0, paused = false, selOut = null, htDone = false;
   U.curMatch = m;
-  var H = S.clubs[fx.h], A = S.clubs[fx.a];
+  var H = S.clubs[fx.h], A = S.clubs[fx.a], amb = new G.Amb(H, A, ui);
   $('#tabsw').style.display = 'none'; $('#top').style.display = 'none'; document.body.classList.add('inlive');
   $('#view').innerHTML = '<div class="mhead"><div class="t">' + U.crest(H, 40) + '<span>' + G.esc(H.n) + '</span></div><div><div class="sc" id="sc">0 - 0</div><div class="mn" id="mn">0\'</div><div class="small" id="agg"></div></div><div class="t r"><span>' + G.esc(A.n) + '</span>' + U.crest(A, 40) + '</div></div>' +
-    '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><button id="nms" aria-pressed="false">Nombres</button><span class="sp"></span><span class="small mute hide-s">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
+    '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><button id="nms" aria-pressed="false">Nombres</button><button id="amb" aria-pressed="' + amb.on + '"' + (amb.on ? ' class="grn"' : '') + ' title="Sonido de la hinchada">Hinchada</button><span class="sp"></span><span class="small mute hide-s">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
     '<div class="mgrid" id="mgrid" data-pt="feed"><div class="box"><h3>Relato</h3><div class="feed" id="feed"></div></div><div><div class="pitch" id="mp">' + U.pitchLines + '<div id="dots"></div><div class="ball" id="ball" style="left:50%;top:50%"></div></div><div class="momentum" title="Dominio"><i id="momb"></i></div><div class="ltabs" role="tablist"><button data-pt="feed" class="on">Relato</button><button data-pt="mst">Estadísticas</button><button data-pt="team">Tu equipo</button></div><table class="mst" id="mst"></table></div>' +
     '<div class="box"><h3>Tu equipo</h3><div class="row small" style="margin-bottom:6px">Mentalidad</div><div class="row" id="ment"></div><div class="row" style="margin-top:8px"><label class="small">Presión <select id="lpress">' + G.TACT_OPTS.press.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label><label class="small">Ritmo <select id="ltempo">' + G.TACT_OPTS.tempo.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label></div><h3 style="margin-top:12px">Cambios <span class="small mute" id="subc"></span></h3><p class="small mute" style="margin-top:0">Tocá un jugador en cancha y después un suplente.</p><div id="subs"></div></div></div>';
   var side = m.sides[ui];
@@ -113,11 +113,12 @@ U.live = function (fx) {
     var b = $('#ball'); b.style.top = (100 - by) + '%'; b.style.left = bx + '%';
   };
   var bindNames = function () { var nb = $('#nms'); if (nb) nb.onclick = function () { var on = $('#mp').classList.toggle('names'); nb.setAttribute('aria-pressed', on); nb.classList.toggle('grn', on); }; };
-  var setPause = function (v) { paused = v; $('#pp').textContent = v ? 'Reanudar' : 'Pausa'; if (!v) tick(); else clearTimeout(timer); };
+  var setPause = function (v) { paused = v; $('#pp').textContent = v ? 'Reanudar' : 'Pausa'; amb.pause(v); if (!v) tick(); else clearTimeout(timer); };
   var tick = function () {
     clearTimeout(timer);
     if (paused || m.done) return;
     m.step();
+    amb.step(m);
     drawFeed(); drawPitch(); drawCtl();
     if (m.needSub) { setPause(true); m.resumeAfterSub = true; selOut = m.needSub.slot; drawCtl(); ptab('team'); U.toast('Tenés un jugador lesionado: hacé un cambio.'); return; }
     if (m.min === 45 && !htDone) { htDone = true; setPause(true); return U.halfTime(m, ui, function () { setPause(false); }); }
@@ -126,11 +127,13 @@ U.live = function (fx) {
   };
   var finish = function () {
     clearTimeout(timer);
+    amb.stop(m.opt.live ? 4 : 0);
     G.applyResult(fx, m);
     $('#pp').outerHTML = '<button class="pri" id="fin">Ver resumen y salir</button>';
     $('#fin').onclick = function () { $('#tabsw').style.display = ''; $('#top').style.display = ''; document.body.classList.remove('inlive'); U.curMatch = null; U.afterMatch(fx, m); };
   };
   $('#pp').onclick = function () { setPause(!paused); };
+  $('#amb').onclick = function () { var on = amb.toggle(); this.setAttribute('aria-pressed', on); this.classList.toggle('grn', on); if (on && paused) amb.pause(true); };
   bindNames();
   document.querySelectorAll('[data-sp]').forEach(function (b) {
     b.onclick = function () {
