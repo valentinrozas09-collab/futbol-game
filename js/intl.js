@@ -64,7 +64,7 @@ G.addForeignClubs = function () {
     var c = G.newClub(S.clubs.length, d, 2, d[6] + G.ri(-2, 2));
     c.nat = d[5]; c.country = G.NATS[d[5]].n;
     S.clubs.push(c);
-    G.buildSquad(c);
+    G.buildSquad(c, d[6]);
     G.autoLineup(c);
     added.push(c);
   });

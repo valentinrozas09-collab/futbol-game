@@ -86,8 +86,10 @@ G.newClub = function (i, def, div, rep) {
   return c;
 };
 
-G.buildSquad = function (c) {
-  var mean = 38 + c.rep * 0.42;
+// qRep: reputación de referencia del club (fija, sin la variación al azar de c.rep). Si se pasa, el plantel
+// se calibra para que su fuerza sea siempre la misma en cada partida nueva; cambian los jugadores, no el nivel.
+G.buildSquad = function (c, qRep) {
+  var mean = 38 + (qRep == null ? c.rep : qRep) * 0.42;
   G.SQUAD_TEMPLATE.forEach(function (pos, idx) {
     var depth = idx % 2 === 0 ? 0 : 1;
     var age = G.ri(18, 34);
@@ -99,7 +101,22 @@ G.buildSquad = function (c) {
     var role = 2;
     G.signPlayer(p, c, G.calcWage(p, c.rep), G.ri(1, 4), G.ROLES[role]);
   });
+  if (qRep != null) G.calibrateSquad(c, mean);
   G.assignRoles(c);
+};
+// sube o baja a todo el plantel por igual hasta que la fuerza (promedio de los 14 mejores) quede en el objetivo
+G.calibrateSquad = function (c, target) {
+  for (var it = 0; it < 10; it++) {
+    var d = target - G.clubStrength(c);
+    if (Math.abs(d) < 0.1) break;
+    G.squadOf(c).forEach(function (p) {
+      var o0 = G.ovr(p), w = G.PW[p.pos];
+      for (var k in w) p.a[k] = G.clamp(Math.round((p.a[k] + d / 5) * 10) / 10, 1, 20);
+      var o1 = G.ovr(p);
+      p.pa = G.clamp(p.pa + o1 - o0, o1, 96);
+    });
+  }
+  G.squadOf(c).forEach(function (p) { p.value = G.calcValue(p); p.contract.wage = G.calcWage(p, c.rep); });
 };
 G.assignRoles = function (c) {
   var ps = c.squad.map(function (id) { return G.S.players[id]; }).sort(function (a, b) { return G.ovr(b) - G.ovr(a); });
@@ -139,7 +156,7 @@ G.newWorld = function (managerName) {
     var c = G.newClub(i, def, meta[0], rep);
     c.zone = meta[1]; c.lg = meta[3];
     S.clubs.push(c);
-    G.buildSquad(c);
+    G.buildSquad(c, meta[2]);
   });
   G.addForeignClubs();
   // agentes libres

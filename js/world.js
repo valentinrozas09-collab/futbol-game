@@ -208,8 +208,10 @@ G.OBJ2 = [['Ganar la zona y ascender', 1], ['Terminar entre los 4 primeros de la
 G.setObjectives = function () {
   var S = G.S, groups = [S.clubs.filter(function (c) { return c.div === 0; })];
   ['A', 'B'].forEach(function (z) { groups.push(S.clubs.filter(function (c) { return c.div === 1 && c.zone === z; })); });
+  // primera temporada: el orden sale de la jerarquía fija de cada club, así cada partida nueva arranca con los mismos objetivos
+  var first = !S.history.length, base = function (c) { return G.CLUB_META[c.id] ? G.CLUB_META[c.id][2] : c.rep; };
   groups.forEach(function (g, gi) {
-    g.sort(function (a, b) { return G.clubStrength(b) - G.clubStrength(a); }).forEach(function (c, i) {
+    g.sort(function (a, b) { return first ? base(b) - base(a) || a.id - b.id : G.clubStrength(b) - G.clubStrength(a); }).forEach(function (c, i) {
       c.pred = i + 1;
       var k = gi === 0 ? (i === 0 ? 0 : i <= 4 ? 1 : i <= 11 ? 2 : i <= 17 ? 3 : 4) : (i === 0 ? 0 : i <= 3 ? 1 : i <= 7 ? 2 : i <= 11 ? 3 : 4);
       var list = gi === 0 ? G.OBJ : G.OBJ2;
