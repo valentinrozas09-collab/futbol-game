@@ -333,12 +333,14 @@ U.vClub = function () {
     '<div class="box" style="margin-top:12px"><h3>Cómo se juega</h3><ul class="small" style="margin:0;padding-left:18px"><li><b>Continuar</b> avanza los días hasta el próximo partido o hasta que llegue un mensaje importante.</li><li>Armá el equipo en <b>Táctica</b>: formación, instrucciones y once. La familiaridad con la formación sube semana a semana.</li><li>El <b>estado físico</b> baja en cada partido y se recupera con los días. Rotá para evitar lesiones.</li><li>Los jugadores fuera de tu liga se ven con rangos: enviá <b>ojeadores</b> para conocer su nivel real y su potencial.</li><li>Ofertá en <b>Fichajes</b> durante los mercados (enero–febrero y julio). Los agentes libres se pueden fichar siempre.</li><li>Si prometés un rol y no lo cumplís, el jugador se enoja y pide irse.</li><li>El <b>cuerpo técnico</b> potencia el desarrollo, la recuperación, la prevención de lesiones, el ojeo, la cantera y las charlas.</li><li>Cedé juveniles a <b>préstamo</b> para que sumen minutos, o pedí prestados jugadores que no juegan en sus clubes (con opción de compra).</li><li>Antes de cada partido armá el <b>plan</b>: marca personal a su figura, por dónde atacar, cambios planificados según el parte médico y la conferencia de prensa (lo que prometés se cobra).</li><li>Al empezar cada temporada elegís la <b>pretemporada</b> desde la bandeja, y una vez por temporada podés hacerle pedidos a la directiva (abajo en esta pantalla).</li><li>Cumplí el objetivo de la directiva: si la confianza se derrumba, te despiden.</li></ul></div></div>' +
     '<div><div class="box"><h3>Partida</h3><div class="row"><button class="grn" id="sv">Guardar</button><button id="ex">Exportar partida</button><button id="excp">Copiar como texto</button><button id="nw">Nueva partida</button></div><p class="small mute">El guardado queda en este navegador. Para no perderla (o para pasarla a otra computadora), exportala: se descarga un archivo .json que después podés importar desde la pantalla de inicio.</p><div id="exo"></div></div>' +
     '<div class="box" style="margin-top:12px"><h3>Partidas guardadas</h3>' + (Object.keys(slots).length ? Object.keys(slots).map(function (k) { return '<div class="row small" style="margin-bottom:6px"><span>' + G.esc(slots[k].name) + '<br><span class="mute">' + G.esc(slots[k].date) + '</span></span><span class="sp"></span><button data-ld="' + k + '">Cargar</button></div>'; }).join('') : '<p class="small mute">Sin partidas guardadas.</p>') + '</div>' +
-    '<div class="box" style="margin-top:12px"><h3>Club</h3><p class="small">' + G.esc(c.stadium) + ' · ' + c.cap.toLocaleString('es-AR') + ' lugares<br>Reputación ' + U.stars(c.rep / 20) + '<br>Instalaciones de entrenamiento ' + c.facil + '/20 · Cantera ' + c.youth + '/20</p></div></div></div>';
+    '<div class="box" style="margin-top:12px"><h3>Club</h3><p class="small">' + G.esc(c.stadium) + ' · ' + c.cap.toLocaleString('es-AR') + ' lugares<br>Reputación ' + U.stars(c.rep / 20) + '<br>Instalaciones de entrenamiento ' + c.facil + '/20 · Cantera ' + c.youth + '/20</p></div>' +
+    '<div class="box" style="margin-top:12px"><h3>Renunciar al cargo</h3><p class="small mute" style="margin-top:0">Podés dejar ' + G.esc(c.n) + ' cuando quieras. Antes de confirmar vas a ver qué clubes te ofrecen el cargo, y ahí todavía podés arrepentirte.</p><button id="quit">Renunciar</button></div></div></div>';
   document.querySelectorAll('[data-br]').forEach(function (b) { b.onclick = function () { var r = G.boardRequest(b.dataset.br); U.toast(r); U.render(); }; });
   $('#sv').onclick = function () { U.save(); };
   $('#ex').onclick = U.exportGame;
   $('#excp').onclick = function () { var t = G.pack(G.S); $('#exo').innerHTML = '<textarea id="ext" readonly style="width:100%;height:110px;font-size:12px"></textarea><button id="cp">Copiar</button>'; $('#ext').value = t; $('#cp').onclick = function () { navigator.clipboard.writeText(t).then(function () { U.toast('Copiado al portapapeles.'); }, function () { $('#ext').select(); U.toast('Seleccioná el texto y copialo.'); }); }; };
   $('#nw').onclick = function () { U.startScreen(); };
+  $('#quit').onclick = function () { U.sackedView(true); };
   document.querySelectorAll('[data-ld]').forEach(function (b) { b.onclick = function () { U.loadSlot(b.dataset.ld); }; });
 };
 
@@ -392,17 +394,23 @@ U.startScreen = function () {
 };
 
 /* ---------- DESPIDO ---------- */
-U.sackedView = function () {
+U.sackedView = function (resign) {
   var S = G.S, old = U.uc();
-  var offers = S.clubs.filter(function (c) { return c.id !== S.user && c.div <= 1 && c.rep <= old.rep + 2; }).sort(function (a, b) { return a.conf - b.conf; }).slice(0, 3);
-  document.body.innerHTML = '<div class="start"><h1>' + (S.sackAsc ? 'Tu club descendió al Ascenso' : 'Fuiste despedido') + '</h1><p class="lead">' + (S.sackAsc ? G.esc(old.n) + ' va a jugar en el ' + (old.lg === 'metro' ? 'Primera B Metropolitana' : 'Torneo Federal A') + ', una categoría que el juego no simula. Para seguir dirigiendo tenés que elegir un nuevo club. Algunos se interesan en vos:' : 'La directiva de ' + G.esc(old.n) + ' decidió prescindir de tus servicios. Algunos clubes se interesan en vos:') + '</p><div class="clubs">' + offers.map(function (c) { return '<button class="cc" data-job="' + c.id + '">' + U.crest(c, 40) + '<span><b>' + G.esc(c.n) + '</b><small>' + G.esc(G.divLabel(c)) + ' · ' + G.posLabel(c.id) + ' · ' + G.esc(c.obj) + '</small></span></button>'; }).join('') + '</div><div class="startbox"><button id="nw">Empezar una partida nueva</button></div></div>';
+  var title = resign ? '¿Renunciar a ' + G.esc(old.n) + '?' : S.sackAsc ? 'Tu club descendió al Ascenso' : 'Fuiste despedido';
+  var lead = resign ? 'Si renunciás dejás el club en el acto y no hay vuelta atrás. Estos clubes te ofrecen el cargo; elegí uno para confirmar la renuncia, o volvé a ' + G.esc(old.n) + '.'
+    : S.sackAsc ? G.esc(old.n) + ' va a jugar en el ' + (old.lg === 'metro' ? 'Primera B Metropolitana' : 'Torneo Federal A') + ', una categoría que el juego no simula. Para seguir dirigiendo tenés que elegir un nuevo club. Algunos se interesan en vos:'
+    : 'La directiva de ' + G.esc(old.n) + ' decidió prescindir de tus servicios. Algunos clubes se interesan en vos:';
+  // al despedido lo buscan clubes en crisis; al que renuncia, clubes de un nivel parecido al suyo
+  var offers = S.clubs.filter(function (c) { return c.id !== S.user && c.div <= 1 && c.rep <= old.rep + 2 && (!resign || c.rep >= old.rep - 25); }).sort(function (a, b) { return a.conf - b.conf; }).slice(0, resign ? 4 : 3);
+  document.body.innerHTML = '<div class="start"><h1>' + title + '</h1><p class="lead">' + lead + '</p><div class="clubs">' + offers.map(function (c) { return '<button class="cc" data-job="' + c.id + '">' + U.crest(c, 40) + '<span><b>' + G.esc(c.n) + '</b><small>' + G.esc(G.divLabel(c)) + ' · ' + G.posLabel(c.id) + ' · ' + G.esc(c.obj) + '</small></span></button>'; }).join('') + '</div><div class="startbox">' + (resign ? '<button class="grn" id="stay">Seguir en ' + G.esc(old.n) + '</button>' : '<button id="nw">Empezar una partida nueva</button>') + '</div></div>';
   document.querySelectorAll('[data-job]').forEach(function (b) {
     b.onclick = function () {
       var c = S.clubs[+b.dataset.job];
       var H = S.manager.hist, last = H[H.length - 1];
       // despido al cierre de la temporada: ya hay una fila con el puesto final y la temporada nueva todavía no se jugó: se marca ahí
-      if (last && last.club === old.n && G.leagueGames(old.id) === 0) last.club = old.n + ' (despedido)';
-      else if (!S.sackAsc) H.push({ y: G.seasonLabel(S.year), club: old.n + ' (despedido)', div: G.LEAGUES[old.div].short, pos: G.objPosOf(old.id), where: old.div === 0 ? 'tabla anual' : 'Zona ' + old.zone, obj: old.obj });
+      var tag = resign ? ' (renunció)' : ' (despedido)';
+      if (last && last.club === old.n && G.leagueGames(old.id) === 0) last.club = old.n + tag;
+      else if (!S.sackAsc) H.push({ y: G.seasonLabel(S.year), club: old.n + tag, div: G.LEAGUES[old.div].short, pos: G.objPosOf(old.id), where: old.div === 0 ? 'tabla anual' : 'Zona ' + old.zone, obj: old.obj });
       S.sackAsc = false;
       S.user = c.id; S.sacked = false; c.conf = 55; S.pending = []; S.neg = []; S.scouts = []; S.acad = null;
       G.squadOf(c).forEach(function (p) { S.know[p.id] = 100; });
@@ -410,7 +418,8 @@ U.sackedView = function () {
       U.view = 'inicio'; U.boot(); U.save(true);
     };
   });
-  $('#nw').onclick = U.startScreen;
+  if (resign) $('#stay').onclick = function () { U.view = 'club'; U.boot(); };
+  else $('#nw').onclick = U.startScreen;
 };
 
 /* ---------- CUERPO TÉCNICO ---------- */
