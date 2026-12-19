@@ -104,7 +104,7 @@ U.calColor = function (c) {
   var lum = function (h) { var n = parseInt(String(h).replace('#', ''), 16); if (isNaN(n)) return 1; return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
   return lum(c.c1) < 0.62 ? c.c1 : lum(c.c2) < 0.62 ? c.c2 : 'var(--grass)';
 };
-U.compCls = function (f) { return f.comp === 'CUP' || G.isNat(f.comp) ? 'cup' : G.isConm(f.comp) || f.comp === 'INT' ? 'int' : 'lg'; };
+U.compCls = function (f) { return G.isNat(f.comp) ? 'nat' : f.comp === 'CUP' ? 'cup' : G.isConm(f.comp) || f.comp === 'INT' ? 'int' : 'lg'; };
 // resultado de un partido del usuario: G (ganó), E o P; en llaves cuenta quién avanzó
 U.resOf = function (f) {
   var S = G.S, home = f.h === S.user, gf = home ? f.hg : f.ag, ga = home ? f.ag : f.hg;
@@ -130,7 +130,7 @@ U.vCal = function () {
   }
   var cal = '<div class="cal" style="--cc:' + U.calColor(c) + '"><div class="rings" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div><div class="calh"><button class="calnav" data-cm="-1" ' + (M === 0 ? 'disabled' : '') + ' aria-label="Mes anterior">‹</button><div><div class="calm">' + U.MESES_L[M] + '</div><div class="caly">' + Y + '</div></div><button class="calnav" data-cm="1" ' + (M === 11 ? 'disabled' : '') + ' aria-label="Mes siguiente">›</button></div>' +
     '<div class="calw">' + ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'].map(function (w, i) { return '<span' + (i === 6 ? ' class="sun"' : '') + '>' + w + '</span>'; }).join('') + '</div><div class="calg">' + cells + '</div>' +
-    '<div class="calleg"><span><i class="lg"></i>Liga</span><span><i class="cup"></i>Copa</span><span><i class="int"></i>Internacional</span><span><i class="mkl"></i>Mercado abierto</span>' + (today.y === Y && today.m - 1 !== M ? '<a data-cm="hoy">Volver a hoy</a>' : '') + '</div></div>';
+    '<div class="calleg"><span><i class="lg"></i>Liga</span><span><i class="cup"></i>Copa</span><span><i class="nat"></i>Supercopas y trofeos</span><span><i class="int"></i>Internacional</span><span><i class="mkl"></i>Mercado abierto</span>' + (today.y === Y && today.m - 1 !== M ? '<a data-cm="hoy">Volver a hoy</a>' : '') + '</div></div>';
   // próximos partidos y últimos resultados
   var next = mine.filter(function (f) { return !f.done; }).slice(0, 5), prev = mine.filter(function (f) { return f.done; }).slice(-5).reverse();
   var side = '<div class="box calside"><h3>Próximos partidos</h3>' + (next.length ? next.map(function (f) {
