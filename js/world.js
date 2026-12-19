@@ -214,6 +214,8 @@ G.setObjectives = function () {
     g.sort(function (a, b) { return first ? base(b) - base(a) || a.id - b.id : G.clubStrength(b) - G.clubStrength(a); }).forEach(function (c, i) {
       c.pred = i + 1;
       var k = gi === 0 ? (i === 0 ? 0 : i <= 4 ? 1 : i <= 11 ? 2 : i <= 17 ? 3 : 4) : (i === 0 ? 0 : i <= 3 ? 1 : i <= 7 ? 2 : i <= 11 ? 3 : 4);
+      var st = first && G.CLUB_START[c.n];
+      if (st && st.obj != null) k = st.obj;
       var list = gi === 0 ? G.OBJ : G.OBJ2;
       c.obj = list[k][0]; c.objPos = list[k][1];
     });

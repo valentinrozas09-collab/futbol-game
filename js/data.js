@@ -176,6 +176,10 @@ G.CLUB_META = [
   [3, '', 33, 'federal'],
   [3, '', 32, 'federal']
 ];
+// ajustes de arranque de una partida nueva, por nombre de club. obj: objetivo de la primera temporada (índice en G.OBJ o G.OBJ2)
+G.CLUB_START = {
+  'Boca Juniors': { obj: 0 }
+};
 G.STADIUM_PREFIX = ['Estadio', 'Estadio Municipal', 'Coliseo', 'Estadio Ciudad de'];
 G.INJURIES = [
   ['Contractura muscular', 3, 10], ['Esguince de tobillo', 7, 21], ['Distensión en el isquiotibial', 10, 28], ['Golpe en la rodilla', 2, 8],
