@@ -28,6 +28,34 @@ G.autoLineup = function (c, keepForm) {
   c.xi = xi; c.bench = bench;
   G.autoRoles(c);
 };
+/* once alternativo: juegan los que no son titulares; un titular solo entra si no queda otro para ese puesto.
+   Los titulares van al banco. */
+G.altLineup = function (c) {
+  G.autoLineup(c);
+  var main = {}; c.xi.forEach(function (s) { main[s.id] = 1; });
+  var form = G.FORMS[c.tactic.form], ps = G.squadOf(c).filter(G.available), pairs = [];
+  form.forEach(function (sl, si) {
+    ps.forEach(function (p) {
+      var o = G.ovrAt(p, sl[0]) * (p.cond < 80 ? 0.75 + p.cond / 320 : 1);
+      if ((sl[0] === 'POR') !== (p.pos === 'POR')) o -= 2000; // arquero solo al arco
+      if (main[p.id]) o -= 1000;
+      pairs.push([o, si, p.id]);
+    });
+  });
+  pairs.sort(function (a, b) { return b[0] - a[0]; });
+  var usedS = {}, usedP = {}, xi = new Array(form.length);
+  pairs.forEach(function (pr) {
+    if (usedS[pr[1]] || usedP[pr[2]]) return;
+    usedS[pr[1]] = 1; usedP[pr[2]] = 1;
+    var sl = form[pr[1]]; xi[pr[1]] = { id: pr[2], pos: sl[0], x: sl[1], y: sl[2] };
+  });
+  var rest = ps.filter(function (p) { return !usedP[p.id]; }).sort(function (a, b) { return (main[b.id] ? 1 : 0) - (main[a.id] ? 1 : 0) || G.ovr(b) - G.ovr(a); });
+  var bench = [], gk = rest.filter(function (p) { return p.pos === 'POR'; })[0];
+  if (gk) bench.push(gk.id);
+  rest.forEach(function (p) { if (bench.length < 9 && bench.indexOf(p.id) < 0) bench.push(p.id); });
+  c.xi = xi.filter(Boolean); c.bench = bench;
+  G.autoRoles(c);
+};
 G.autoRoles = function (c) {
   var on = (c.xi || []).map(function (s) { return G.S.players[s.id]; }).filter(Boolean);
   if (!on.length) return;
