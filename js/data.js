@@ -176,9 +176,10 @@ G.CLUB_META = [
   [3, '', 33, 'federal'],
   [3, '', 32, 'federal']
 ];
-// ajustes de arranque de una partida nueva, por nombre de club. obj: objetivo de la primera temporada (índice en G.OBJ o G.OBJ2)
+// ajustes de arranque de una partida nueva, por nombre de club. obj: objetivo de la primera temporada (índice en G.OBJ o G.OBJ2);
+// q: jerarquía con la que se calibra el nivel del plantel (si falta, la de G.CLUB_META)
 G.CLUB_START = {
-  'Boca Juniors': { obj: 0 }
+  'Boca Juniors': { obj: 0, q: 88 } // mismo nivel inicial que River
 };
 G.STADIUM_PREFIX = ['Estadio', 'Estadio Municipal', 'Coliseo', 'Estadio Ciudad de'];
 G.INJURIES = [

@@ -156,7 +156,8 @@ G.newWorld = function (managerName) {
     var c = G.newClub(i, def, meta[0], rep);
     c.zone = meta[1]; c.lg = meta[3];
     S.clubs.push(c);
-    G.buildSquad(c, meta[2]);
+    var st = G.CLUB_START[def[0]];
+    G.buildSquad(c, st && st.q != null ? st.q : meta[2]);
   });
   G.addForeignClubs();
   // agentes libres
