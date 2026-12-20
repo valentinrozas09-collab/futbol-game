@@ -209,8 +209,10 @@ td.nm{white-space:normal;min-width:130px}
  .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
  .inlive .toast{bottom:18px}
  /* ventanas emergentes a pantalla completa con encabezado fijo */
- .ov{padding:0;align-items:stretch}
- .md{border-radius:0;min-height:100%;box-shadow:none}
+ /* la ventana crece con su contenido y se desplaza la capa .ov; sin overflow:hidden para que el encabezado
+    y los botones fijos (position:sticky) se peguen a esa capa */
+ .ov{padding:0;align-items:flex-start}
+ .md{border-radius:0;min-height:100%;box-shadow:none;overflow:visible}
  .mdh{position:sticky;top:0;z-index:3;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));gap:10px}
  .mdh h2{font-size:21px;line-height:1.1}
  .mdh > svg{width:34px;height:auto;flex:none}
