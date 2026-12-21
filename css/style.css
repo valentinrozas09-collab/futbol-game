@@ -364,3 +364,5 @@ table.plan select{width:100%;max-width:340px}
 .mhead .sc.tense{animation:tense 1s ease-in-out infinite}
 @keyframes tense{50%{color:#ffd23f;transform:scale(1.06)}}
 @media(prefers-reduced-motion:reduce){.mhead .sc.tense{animation:none;color:#ffd23f}}
+/* indicación individual en el partido en vivo */
+button.ins { min-height: 30px; min-width: 52px; padding: 2px 6px; white-space: nowrap; font-size: 12px; }

@@ -72,7 +72,7 @@ G.avgA = function (p, ks) { var t = 0; for (var i = 0; i < ks.length; i++) t += 
 G.Match.prototype.units = function (side) {
   var d = 0, m = 0, a = 0, gk = 8, self = this, spd = 0, n = 0, wor = 0;
   side.on.forEach(function (s) {
-    var p = G.S.players[s.id], e = self.eff(s), c = G.CONTRIB[s.pos];
+    var p = G.S.players[s.id], e = self.eff(s), c = G.insContrib(G.CONTRIB[s.pos], s.ins);
     if (s.pos === 'POR') { gk = (p.a.ref * 2 + p.a.han + p.a.one + p.a.aer + p.a.pos + p.a.cnt) / 7 * e; return; }
     var dS = G.avgA(p, ['tck', 'mar', 'pos', 'ant', 'cnt', 'hea', 'str']) * 0.85 + p.a.pac * 0.15;
     var mS = G.avgA(p, ['pas', 'vis', 'dec', 'fir', 'tec', 'tea', 'wor']) * 0.85 + p.a.sta * 0.15;
@@ -138,6 +138,44 @@ G.transitions = function (t, o, ua, ud) {
   var counter = (o.counter ? 0.032 : 0.01) * open * loss * Math.pow(ud.spd / 12, 1.2);
   var behind = o.line === 2 ? 0.02 * (t.pass === 2 ? 2.4 : t.pass === 1 ? 1 : 0.5) * G.clamp((ua.spd - ud.spd + 3) / 5, 0.2, 2) : 0;
   return { press: press, counter: counter, behind: behind };
+};
+
+/* ---------- Indicaciones del DT durante el partido ----------
+   Individuales: 'def' (no subas: defiende más, ataca menos), 'att' (sumate al ataque), 'dri' (encará: busca el uno contra uno).
+   De equipo: atacar a un defensor rival en particular (si es flojo, se lo supera más fácil; si es bueno, cuesta más). */
+G.INS = { '': 'Normal', def: 'No subas', att: 'Sumate al ataque', dri: 'Encará' };
+G.INS_S = { '': 'Normal', def: 'Atrás', att: 'Arriba', dri: 'Encará' };
+G.insContrib = function (c, ins) {
+  if (!ins) return c;
+  if (ins === 'def') return [c[0] * 1.3 + 0.1, c[1], c[2] * 0.55];
+  if (ins === 'att') return [c[0] * 0.7, c[1], c[2] * 1.35 + 0.1];
+  return [c[0], c[1], c[2] * 1.1];
+};
+G.defQ = function (p) { return (p.a.tck + p.a.mar + p.a.pos + p.a.pac) / 4; };
+G.Match.prototype.tgtF = function (aS) {
+  if (aS.tgt == null) return 1;
+  var dS = this.sides[1 - aS.idx], t = null, ds = [];
+  dS.on.forEach(function (s) { if (G.LINE[s.pos] === 'D') { ds.push(G.defQ(G.S.players[s.id])); if (s.id === aS.tgt) t = s; } });
+  if (!t || ds.length < 2) return 1;
+  var avg = ds.reduce(function (a, b) { return a + b; }, 0) / ds.length;
+  var f = G.clamp(Math.pow(avg / Math.max(1, G.defQ(G.S.players[t.id])), 1.5), 0.82, 1.22);
+  return dS.cover === aS.tgt ? 1 + (f - 1) * 0.4 : f; // si el rival le dio ayuda a ese defensor, rinde menos
+};
+/* cambio de esquema en pleno partido: cada jugador de campo va al puesto del nuevo dibujo que mejor le queda */
+G.Match.prototype.changeForm = function (side, form) {
+  var F = G.FORMS[form]; if (!F || form === side.tac.form) return;
+  var gk = side.on.filter(function (s) { return s.pos === 'POR'; })[0], out = side.on.filter(function (s) { return s !== gk; });
+  var slots = F.filter(function (sl) { return sl[0] !== 'POR'; }), pairs = [];
+  out.forEach(function (s, i) { slots.forEach(function (sl, j) { pairs.push([G.ovrAt(G.S.players[s.id], sl[0]), i, j]); }); });
+  pairs.sort(function (a, b) { return b[0] - a[0]; });
+  var uS = {}, uP = {};
+  pairs.forEach(function (pr) { if (uS[pr[2]] || uP[pr[1]]) return; uS[pr[2]] = uP[pr[1]] = 1; var s = out[pr[1]], sl = slots[pr[2]]; s.pos = sl[0]; s.x = sl[1]; s.y = sl[2]; });
+  side.tac.form = form; side.fam = side.club.fam[form] || 30;
+  this.log(this.min, side.idx, 'info', G.esc(side.club.n) + ' cambia el dibujo: pasa a jugar con ' + form + (side.fam < 50 ? ' (un esquema que el equipo trabajó poco)' : '') + '.');
+};
+G.Match.prototype.swapPos = function (side, a, b) {
+  var t = [a.pos, a.x, a.y]; a.pos = b.pos; a.x = b.x; a.y = b.y; b.pos = t[0]; b.x = t[1]; b.y = t[2];
+  this.log(this.min, side.idx, 'info', 'Enroque en ' + G.esc(side.club.n) + ': ' + this.nm(a) + ' pasa a ' + a.pos + ' y ' + this.nm(b) + ' a ' + b.pos + '.');
 };
 
 G.Match.prototype.player = function (s) { return G.S.players[s.id]; };
@@ -206,7 +244,7 @@ G.Match.prototype.endCheck = function () {
 
 G.Match.prototype.pickShooter = function (side, type) {
   return G.wpick(this.outfield(side).filter(function (s) { return !s.rc; }), function (s) {
-    var p = G.S.players[s.id], w = G.SHOOT_W[s.pos];
+    var p = G.S.players[s.id], w = G.SHOOT_W[s.pos] * (s.ins === 'dri' ? 1.6 : s.ins === 'att' ? 1.3 : s.ins === 'def' ? 0.5 : 1);
     if (type === 'cross' || type === 'corner') w = w * 0.6 + (s.pos === 'DFC' ? 0.9 : 0) + (p.a.hea + p.a.jmp) / 20;
     var sk = type === 'long' ? p.a.lon : type === 'cross' || type === 'corner' ? p.a.hea : (p.a.fin + p.a.otb) / 2;
     return w * Math.pow(sk / 10, 2);
@@ -227,10 +265,10 @@ G.Match.prototype.chance = function (at, ua, ud, counter) {
   else if (counter) type = 'counter';
   else type = G.wpick(['through', 'cross', 'long', 'dribble'], function (k) {
     var zw = !aS.plan || !aS.plan.zone || aS.plan.zone === 'auto' ? 1 : aS.plan.zone === 'bandas' ? (k === 'cross' ? 1.3 : k === 'dribble' ? 1.2 : k === 'through' ? 0.85 : 1) : (k === 'through' ? 1.15 : k === 'cross' ? 0.8 : 1);
-    var dt = dS.tac;
+    var dt = dS.tac, dri = aS.on.some(function (s) { return s.ins === 'dri'; }) ? 1.35 : 1;
     // contra un bloque bajo (línea baja) hay poco espacio por adentro: rinden más los centros y los remates de afuera
     var lowB = dt.line === 0 ? 1 : 0, narrow = dt.width === 0 ? 1 : 0;
-    return zw * (k === 'through' ? 1.2 * (1 + 0.3 * (1 - t.width)) * (1 + 0.2 * (1 - t.pass)) * (1 - 0.3 * lowB) * (1 - 0.2 * narrow) : k === 'cross' ? 1.1 * (1 + 0.45 * (t.width - 1)) * (1 + 0.2 * (t.pass - 1)) * (1 + 0.25 * lowB) * (1 + 0.25 * narrow) : k === 'long' ? 0.75 * (1 + 0.4 * lowB) : 0.8);
+    return zw * (k === 'through' ? 1.2 * (1 + 0.3 * (1 - t.width)) * (1 + 0.2 * (1 - t.pass)) * (1 - 0.3 * lowB) * (1 - 0.2 * narrow) : k === 'cross' ? 1.1 * (1 + 0.45 * (t.width - 1)) * (1 + 0.2 * (t.pass - 1)) * (1 + 0.25 * lowB) * (1 + 0.25 * narrow) : k === 'long' ? 0.75 * (1 + 0.4 * lowB) : 0.8 * dri);
   });
   var shooter = this.pickShooter(aS, type), sp = G.S.players[shooter.id];
   var creator = type === 'dribble' || type === 'long' ? null : this.pickCreator(aS, shooter, type);
@@ -243,6 +281,7 @@ G.Match.prototype.chance = function (at, ua, ud, counter) {
   if (type === 'counter' || type === 'press') blockP *= 0.75;
   if (creator) blockP *= 1.1 - G.S.players[creator.id].a.pas / 40;
   if (aS.zoneF && type !== 'long') blockP /= aS.zoneF;
+  var tf = this.tgtF(aS); if (tf !== 1 && type !== 'long' && type !== 'corner') blockP /= tf;
   if (G.rand() < blockP) {
     var defs = dS.on.filter(function (s) { return s.pos !== 'POR' && !s.rc; });
     var dfd = G.wpick(defs, function (s) { var p = G.S.players[s.id]; return G.CONTRIB[s.pos][0] * (p.a.tck + p.a.ant + p.a.pos) / 30; });
@@ -364,7 +403,7 @@ G.Match.prototype.fatigue = function (side) {
   if (side.medF == null) side.medF = 1.3 - (G.sv(side.club, 'MD', 'prev') + G.sv(side.club, 'MD', 'fis')) / 70;
   side.on.slice().forEach(function (s) {
     var p = G.S.players[s.id];
-    var d = (s.pos === 'POR' ? 0.08 : 0.34) * (1.45 - p.a.sta / 20 * 0.8) * mult * (self.min > 90 ? 1.2 : 1);
+    var d = (s.pos === 'POR' ? 0.08 : 0.34) * (1.45 - p.a.sta / 20 * 0.8) * mult * (self.min > 90 ? 1.2 : 1) * (s.ins === 'att' || s.ins === 'dri' ? 1.1 : 1);
     s.cond = Math.max(20, s.cond - d);
     var ip = 0.00011 * (p.hid.inj / 9) * (s.cond < 60 ? 2.2 : 1) * (1 + 0.3 * (t.press - 1)) * side.medF * G.relapseF(p);
     if (!s.inj && G.rand() < ip) {
@@ -435,6 +474,8 @@ G.Match.prototype.aiRead = function (side, idx) {
   if (o.line === 0 && t.pass === 2) { t.pass = 0; t.width = 2; ch.push('toque corto y juego por los costados ante el bloque bajo'); }
   else if (o.line === 0 && t.width < 2) { t.width = 2; ch.push('abre la cancha para buscar centros'); }
   if (o.width === 0 && t.width < 2 && ch.length < 2) { t.width = 2; ch.push('ensancha el ataque'); }
+  var os = this.sides[1 - idx];
+  if (os.tgt != null && side.cover !== os.tgt && this.tgtF(os) > 1.04) { side.cover = os.tgt; ch.push('le da ayuda a ' + G.esc(G.pname(G.S.players[os.tgt])) + ', el sector que le están atacando'); }
   if (ch.length) {
     side.baseMent = t.ment;
     this.log(m, idx, 'info', 'Ajuste táctico en ' + G.esc(side.club.n) + ': ' + ch.join(' y ') + '.');
