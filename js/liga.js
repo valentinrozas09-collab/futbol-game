@@ -7,7 +7,7 @@
    - Clasifican los 8 primeros de cada zona a octavos: 1A-8B, 4B-5A, 2B-7A, 3A-6B, 1B-8A, 4A-5B, 2A-7B, 3B-6A.
      Partido único en cancha del mejor ubicado; empate: penales. Final en cancha neutral, con alargue.
    - Tabla anual: suma los 32 partidos de fase regular. Descienden dos: el último de la tabla anual
-     y el peor promedio (puntos por partido de las últimas tres temporadas en Primera).
+     y el peor promedio (puntos por partido en Primera dentro del ciclo de tres temporadas; se reinicia cada tres).
    PRIMERA NACIONAL: 36 clubes en dos zonas de 18.
    - Todos contra todos ida y vuelta dentro de la zona (34 fechas) y dos fechas interzonales (7 y 25).
    - Final entre los ganadores de zona en cancha neutral: el ganador asciende como campeón.
@@ -47,9 +47,13 @@ G.posOf = function (cid) { var k = G.tkeyOf(cid); return k ? G.posIn(k, cid) : 0
 G.posLabel = function (cid) { var k = G.tkeyOf(cid), n = k ? G.posIn(k, cid) : 0; return n && G.leagueStarted(k) ? n + 'º' : '–'; };
 // texto corto de dónde juega un club: "Primera · Zona A"
 G.divLabel = function (c) { if (c.div === 4 && c.zone) { var tk = G.tkeyOf(c.id) || ''; return G.LEAGUES[4].short + ' · ' + (tk.indexOf('FA2_') === 0 ? 'Campeonato ' : tk.indexOf('FR_') === 0 ? 'Reválida ' : '') + 'Zona ' + (tk.slice(-1) || c.zone); } return c.div <= 1 ? G.LEAGUES[c.div].short + ' · Zona ' + c.zone : G.leagueShort ? G.leagueShort(c) : G.LEAGUES[c.div].short; };
-// promedios: puntos por partido de las últimas tres temporadas en Primera (incluye la actual)
+// promedios: puntos por partido en Primera dentro del ciclo actual de tres temporadas (2026-2028, 2029-2031...).
+// Al empezar cada ciclo todos arrancan de cero.
+G.PROM_Y0 = 2026;
+G.promCycle = function (y) { return Math.floor((y - G.PROM_Y0) / 3); };
+G.promCycleLabel = function () { var a = G.PROM_Y0 + G.promCycle(G.S.year) * 3; return { from: a, to: a + 2, n: G.S.year - a + 1 }; };
 G.promedio = function (cid) {
-  var S = G.S, h = (S.prom && S.prom[cid] || []).slice(-2), an = S.tables.AN && S.tables.AN[cid];
+  var S = G.S, cy = G.promCycle(S.year), h = (S.prom && S.prom[cid] || []).filter(function (x) { return G.promCycle(x.y) === cy && x.y < S.year; }), an = S.tables.AN && S.tables.AN[cid];
   var pts = h.reduce(function (s, x) { return s + x.pts; }, 0) + (an ? an.pts : 0), p = h.reduce(function (s, x) { return s + x.p; }, 0) + (an ? an.p : 0);
   return { pts: pts, p: p, avg: p ? pts / p : 0, seasons: h.length + 1 };
 };
@@ -407,5 +411,7 @@ G.applyMoves = function (mv) {
   // promedios: guardar la temporada de los que siguen en Primera
   S.prom = S.prom || {};
   Object.keys(S.tables.AN).forEach(function (id) { var r = S.tables.AN[id]; (S.prom[id] = S.prom[id] || []).push({ y: S.year, pts: r.pts, p: r.p }); if (S.prom[id].length > 3) S.prom[id].shift(); });
+  // si la temporada que viene abre un ciclo nuevo, los promedios se reinician
+  if (G.promCycle(S.year + 1) !== G.promCycle(S.year)) { S.prom = {}; G.news('Se reinician los promedios: arranca un nuevo ciclo de tres temporadas (' + (S.year + 1) + '-' + (S.year + 3) + ').'); }
   mv.downLPF.forEach(function (id) { delete S.prom[id]; });
 };
