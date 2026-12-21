@@ -169,6 +169,7 @@ G.newWorld = function (managerName) {
   S.clubs.forEach(function (c) { c.wBud = Math.round(G.wageBill(c) * 1.1 / 100) * 100; c.tBud = Math.round(c.bal * 0.35 / 10000) * 10000; G.autoLineup(c); });
   G.setupSeason();
   if (G.applyNamesToSave) G.applyNamesToSave(S);
+  if (G.planMigrate) G.planMigrate();
   return S;
 };
 G.playerBill = function (c) {

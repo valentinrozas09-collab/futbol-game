@@ -111,7 +111,7 @@ G.validateLineupBasic = function (c) {
 /* ---------- Jugar un partido ---------- */
 G.sideFor = function (c, isUser) {
   if (!isUser || !c.xi || c.xi.length !== 11) { if (!isUser) G.autoLineup(c); }
-  return { club: c, xi: c.xi, bench: c.bench, tactic: c.tactic, fam: c.fam[c.tactic.form] || 30, user: isUser, pk: c.pk, fkt: c.fkt };
+  return { club: c, xi: c.xi, bench: c.bench, tactic: c.tactic, fam: c.fam[c.tactic.form] || 30, user: isUser, pk: c.pk, fkt: c.fkt, prep: G.prepOf(c) };
 };
 G.makeMatch = function (fx, live) {
   var S = G.S, h = S.clubs[fx.h], a = S.clubs[fx.a];
@@ -123,6 +123,7 @@ G.makeMatch = function (fx, live) {
 G.applyResult = function (fx, m) {
   var S = G.S;
   fx.done = true; fx.hg = m.score[0]; fx.ag = m.score[1]; fx.pen = m.pen;
+  [S.clubs[fx.h], S.clubs[fx.a]].forEach(function (c) { c.ready = {}; c.prepBonus = 0; }); // la preparación se usa en este partido
   fx.goals = m.ev.filter(function (e) { return e.t === 'goal'; }).map(function (e) { return [e.m, e.s, e.p, e.as]; });
   fx.cards = m.ev.filter(function (e) { return e.t === 'rc' || e.t === 'yc'; }).map(function (e) { return [e.m, e.s, e.p, e.t]; });
   fx.mom = m.mom ? m.mom.id : null;
@@ -283,7 +284,7 @@ G.FOCUS = {
 G.INDIV = { '': 'Según el plan del equipo', 'T': 'Técnica', 'M': 'Mental', 'F': 'Física', 'P': 'Arquero', 'fin': 'Definición', 'pas': 'Pase', 'tck': 'Quite', 'hea': 'Juego aéreo', 'fk': 'Pelota parada' };
 G.INTS = ['Suave', 'Normal', 'Intenso'];
 G.develop = function (p, c) {
-  var tr = c ? c.train : { focus: 'Equilibrado', int: 1 }, rest = tr.focus === 'Descanso';
+  var tr = c ? c.train : { int: 1 }, daysF = G.trainDaysF(c), rest = daysF <= 0;
   var intF = [0.75, 1, 1.25][tr.int], o = G.posRating(p, p.pos) * 5, age = p.age;
   var base = age <= 19 ? 0.16 : age <= 21 ? 0.14 : age <= 23 ? 0.1 : age <= 26 ? 0.05 : age <= 29 ? 0.018 : 0;
   var minF = 0.65 + 0.55 * Math.min(1, p.minsW / 180);
@@ -293,13 +294,13 @@ G.develop = function (p, c) {
   var coachF = 0.8 + (G.sv(c, 'ET', 'tec') + G.sv(c, 'ET', 'men')) / 100;
   if (age <= 21) coachF *= 0.88 + G.sv(c, 'ET', 'yth') / 80;
   var physF = 0.75 + G.sv(c, 'PF', 'fis') / 40;
-  var gain = rest ? 0 : base * G.clamp((p.pa - o) / 6, 0, 1.6) * intF * minF * persF * facF * coachF;
-  var w = G.PW[p.pos], fk = G.FOCUS[tr.focus] || [], ind = p.train;
+  var gain = rest ? 0 : base * G.clamp((p.pa - o) / 6, 0, 1.6) * intF * minF * persF * facF * coachF * daysF;
+  var w = G.PW[p.pos], ind = p.train;
   if (gain > 0) {
     G.ATTRS.forEach(function (at) {
       var k = at[0], g = at[2];
       if (p.pos !== 'POR' && g === 'P') return;
-      var m = (w[k] ? 1 : 0.25) * (fk.indexOf(k) >= 0 ? 1.6 : 1) * (ind === g || ind === k ? 2 : 1) * (g === 'F' ? physF : 1);
+      var m = (w[k] ? 1 : 0.25) * G.trainMult(c, p, k, g) * (g === 'F' ? physF : 1);
       p.a[k] = Math.min(20, p.a[k] + gain / 5 * m * G.rf(0.3, 1.7));
     });
   }
@@ -322,16 +323,14 @@ G.weeklyClub = function (c) {
   var S = G.S, tr = c.train;
   // familiaridad táctica
   Object.keys(c.fam).forEach(function (f) { if (f !== c.tactic.form) c.fam[f] = Math.max(0, c.fam[f] - 1); });
-  c.fam[c.tactic.form] = Math.min(100, (c.fam[c.tactic.form] || 20) + (tr.focus === 'Táctico' ? 9 : 4) * (0.6 + G.sv(c, 'AT', 'tac') / 25));
+  c.fam[c.tactic.form] = Math.min(100, (c.fam[c.tactic.form] || 20) + Math.min(10, 2 + ((c.wk && c.wk._fam) || 0)) * (0.6 + G.sv(c, 'AT', 'tac') / 25));
   var ps = G.squadOf(c);
   if (c.div >= 2) { // minutos de su liga local (no simulada)
     ps.slice().sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 14).forEach(function (p) { if (!p.inj) { p.minsW += 90; p.sharp = Math.min(100, p.sharp + 8); } });
   }
   ps.forEach(function (p) {
     G.develop(p, c);
-    // riesgo de lesión en entrenamiento
-    if (!p.inj && G.rand() < 0.004 * [0.5, 1, 1.8][tr.int] * p.hid.inj / 10 * (1.35 - G.sv(c, 'PF', 'prev') / 30)) G.injure(p, c);
-    if (tr.focus === 'Descanso') p.morale = Math.min(100, p.morale + 2);
+    // el riesgo de lesión en los entrenamientos se calcula día por día según la sesión (entreno.js)
     p.sharp = Math.max(30, p.sharp - 4);
     // felicidad: minutos vs rol prometido
     if (c.id === S.user && p.contract && !p.inj) {
@@ -345,6 +344,7 @@ G.weeklyClub = function (c) {
     p.morale += (65 - p.morale) * 0.05;
     p.value = G.calcValue(p);
   });
+  c.wk = {}; // las sesiones de la semana ya se aplicaron al desarrollo
   G.weeklyFinance(c);
 };
 
@@ -362,6 +362,8 @@ G.simDayMatches = function () {
 G.endDay = function () {
   var S = G.S;
   G.simDayMatches();
+  // sesión de entrenamiento del día de cada club (la del usuario según su planificación)
+  S.clubs.forEach(function (c) { G.dailyTraining(c, S.day); });
   S.day++;
   if (G.preseasonCheck) G.preseasonCheck();
   var o = G.dateOf(S.day);

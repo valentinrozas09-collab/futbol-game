@@ -217,5 +217,6 @@ G.migrate = function (S) {
   // títulos nacionales (Trofeo de Liga, Trofeo de Campeones, Supercopas, Recopa): desde esta temporada
   if (G.natMigrate) G.natMigrate();
   if (G.acadMigrate) G.acadMigrate();
+  if (G.planMigrate) G.planMigrate();
   return S;
 };

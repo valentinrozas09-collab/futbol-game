@@ -42,7 +42,7 @@ G.ZONE_REF = 0.9;
 G.zoneRatio = function (slots) { var z = G.zoneDef(slots); return z.fb / z.cb / G.ZONE_REF; };
 G.Match.prototype.mkSide = function (t, idx) {
   var self = this;
-  var side = { idx: idx, club: t.club, tac: Object.assign({}, t.tactic), on: [], bench: t.bench.slice(), subs: 0, user: !!t.user, fam: t.fam == null ? 80 : t.fam, gone: [] };
+  var side = { idx: idx, club: t.club, tac: Object.assign({}, t.tactic), on: [], bench: t.bench.slice(), subs: 0, user: !!t.user, fam: t.fam == null ? 80 : t.fam, gone: [], prep: t.prep || { A: 1, D: 1, P: 1 } };
   t.xi.forEach(function (s) { side.on.push(self.mkSlot(s.id, s.pos, s.x, s.y)); });
   side.pk = t.pk; side.fkt = t.fkt;
   return side;
@@ -85,6 +85,8 @@ G.Match.prototype.units = function (side) {
   // marca personal: un mediocampista dedicado a seguir a la figura rival aporta menos al juego
   if (side.plan && side.plan.mark) { var mk = side.plan.mark, op = this.sides[1 - side.idx]; if (op.on.some(function (s) { return s.id === mk; })) M *= 0.97; }
   if (side.idx === 0 && !this.opt.neutral) { A *= 1.04; M *= 1.03; }
+  // preparación de la semana (sesiones de ataque, defensa y previa)
+  var pr = side.prep; A *= pr.A * pr.P; D *= pr.D * pr.P; M *= pr.P;
   return { D: D * f, M: M * f, A: A * f, GK: gk, spd: n ? spd / n : 10 };
 };
 

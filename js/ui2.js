@@ -86,20 +86,46 @@ G.FOCUS_TXT = {
   'Táctico': 'Duplica la familiaridad con la formación y trabaja lo mental.', 'Ataque': 'Definición, desmarques y centros.', 'Defensa': 'Marca, quite, colocación y juego aéreo.', 'Descanso': 'Sin progreso, pero recupera moral y frescura.'
 };
 U.vEntreno = function () {
-  var c = U.uc(), tr = c.train, ps = G.squadOf(c).sort(function (a, b) { return G.POS.indexOf(a.pos) - G.POS.indexOf(b.pos); });
+  var S = G.S, c = U.uc(), tr = c.train, ps = G.squadOf(c).sort(function (a, b) { return G.POS.indexOf(a.pos) - G.POS.indexOf(b.pos); });
   var indOpts = function (p) {
     var o = Object.keys(G.INDIV).filter(function (k) { return k !== 'P' || p.pos === 'POR'; }).map(function (k) { return '<option value="' + k + '" ' + (p.train === k ? 'selected' : '') + '>' + G.INDIV[k] + '</option>'; }).join('');
     if (p.pos !== 'POR') o += '<optgroup label="Reconvertir a">' + G.POS.filter(function (q) { return q !== 'POR' && (p.fam[q] || 0) < 20; }).map(function (q) { return '<option value="pos:' + q + '" ' + (p.train === 'pos:' + q ? 'selected' : '') + '>' + G.POS_NAME[q] + '</option>'; }).join('') + '</optgroup>';
     return o;
   };
-  $('#view').innerHTML = '<h2>Entrenamiento</h2><div class="grid2e"><div class="box"><h3>Plan semanal del equipo</h3><div class="row"><label class="small">Enfoque<br><select id="tf">' + Object.keys(G.FOCUS).map(function (k) { return '<option ' + (tr.focus === k ? 'selected' : '') + '>' + k + '</option>'; }).join('') + '</select></label><label class="small">Intensidad<br><select id="ti">' + G.INTS.map(function (k, i) { return '<option value="' + i + '" ' + (tr.int === i ? 'selected' : '') + '>' + k + '</option>'; }).join('') + '</select></label></div><p class="small" id="ftxt">' + G.FOCUS_TXT[tr.focus] + '</p></div>' +
-    '<div class="box"><h3>Cómo crecen los jugadores</h3><p class="small" style="margin:0">El progreso depende de la edad (hasta los 23 crecen rápido), del potencial, de los minutos jugados, del profesionalismo y de las instalaciones del club (' + c.facil + '/20). La intensidad alta acelera el desarrollo pero aumenta lesiones y cansancio. Después de los 30 se pierde físico.</p></div></div>' +
-    '<div class="scroll" style="margin-top:14px"><table><thead><tr><th>Pos</th><th>Jugador</th><th class="num">Edad</th><th class="num">MED</th><th class="num">Evolución</th><th>Entrenamiento individual</th></tr></thead><tbody>' + ps.map(function (p) {
+  // dos semanas desde el lunes actual
+  var wd = G.dateOf(S.day).wd, mon = S.day - ((wd + 6) % 7), days = [];
+  for (var i = 0; i < 14; i++) days.push(mon + i);
+  var oppOf = function (d) { var f = S.fixtures.filter(function (x) { return x.day === d && (x.h === c.id || x.a === c.id); })[0]; return f ? (f.h === c.id ? 'vs ' : 'en cancha de ') + G.esc(S.clubs[f.h === c.id ? f.a : f.h].n) : ''; };
+  var week = function (from) {
+    var nm = 0; for (var k = from; k < from + 7; k++) if (G.autoSession(c, days[k]) === 'PAR') nm++;
+    return '<div class="small mute" style="margin:8px 0 4px">' + (from ? 'Semana próxima' : 'Esta semana') + ' · ' + (nm ? nm + (nm > 1 ? ' partidos' : ' partido') : 'sin partidos') + '</div><table class="plan"><tbody>' + days.slice(from, from + 7).map(function (d) {
+      var auto = G.autoSession(c, d), cur = G.sessionOf(c, d), past = d < S.day, ov = c.planOv[d] && auto !== 'PAR';
+      var cell = auto === 'PAR' ? '<b>Partido</b> <span class="small">' + oppOf(d) + '</span>' : past ? G.SESS[cur].n : '<select data-sday="' + d + '">' + G.SESS_ORDER.map(function (k) { return '<option value="' + k + '" ' + (cur === k ? 'selected' : '') + '>' + G.SESS[k].n + (k === auto ? ' (sugerida)' : '') + '</option>'; }).join('') + '</select>';
+      return '<tr class="' + (d === S.day ? 'me' : '') + '" style="' + (past ? 'opacity:.55' : '') + '"><td style="white-space:nowrap">' + G.fmtDate(d, true).replace(/ \d{4}$/, '') + (ov ? '<br><span class="tag y">cambiada</span>' : '') + '</td><td>' + cell + '</td></tr>';
+    }).join('') + '</tbody></table>';
+  };
+  var wk = c.wk || {}, rd = c.ready || {}, cnt = {};
+  days.slice(0, 7).forEach(function (d) { var k = G.sessionOf(c, d); cnt[k] = (cnt[k] || 0) + 1; });
+  var avail = ps.filter(function (p) { return !p.inj; }), avgLoad = avail.reduce(function (t, p) { return t + (p.load || 0); }, 0) / Math.max(1, avail.length);
+  var over = avail.filter(function (p) { return (p.load || 0) > 7; });
+  var loadCell = function (p) { var l = p.load || 0, col = l > 7 ? 'var(--red)' : l > 5 ? '#c98a00' : 'var(--good)'; return '<span style="color:' + col + ';font-weight:700">' + l.toFixed(1) + '</span>'; };
+  $('#view').innerHTML = '<h2>Entrenamiento</h2><div class="grid2e"><div class="box"><h3>Planificación semanal</h3><p class="small" style="margin-top:0">El cuerpo técnico arma cada día según los partidos de la semana. Podés cambiar cualquier sesión; si querés volver al plan sugerido, usá el botón.</p>' + week(0) + week(7) +
+    '<div class="row" style="margin-top:10px"><label class="small">Intensidad<br><select id="ti">' + G.INTS.map(function (k, i) { return '<option value="' + i + '" ' + (tr.int === i ? 'selected' : '') + '>' + k + '</option>'; }).join('') + '</select></label><span class="sp"></span><button id="preset">Volver al plan sugerido</button></div></div>' +
+    '<div><div class="box"><h3>Efecto de esta semana</h3><ul class="small" style="margin:0;padding-left:18px">' +
+    '<li>Sesiones: ' + G.SESS_ORDER.concat(['PAR']).filter(function (k) { return cnt[k]; }).map(function (k) { return G.SESS[k].s + ' ×' + cnt[k]; }).join(', ') + '.</li>' +
+    '<li>Familiaridad con el ' + c.tactic.form + ': <b>' + Math.round(c.fam[c.tactic.form] || 0) + '%</b> (sube más con trabajo táctico).</li>' +
+    '<li>Preparación para el próximo partido: ataque ' + '★'.repeat(rd.A || 0) + '☆'.repeat(2 - (rd.A || 0)) + ' · defensa ' + '★'.repeat(rd.D || 0) + '☆'.repeat(2 - (rd.D || 0)) + ' · previa ' + '★'.repeat(rd.P || 0) + '☆'.repeat(2 - (rd.P || 0)) + '.</li>' +
+    '<li>Carga promedio del plantel: <b>' + avgLoad.toFixed(1) + '</b>' + (over.length ? ' · <b style="color:var(--red)">Sobrecargados: ' + over.map(function (p) { return G.esc(G.pname(p)); }).join(', ') + '</b> (riesgo de lesión alto: metele recuperación)' : ' · sin sobrecargas') + '.</li></ul></div>' +
+    '<div class="box" style="margin-top:12px"><h3>Trabajo grupal</h3><div class="row">' + Object.keys(G.GRP_LINES).map(function (l) { return '<label class="small">' + G.GRP_LINES[l] + '<br><select data-grp="' + l + '">' + Object.keys(G.GRP_OPTS).map(function (k) { return '<option value="' + k + '" ' + ((c.grp || {})[l] === k ? 'selected' : '') + '>' + G.GRP_OPTS[k] + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div><p class="small mute">Cada línea puede reforzar un aspecto además del plan del día. El individual (abajo) se suma a ambos.</p></div>' +
+    '<div class="box" style="margin-top:12px"><h3>Las sesiones</h3><ul class="small" style="margin:0;padding-left:18px">' + G.SESS_ORDER.map(function (k) { return '<li><b>' + G.SESS[k].n + ':</b> ' + G.SESS[k].txt + '</li>'; }).join('') + '<li>Con carga acumulada mayor a 7 el riesgo de lesión se dispara. La intensidad alta acelera el desarrollo pero suma carga.</li></ul></div></div></div>' +
+    '<div class="scroll" style="margin-top:14px"><table><thead><tr><th>Pos</th><th>Jugador</th><th class="num">Edad</th><th class="num">MED</th><th class="num">Evolución</th><th class="num">Físico</th><th class="num">Carga</th><th>Entrenamiento individual</th></tr></thead><tbody>' + ps.map(function (p) {
       var d = G.ovr(p) - (p.o0 || G.ovr(p));
-      return '<tr><td>' + U.pos(p.pos) + '</td><td class="nm"><a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a> ' + U.status(p) + '</td><td class="num">' + p.age + '</td><td class="num">' + U.ovr(p) + '</td><td class="num" style="color:' + (d > 0 ? 'var(--good)' : d < 0 ? 'var(--red)' : 'inherit') + '">' + (d > 0 ? '+' : '') + d + '</td><td><select data-ind="' + p.id + '">' + indOpts(p) + '</select></td></tr>';
+      return '<tr><td>' + U.pos(p.pos) + '</td><td class="nm"><a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a> ' + U.status(p) + '</td><td class="num">' + p.age + '</td><td class="num">' + U.ovr(p) + '</td><td class="num" style="color:' + (d > 0 ? 'var(--good)' : d < 0 ? 'var(--red)' : 'inherit') + '">' + (d > 0 ? '+' : '') + d + '</td><td class="num">' + Math.round(p.cond) + '%</td><td class="num">' + loadCell(p) + '</td><td><select data-ind="' + p.id + '">' + indOpts(p) + '</select></td></tr>';
     }).join('') + '</tbody></table></div>';
-  $('#tf').onchange = function () { tr.focus = this.value; $('#ftxt').textContent = G.FOCUS_TXT[tr.focus]; };
   $('#ti').onchange = function () { tr.int = +this.value; };
+  $('#preset').onclick = function () { Object.keys(c.planOv).forEach(function (d) { if (+d >= S.day) delete c.planOv[d]; }); U.vEntreno(); U.bindLinks($('#view')); };
+  document.querySelectorAll('[data-sday]').forEach(function (s) { s.onchange = function () { var d = +s.dataset.sday; if (s.value === G.autoSession(c, d)) delete c.planOv[d]; else c.planOv[d] = s.value; U.vEntreno(); U.bindLinks($('#view')); }; });
+  document.querySelectorAll('[data-grp]').forEach(function (s) { s.onchange = function () { c.grp[s.dataset.grp] = s.value; }; });
   document.querySelectorAll('[data-ind]').forEach(function (s) { s.onchange = function () { G.S.players[+s.dataset.ind].train = s.value; }; });
 };
 

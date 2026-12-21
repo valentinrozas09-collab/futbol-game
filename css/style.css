@@ -351,3 +351,7 @@ button.cb:hover{transform:translateY(-1px);background:light-dark(#fff,#21402c)}
 .yact{white-space:nowrap;text-align:right}.yact button{padding:6px 10px}.yact button+button{margin-left:4px}
 .yacts{display:none}
 @media(max-width:640px){.ytab .nm > .small{display:none}.ytab .yact{display:none}.yacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.yacts button{padding:6px 10px;font-size:13px}}
+/* planificación semanal del entrenamiento */
+table.plan{width:100%;table-layout:fixed}
+table.plan td:first-child{width:92px}
+table.plan select{width:100%;max-width:340px}
