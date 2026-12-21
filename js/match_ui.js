@@ -16,6 +16,21 @@ U.applyTalk = function (ids, opt, ctx) {
   });
   return good > bad * 2 ? 'El vestuario reaccionó muy bien: se los ve enchufados.' : bad > good ? 'La charla no cayó bien: varios se muestran nerviosos.' : 'Reacción tibia del plantel.';
 };
+/* Qué planteo conviene ante el estilo que se espera del rival */
+G.styleAdvice = function (ot, ctx) {
+  var a = [];
+  if (ot.pass === 0) a.push('salen jugando corto: una <b>presión alta</b> les puede robar cerca del arco');
+  if (ot.press === 2) a.push('presionan arriba: con <b>pase directo</b> la salteamos y quedan espacios a su espalda');
+  else if (ot.line === 2) a.push('juegan con la línea alta: delanteros rápidos y <b>pase directo</b> los pueden lastimar');
+  if (ot.counter) a.push('esperan para contragolpear: no te abras, <b>pase corto</b> paciente y línea media');
+  else if (G.openness(ot) > 0.6) a.push('se van a abrir: un <b>contragolpe</b> les puede hacer mucho daño');
+  if (ot.line === 0) a.push('se meten atrás: <b>amplitud</b> y centros, o tenencia con pase corto; el pelotazo no les hace nada');
+  if (ot.width === 0) a.push('defienden cerrados por el medio: atacá por los <b>costados</b>');
+  var txt = a.length ? 'Contra su planteo: ' + a.slice(0, 2).join('; ') + '.' : 'No tienen un punto flojo claro en el planteo: pesa más la calidad.';
+  if (ctx === 2) txt += ' Como somos inferiores, una mentalidad más defensiva baja la cantidad de llegadas de los dos y nos acerca al empate.';
+  else if (ctx === 0) txt += ' Como somos favoritos, una mentalidad más ofensiva genera más llegadas: la diferencia de calidad pesa más cuantas más jugadas haya.';
+  return txt;
+};
 U.preMatch = function (fx) {
   var S = G.S, c = U.uc(), home = fx.h === S.user, opp = S.clubs[home ? fx.a : fx.h];
   var issues = G.validateLineup(c);
@@ -25,19 +40,23 @@ U.preMatch = function (fx) {
   var keys = opp.xi.map(function (s) { return S.players[s.id]; }).sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 3);
   var oppPos = opp.div === c.div && G.isLeague(fx.comp) ? G.posLabel(opp.id) : G.leagueShort(opp);
   var tired = c.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return p.cond < 78; });
-  var advice = ctx === 0 ? 'Somos favoritos. Conviene tener la pelota y presionar.' : ctx === 2 ? 'Son superiores en el papel. Un bloque bajo con contragolpe puede sorprenderlos.' : 'Partido parejo: los detalles y la pelota parada van a pesar.';
+  var ot = G.aiTactic(opp, c, !home);
+  var advice = ctx === 0 ? 'Somos favoritos.' : ctx === 2 ? 'Son superiores en el papel.' : 'Partido parejo.';
   var jud = G.sv(c, 'AT', 'jud'), studied = G.agendaDone && G.agendaDone('rival', fx);
   if (studied) jud = Math.max(jud, 16); // el DT analizó al rival en la agenda
   if (jud >= 12) {
-    var ot = opp.tactic;
-    advice += ' Suelen jugar con presión ' + G.TACT_OPTS.press.o[ot.press].toLowerCase() + ', línea ' + G.TACT_OPTS.line.o[ot.line].toLowerCase() + ' y pase ' + G.TACT_OPTS.pass.o[ot.pass].toLowerCase() + '.';
+    advice += ' Esperamos que jueguen con presión ' + G.TACT_OPTS.press.o[ot.press].toLowerCase() + ', línea ' + G.TACT_OPTS.line.o[ot.line].toLowerCase() + ' y pase ' + G.TACT_OPTS.pass.o[ot.pass].toLowerCase() + '.';
     var wk = opp.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return G.LINE[p.pos] === 'D'; }).sort(function (a, b) { return a.a.pac - b.a.pac; })[0];
+    advice += ' ' + G.styleAdvice(ot, ctx);
     if (wk && jud >= 15) advice += ' Su punto débil: ' + G.esc(G.pname(wk)) + ' es lento (velocidad ' + Math.round(wk.a.pac) + '/20).';
-  } else if (jud < 8) advice += ' (Informe superficial: un asistente con mejor lectura de juego daría más detalles.)';
+  } else {
+    advice += ctx === 2 ? ' Cerrarse atrás suele achicar la diferencia.' : ctx === 0 ? ' Salir a buscarlo suele hacer valer la diferencia.' : ' Los detalles van a pesar.';
+    if (jud < 8) advice += ' (Informe superficial: un asistente con mejor lectura de juego, o analizar al rival desde la Agenda, daría más detalles de su planteo.)';
+  }
   advice += studied ? ' (Analizaste al rival en la agenda: informe completo y una pequeña ventaja.)' : ' Podés estudiarlo a fondo desde la Agenda del DT.';
   if (keys[0] && keys[0].a.pac >= 15) advice += ' Ojo con la velocidad de ' + G.esc(G.pname(keys[0])) + ': una línea alta puede sufrir.';
   var html = '<div class="mdh">' + U.crest(S.clubs[fx.h], 46) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</div><h2 style="margin:0">' + G.esc(S.clubs[fx.h].n) + ' vs ' + G.esc(S.clubs[fx.a].n) + '</h2></div>' + U.crest(S.clubs[fx.a], 46) + '<button class="x">✕</button></div><div class="mdb">';
-  html += '<div class="grid2e"><div class="box"><h3>Informe del asistente</h3><p class="small">Rival: <b>' + G.esc(opp.n) + '</b> (' + (U.hasForm(opp.id) ? (oppPos === '–' ? '' : oppPos + ', ') + 'forma ' + U.formHtml(opp.id) : (oppPos === '–' ? '' : oppPos + ', ') + 'sin partidos') + ') juega con <b>' + opp.tactic.form + '</b>, mentalidad ' + G.TACT_OPTS.ment.o[opp.tactic.ment].toLowerCase() + '.</p><p class="small">Fuerza estimada: nosotros <b>' + ms.toFixed(1) + '</b> · ellos <b>' + os.toFixed(1) + '</b>.</p><p class="small">Jugadores a vigilar: ' + keys.map(function (p) { return '<a data-p="' + p.id + '">' + G.esc(G.pname(p)) + '</a> (' + p.pos + ')'; }).join(', ') + '.</p><p class="small"><b>Consejo:</b> ' + advice + '</p>' + (tired.length ? '<p class="small" style="color:var(--red)">Llegan cansados: ' + tired.map(function (p) { return G.esc(G.pname(p)) + ' ' + Math.round(p.cond) + '%'; }).join(', ') + '.</p>' : '') + (issues.length ? '<div class="note err small">' + issues.map(G.esc).join('<br>') + '</div>' : '') + '</div>';
+  html += '<div class="grid2e"><div class="box"><h3>Informe del asistente</h3><p class="small">Rival: <b>' + G.esc(opp.n) + '</b> (' + (U.hasForm(opp.id) ? (oppPos === '–' ? '' : oppPos + ', ') + 'forma ' + U.formHtml(opp.id) : (oppPos === '–' ? '' : oppPos + ', ') + 'sin partidos') + ') juega con <b>' + opp.tactic.form + '</b>' + (jud >= 12 ? ', estilo <b>' + G.esc(G.clubStyle(opp).toLowerCase()) + '</b>, mentalidad ' + G.TACT_OPTS.ment.o[ot.ment].toLowerCase() : '') + '.</p><p class="small">Fuerza estimada: nosotros <b>' + ms.toFixed(1) + '</b> · ellos <b>' + os.toFixed(1) + '</b>.</p><p class="small">Jugadores a vigilar: ' + keys.map(function (p) { return '<a data-p="' + p.id + '">' + G.esc(G.pname(p)) + '</a> (' + p.pos + ')'; }).join(', ') + '.</p><p class="small"><b>Consejo:</b> ' + advice + '</p>' + (tired.length ? '<p class="small" style="color:var(--red)">Llegan cansados: ' + tired.map(function (p) { return G.esc(G.pname(p)) + ' ' + Math.round(p.cond) + '%'; }).join(', ') + '.</p>' : '') + (issues.length ? '<div class="note err small">' + issues.map(G.esc).join('<br>') + '</div>' : '') + '</div>';
   html += '<div class="box"><h3>Charla previa</h3><div class="row">' + G.TALKS.pre.map(function (t, i) { return '<button data-tk="' + i + '">' + t[0] + '</button>'; }).join('') + '</div><div id="tkr"></div><h3 style="margin-top:14px">Tu once (' + c.tactic.form + ')</h3><p class="small">' + c.xi.map(function (s) { return G.esc(G.S.players[s.id].ln); }).join(', ') + '</p><button id="tt">Ir a Táctica</button></div></div>';
   html += U.planHtml(fx, c, opp, jud);
   html += '<div class="row mact" style="margin-top:14px;justify-content:flex-end"><button id="quick">Resultado rápido</button><button class="pri" id="live">Jugar en vivo</button></div></div>';

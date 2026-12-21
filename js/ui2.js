@@ -11,14 +11,6 @@ G.refit = function (c, ids) {
   for (var i = 0; i < form.length; i++) if (!xi[i]) { var sq = G.squadOf(c).filter(function (p) { return G.available(p) && !uP[p.id]; }).sort(function (a, b) { return G.ovrAt(b, form[i][0]) - G.ovrAt(a, form[i][0]); })[0]; if (sq) { uP[sq.id] = 1; xi[i] = { id: sq.id, pos: form[i][0], x: form[i][1], y: form[i][2] }; } }
   c.xi = xi.filter(Boolean); c.bench = (c.bench || []).filter(function (id) { return !uP[id]; });
 };
-G.PRESETS = {
-  'Equilibrado': { ment: 2, press: 1, tempo: 1, width: 1, line: 1, pass: 1, counter: 0 },
-  'Posesión': { ment: 2, press: 1, tempo: 0, width: 1, line: 2, pass: 0, counter: 0 },
-  'Presión alta': { ment: 3, press: 2, tempo: 2, width: 1, line: 2, pass: 1, counter: 0 },
-  'Contragolpe': { ment: 1, press: 0, tempo: 2, width: 1, line: 0, pass: 2, counter: 1 },
-  'Por las bandas': { ment: 3, press: 1, tempo: 1, width: 2, line: 1, pass: 1, counter: 0 },
-  'Cerrar el partido': { ment: 0, press: 0, tempo: 0, width: 0, line: 0, pass: 1, counter: 1 }
-};
 U.vTactica = function () {
   var c = U.uc(), S = G.S;
   if (!c.xi || !c.xi.length) G.autoLineup(c);

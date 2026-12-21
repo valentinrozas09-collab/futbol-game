@@ -101,6 +101,17 @@ G.TACT_OPTS = {
   pass: { n: 'Estilo de pase', o: ['Corto', 'Mixto', 'Directo'] },
   counter: { n: 'Contraataque', o: ['No', 'Sí'] }
 };
+/* Estilos de juego (botones de Táctica y estilos de los clubes de la máquina) */
+G.PRESETS = {
+  'Equilibrado': { ment: 2, press: 1, tempo: 1, width: 1, line: 1, pass: 1, counter: 0 },
+  'Posesión': { ment: 2, press: 1, tempo: 0, width: 1, line: 2, pass: 0, counter: 0 },
+  'Presión alta': { ment: 3, press: 2, tempo: 2, width: 1, line: 2, pass: 1, counter: 0 },
+  'Contragolpe': { ment: 1, press: 0, tempo: 2, width: 1, line: 0, pass: 2, counter: 1 },
+  'Por las bandas': { ment: 3, press: 1, tempo: 1, width: 2, line: 1, pass: 1, counter: 0 },
+  'Juego directo': { ment: 2, press: 1, tempo: 2, width: 1, line: 1, pass: 2, counter: 0 },
+  'Bloque bajo': { ment: 1, press: 0, tempo: 1, width: 0, line: 0, pass: 1, counter: 0 },
+  'Cerrar el partido': { ment: 0, press: 0, tempo: 0, width: 0, line: 0, pass: 1, counter: 1 }
+};
 G.defaultTactic = function (form) { return { form: form || '4-4-2', ment: 2, press: 1, tempo: 1, width: 1, line: 1, pass: 1, counter: 0 }; };
 
 /* ---------- Valoración de un jugador ---------- */

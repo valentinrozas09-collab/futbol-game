@@ -77,17 +77,57 @@ G.Match.prototype.units = function (side) {
   });
   var t = side.tac, ment = t.ment - 2, f = 0.88 + 0.12 * Math.min(100, side.fam) / 100;
   var D = d / G.NORM[0], M = m / G.NORM[1], A = a / G.NORM[2];
-  A *= 1 + 0.07 * ment; D *= 1 - 0.045 * ment;
-  M *= 1 + 0.045 * (t.press - 1) * (wor / Math.max(1, side.on.length) / 12);
-  M *= 1 + 0.03 * (t.line - 1);
-  D *= 1 - 0.02 * (t.line - 1);
-  if (t.counter) { M *= 0.96; }
+  // la mentalidad mueve poco la calidad de cada línea: su efecto principal está en cuántas llegadas hay (ver G.styleRate)
+  A *= 1 + 0.03 * ment; D *= 1 - 0.03 * ment;
+  M *= 1 + 0.035 * (t.press - 1) * (wor / Math.max(1, side.on.length) / 12);
   // marca personal: un mediocampista dedicado a seguir a la figura rival aporta menos al juego
   if (side.plan && side.plan.mark) { var mk = side.plan.mark, op = this.sides[1 - side.idx]; if (op.on.some(function (s) { return s.id === mk; })) M *= 0.97; }
-  if (side.idx === 0 && !this.opt.neutral) { A *= 1.04; M *= 1.03; }
+  if (side.idx === 0 && !this.opt.neutral) { A *= 1.07; M *= 1.03; D *= 1.03; }
   // preparación de la semana (sesiones de ataque, defensa y previa)
   var pr = side.prep; A *= pr.A * pr.P; D *= pr.D * pr.P; M *= pr.P;
   return { D: D * f, M: M * f, A: A * f, GK: gk, spd: n ? spd / n : 10 };
+};
+
+/* ---------- Estilos de juego: cada decisión tiene a quién le gana y contra quién sufre ----------
+   - Mentalidad: más ofensiva = más llegadas propias, pero también deja más espacio (más llegadas del rival).
+     Es sobre todo una decisión de riesgo: el inferior quiere un partido cerrado; el que va perdiendo, uno abierto.
+   - Pase corto: más posesión y llegadas más limpias, pero ante presión alta pierde pelotas cerca de su arco.
+   - Pase directo: menos posesión, salta la presión y castiga las líneas altas; se estrella contra un bloque bajo.
+   - Presión alta: recupera arriba ante salidas cortas, pero cansa y deja espacios a la espalda.
+   - Línea baja (bloque bajo): cierra los pases filtrados y las contras, pero sufre centros, remates de afuera y la posesión rival.
+   - Contraataque: renuncia a la pelota y castiga a los rivales abiertos (mentalidad ofensiva, línea alta).
+   - Amplitud: ancho contra una defensa estrecha llegan los centros; estrecho contra una defensa abierta, los pases por adentro. */
+G.openness = function (t) { return 0.55 * (t.ment - 2) + 0.55 * (t.line - 1) + 0.2 * (t.width - 1) + 0.15 * (t.tempo - 1); };
+G.possTilt = function (t, o) {
+  var v = -0.032 * (t.pass - 1) - 0.02 * (t.tempo - 1) - (t.counter ? 0.035 : 0) - 0.015 * (1 - t.line);
+  if (t.press === 2) v += o.pass === 2 ? 0 : 0.015;
+  return v;
+};
+G.styleRate = function (t, o) {
+  var r = (1 + 0.085 * (t.ment - 2)) * (1 + 0.08 * (o.ment - 2)) * (1 + 0.06 * (t.tempo - 1));
+  // presión del rival: la baja da tiempo para pensar; la alta asfixia a quien sale jugando, pero un pase directo la saltea
+  if (o.press === 0) r *= 1.05;
+  if (o.press === 2) r *= t.pass === 2 ? 1.15 : t.pass === 1 ? 1.05 : 0.93;
+  if (t.pass === 2) r *= o.line === 0 ? 0.86 : 1.07;
+  if (t.pass === 0) r *= o.line === 0 ? 0.97 : 0.95;
+  if (o.line === 0) r *= t.width === 2 ? 1.06 : 0.97; // bloque bajo: menos llegadas, salvo con centros desde los costados...
+  if (t.line === 0) r *= 0.9; // ...y el que se mete atrás también llega menos
+  if (t.width === 2) r *= o.width === 0 ? 1.1 : 1.04;
+  if (t.width === 0) r *= o.width === 2 ? 1.06 : 0.97;
+  if (o.width === 0 && t.width >= 1) r *= 1.08; // una defensa estrecha regala los costados
+  if (t.counter) r *= 0.92;    // el que espera para contraatacar ataca con menos gente
+  return r * 0.86;
+};
+G.transitions = function (t, o, ua, ud) {
+  // t: táctica del que tiene la pelota; o: la del que defiende (ud: sus unidades, ua: las del que ataca)
+  var risk = t.pass === 0 ? 1.8 : t.pass === 1 ? 1 : 0.35;
+  var press = (o.press === 2 ? 0.032 : o.press === 1 ? 0.004 : 0) * risk * (1 - 0.15 * (t.tempo - 1));
+  var open = Math.max(0.1, 1 + 0.9 * G.openness(t));
+  // la tenencia paciente (pase corto, ritmo lento) pierde pocas pelotas: deja poco para contragolpear
+  var loss = (t.pass === 0 ? 0.65 : t.pass === 2 ? 1.2 : 1) * (1 + 0.15 * (t.tempo - 1));
+  var counter = (o.counter ? 0.032 : 0.01) * open * loss * Math.pow(ud.spd / 12, 1.2);
+  var behind = o.line === 2 ? 0.02 * (t.pass === 2 ? 2.4 : t.pass === 1 ? 1 : 0.5) * G.clamp((ua.spd - ud.spd + 3) / 5, 0.2, 2) : 0;
+  return { press: press, counter: counter, behind: behind };
 };
 
 G.Match.prototype.player = function (s) { return G.S.players[s.id]; };
@@ -103,7 +143,7 @@ G.Match.prototype.step = function () {
   // posesión
   var ph = Math.pow(u[0].M, 1.5), pa = Math.pow(u[1].M, 1.5);
   var sh = ph / (ph + pa);
-  sh += 0.035 * ((1 - H.tac.pass) - (1 - A.tac.pass)) + (A.tac.counter ? 0.03 : 0) - (H.tac.counter ? 0.03 : 0);
+  sh += G.possTilt(H.tac, A.tac) - G.possTilt(A.tac, H.tac);
   sh = G.clamp(sh, 0.25, 0.75);
   var at = G.rand() < sh ? 0 : 1, df = 1 - at;
   this.st[at].pos++;
@@ -111,14 +151,22 @@ G.Match.prototype.step = function () {
   this.flow = (this.flow || 0) * 0.85 + (at === 0 ? 1 : -1) * 0.15;
   var aS = this.sides[at], dS = this.sides[df], ua = u[at], ud = u[df];
   var t = aS.tac;
-  var rate = 0.245 * (1 + 0.06 * (t.ment - 2)) * (1 + 0.1 * (t.tempo - 1)) * (1 + 0.05 * (dS.tac.tempo - 1)) * (1 - 0.04 * (dS.tac.press - 1));
+  // quien tiene menos la pelota la usa más vertical: cada posesión vale algo más (y la del dominador algo menos)
+  var shA = at === 0 ? sh : 1 - sh;
+  var rate = 0.245 * G.styleRate(t, dS.tac) * Math.pow(0.5 / shA, 0.35);
   var ratio = ua.A / Math.max(1, ud.D);
   var pc = rate * Math.pow(ratio, 1.15);
-  // contra: el equipo que defiende con contraataque castiga si es veloz
-  var counterChance = false;
-  if (dS.tac.counter && G.rand() < 0.035 * (ud.spd / 12) * (1 + 0.15 * (t.ment - 2))) { at = df; df = 1 - at; aS = this.sides[at]; dS = this.sides[df]; ua = u[at]; ud = u[df]; counterChance = true; pc = 1; }
-  // línea alta castigada por velocidad rival
-  if (!counterChance && dS.tac.line === 2 && G.rand() < 0.02 * Math.max(0, ua.spd - ud.spd + 2) / 4) { pc = 1; counterChance = true; }
+  var counterChance = false, rv = G.rand(), tr = G.transitions(t, dS.tac, ua, ud);
+  if (rv < tr.press) {
+    // presión alta: el que defiende roba arriba ante una salida corta y ataca con el arco cerca
+    at = df; df = 1 - at; aS = this.sides[at]; dS = this.sides[df]; ua = u[at]; ud = u[df]; counterChance = 'press'; pc = 1;
+  } else if (rv < tr.press + tr.counter) {
+    // contragolpe: castiga a un rival abierto (mentalidad y línea altas), más si el que contraataca es veloz
+    at = df; df = 1 - at; aS = this.sides[at]; dS = this.sides[df]; ua = u[at]; ud = u[df]; counterChance = true; pc = 1;
+  } else if (rv < tr.press + tr.counter + tr.behind) {
+    // pelota a la espalda de una línea alta (sobre todo con pase directo y delanteros rápidos)
+    pc = 1; counterChance = true;
+  }
   this.lastAt = at; // quién tiene la pelota este minuto (la usa la cancha animada)
   if (G.rand() < pc) this.chance(at, ua, ud, counterChance);
   // faltas
@@ -165,15 +213,24 @@ G.Match.prototype.pickCreator = function (side, shooter, type) {
 G.Match.prototype.chance = function (at, ua, ud, counter) {
   var aS = this.sides[at], dS = this.sides[1 - at], t = aS.tac, m = this.min;
   var type;
-  if (counter) type = 'counter';
+  if (counter === 'press') type = 'press';
+  else if (counter) type = 'counter';
   else type = G.wpick(['through', 'cross', 'long', 'dribble'], function (k) {
     var zw = !aS.plan || !aS.plan.zone || aS.plan.zone === 'auto' ? 1 : aS.plan.zone === 'bandas' ? (k === 'cross' ? 1.3 : k === 'dribble' ? 1.2 : k === 'through' ? 0.85 : 1) : (k === 'through' ? 1.15 : k === 'cross' ? 0.8 : 1);
-    return zw * (k === 'through' ? 1.2 * (1 + 0.3 * (1 - t.width)) * (1 + 0.2 * (1 - t.pass)) : k === 'cross' ? 1.1 * (1 + 0.45 * (t.width - 1)) * (1 + 0.2 * (t.pass - 1)) : k === 'long' ? 0.75 : 0.8);
+    var dt = dS.tac;
+    // contra un bloque bajo (línea baja) hay poco espacio por adentro: rinden más los centros y los remates de afuera
+    var lowB = dt.line === 0 ? 1 : 0, narrow = dt.width === 0 ? 1 : 0;
+    return zw * (k === 'through' ? 1.2 * (1 + 0.3 * (1 - t.width)) * (1 + 0.2 * (1 - t.pass)) * (1 - 0.3 * lowB) * (1 - 0.2 * narrow) : k === 'cross' ? 1.1 * (1 + 0.45 * (t.width - 1)) * (1 + 0.2 * (t.pass - 1)) * (1 + 0.25 * lowB) * (1 + 0.25 * narrow) : k === 'long' ? 0.75 * (1 + 0.4 * lowB) : 0.8);
   });
   var shooter = this.pickShooter(aS, type), sp = G.S.players[shooter.id];
   var creator = type === 'dribble' || type === 'long' ? null : this.pickCreator(aS, shooter, type);
   // intento de corte defensivo
   var blockP = G.clamp(0.36 * Math.pow(ud.D / Math.max(1, ua.A), 1.2), 0.12, 0.6);
+  // bloque bajo: cierra los pases filtrados y las gambetas; una defensa estrecha también, pero deja los costados
+  var dtc = dS.tac;
+  if (type === 'through' || type === 'dribble') blockP *= 1 + 0.18 * (dtc.line === 0) + 0.1 * (dtc.width === 0) - 0.04 * (dtc.width === 2);
+  if (type === 'cross') blockP *= 1 - 0.1 * (dtc.width === 0) + 0.08 * (dtc.width === 2);
+  if (type === 'counter' || type === 'press') blockP *= 0.75;
   if (creator) blockP *= 1.1 - G.S.players[creator.id].a.pas / 40;
   if (aS.zoneF && type !== 'long') blockP /= aS.zoneF;
   if (G.rand() < blockP) {
@@ -185,13 +242,14 @@ G.Match.prototype.chance = function (at, ua, ud, counter) {
     return;
   }
   if (creator) creator.kp++;
-  var base = { through: 0.13, cross: 0.065, long: 0.025, dribble: 0.08, counter: 0.18 }[type];
+  var base = { through: 0.13, cross: 0.065, long: 0.025, dribble: 0.08, counter: 0.18, press: 0.15 }[type];
   var skill = type === 'long' ? sp.a.lon : type === 'cross' ? (sp.a.hea * 0.6 + sp.a.jmp * 0.4) : type === 'dribble' ? (sp.a.dri + sp.a.fin) / 2 : (sp.a.fin * 0.6 + sp.a.cmp * 0.4);
   var cq = creator ? (type === 'cross' ? G.S.players[creator.id].a.cro : (G.S.players[creator.id].a.pas + G.S.players[creator.id].a.vis) / 2) : 11;
   var xg = base * Math.pow(skill / 11, 1.1) * Math.pow(cq / 11, 0.4) * Math.pow(ua.A / Math.max(1, ud.D), 0.3) * this.eff(shooter) * 0.92;
   // zona de ataque elegida: el equipo carga el área en los centros por afuera, y las jugadas por la zona floja del rival salen más limpias
   var zn = aS.plan && aS.plan.zone, inZone = zn === 'bandas' ? type === 'cross' || type === 'dribble' : zn === 'centro' ? type === 'through' : false;
   if (zn === 'bandas' && type === 'cross') xg *= 1.3;
+  if (type === 'cross' && t.width === 2) xg *= dS.tac.line === 0 || dS.tac.width === 0 ? 1.25 : 1.1; // mucha gente llegando al área
   if (inZone && aS.zoneF) xg *= Math.pow(aS.zoneF, 0.7);
   xg = G.clamp(xg, 0.01, 0.8);
   this.shot(at, shooter, creator, xg, type);
@@ -210,6 +268,7 @@ G.Match.prototype.shot = function (at, shooter, creator, xg, type) {
     cross: (C ? C + ' tira el centro y ' + N + ' cabecea... ' : N + ' cabecea en el área... '),
     long: N + ' prueba desde afuera del área... ',
     dribble: N + ' encara, se saca de encima a su marcador y remata... ',
+    press: 'Presión arriba de ' + G.esc(aS.club.n) + ': roban en la salida' + (C ? ' y ' + C + ' la deja para ' + N : ' y ' + N + ' queda mano a mano') + '... ',
     counter: 'Contragolpe letal de ' + G.esc(aS.club.n) + (C ? ', ' + C + ' habilita a ' + N : ', ' + N + ' se va solo') + '... ',
     corner: N + ' se eleva en el córner... ', fk: N + ' le pega al tiro libre... ', pen: N + ' frente a la pelota... '
   }[type] || N + ' remata... ';
@@ -354,9 +413,27 @@ G.Match.prototype.aiSubs = function (side) {
     if (inId != null) this.sub(side, s, inId, s.pos);
   }
 };
+/* El DT rival lee el partido: si tu planteo lo está castigando, corrige (mejor cuanto mejor lee el juego su cuerpo técnico) */
+G.Match.prototype.aiRead = function (side, idx) {
+  var m = this.min, t = side.tac, o = this.sides[1 - idx].tac, ch = [];
+  var jud = G.sv(side.club, 'AT', 'jud'), self = this;
+  if (G.rand() > 0.25 + jud / 26) return;
+  if (o.press === 2 && t.pass === 0) { t.pass = 2; ch.push('pase directo para saltar la presión'); }
+  else if (o.line === 2 && t.pass < 2 && side.on.length && this.units(side).spd >= this.units(this.sides[1 - idx]).spd) { t.pass = 2; ch.push('pelotazos a la espalda de la defensa'); }
+  if (o.counter && G.openness(t) > 0.5) { t.line = Math.max(0, t.line - 1); if (t.ment > 2) t.ment--; ch.push('se ordena para no regalar contras'); }
+  if (o.line === 0 && t.pass === 2) { t.pass = 0; t.width = 2; ch.push('toque corto y juego por los costados ante el bloque bajo'); }
+  else if (o.line === 0 && t.width < 2) { t.width = 2; ch.push('abre la cancha para buscar centros'); }
+  if (o.width === 0 && t.width < 2 && ch.length < 2) { t.width = 2; ch.push('ensancha el ataque'); }
+  if (ch.length) {
+    side.baseMent = t.ment;
+    this.log(m, idx, 'info', 'Ajuste táctico en ' + G.esc(side.club.n) + ': ' + ch.join(' y ') + '.');
+    self.tacMsg = { m: m, s: idx };
+  }
+};
 G.Match.prototype.aiAdjust = function (side, idx) {
   if (side.user) return;
   var tt = this.tot(), diff = tt[idx] - tt[1 - idx], m = this.min;
+  if (m === 30 || m === 55 || m === 72) this.aiRead(side, idx);
   if (!side.baseMent && side.baseMent !== 0) side.baseMent = side.tac.ment;
   if (m >= 65 && diff < 0) side.tac.ment = Math.min(4, side.baseMent + (m >= 80 ? 2 : 1));
   else if (m >= 75 && diff > 0) side.tac.ment = Math.max(0, side.baseMent - 1);

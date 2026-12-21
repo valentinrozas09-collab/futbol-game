@@ -113,12 +113,38 @@ G.sideFor = function (c, isUser) {
   if (!isUser || !c.xi || c.xi.length !== 11) { if (!isUser) G.autoLineup(c); }
   return { club: c, xi: c.xi, bench: c.bench, tactic: c.tactic, fam: c.fam[c.tactic.form] || 30, user: isUser, pk: c.pk, fkt: c.fkt, prep: G.prepOf(c) };
 };
+/* ---------- Estilo de los clubes de la máquina ----------
+   Cada club tiene un estilo propio (según su peso en la categoría y su historia) y lo adapta a cada rival:
+   el grande sale a buscar, el chico se cierra. Así ningún planteo del usuario sirve contra todos. */
+G.clubStyle = function (c) {
+  if (c.style && G.PRESETS[c.style]) return c.style;
+  var S = G.S, same = S.clubs.filter(function (x) { return x.div === c.div; }).sort(function (a, b) { return b.rep - a.rep; });
+  var q = same.length > 1 ? same.indexOf(c) / (same.length - 1) : 0.5, hsh = (c.id * 7919 + 13) % 6;
+  var pool = q < 0.3 ? ['Posesión', 'Presión alta', 'Posesión', 'Por las bandas', 'Presión alta', 'Equilibrado']
+    : q < 0.7 ? ['Equilibrado', 'Por las bandas', 'Juego directo', 'Presión alta', 'Contragolpe', 'Posesión']
+    : ['Contragolpe', 'Bloque bajo', 'Juego directo', 'Contragolpe', 'Equilibrado', 'Bloque bajo'];
+  c.style = pool[hsh];
+  return c.style;
+};
+G.aiTactic = function (c, opp, home) {
+  var t = Object.assign({}, G.PRESETS[G.clubStyle(c)], { form: c.tactic.form });
+  if (!opp) return t;
+  var d = G.clubStrength(c) - G.clubStrength(opp) + (home ? 1.5 : -1.5);
+  if (d <= -7) { t.ment = Math.min(t.ment, 1); t.line = 0; t.press = 0; if (t.pass === 0) t.pass = 1; t.counter = 1; }
+  else if (d <= -3.5) { t.ment = Math.max(0, t.ment - 1); if (t.line === 2) t.line = 1; }
+  else if (d >= 7) { t.ment = Math.min(4, t.ment + 1); t.counter = 0; if (t.line === 0) t.line = 1; }
+  else if (d >= 3.5 && t.ment < 3) t.ment++;
+  return t;
+};
 G.makeMatch = function (fx, live) {
   var S = G.S, h = S.clubs[fx.h], a = S.clubs[fx.a];
   if (h.id === S.user) G.validateLineup(h); else G.autoLineup(h);
   if (a.id === S.user) G.validateLineup(a); else G.autoLineup(a);
   var plan = G.planFor ? G.planFor(fx) : null;
-  return new G.Match(G.sideFor(h, h.id === S.user), G.sideFor(a, a.id === S.user), { live: live, ko: fx.ko, noET: fx.noET, agg: fx.leg === 2 ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.venue || (fx.neutral ? 'Estadio Nacional' : h.stadium), plan: plan });
+  var sh = G.sideFor(h, h.id === S.user), sa = G.sideFor(a, a.id === S.user);
+  if (!sh.user) sh.tactic = G.aiTactic(h, a, !fx.neutral);
+  if (!sa.user) sa.tactic = G.aiTactic(a, h, false);
+  return new G.Match(sh, sa, { live: live, ko: fx.ko, noET: fx.noET, agg: fx.leg === 2 ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.venue || (fx.neutral ? 'Estadio Nacional' : h.stadium), plan: plan });
 };
 G.applyResult = function (fx, m) {
   var S = G.S;
