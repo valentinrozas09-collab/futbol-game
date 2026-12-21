@@ -439,7 +439,15 @@ G.weeklyClub = function (c) {
 };
 
 /* ---------- Avance diario ---------- */
-G.dayMatches = function (day) { return G.S.fixtures.filter(function (f) { return f.day === day && !f.done; }); };
+G.dayMatches = function (day) {
+  var S = G.S;
+  return S.fixtures.filter(function (f) {
+    if (f.day !== day || f.done) return false;
+    // protección: un partido sin uno de los dos clubes se anula en vez de trabar el juego
+    if (!S.clubs[f.h] || !S.clubs[f.a]) { f.done = true; f.cancel = true; if (window.console) console.warn('Partido anulado (club inexistente)', f); return false; }
+    return true;
+  });
+};
 G.userMatchToday = function () { var S = G.S; return G.dayMatches(S.day).filter(function (f) { return f.h === S.user || f.a === S.user; })[0]; };
 G.simDayMatches = function () {
   var S = G.S;
