@@ -71,7 +71,7 @@ G.PRESS = [
 G.pressQuestion = function (fx) {
   var S = G.S, c = S.clubs[S.user], opp = S.clubs[fx.h === S.user ? fx.a : fx.h];
   var diff = G.clubStrength(c) - G.clubStrength(opp) + (fx.h === S.user ? 1.5 : -1.5);
-  var last = S.fixtures.filter(function (f) { return f.done && !f.cancel && (f.h === S.user || f.a === S.user); }).sort(function (a, b) { return b.day - a.day; }).slice(0, 4);
+  var last = S.fixtures.filter(function (f) { return f.done && !f.cancel && f.comp !== 'AMI' && (f.h === S.user || f.a === S.user); }).sort(function (a, b) { return b.day - a.day; }).slice(0, 4);
   var res = last.map(function (f) { var gf = f.h === S.user ? f.hg : f.ag, ga = f.h === S.user ? f.ag : f.hg, w = f.winner != null ? (f.winner === S.user ? 1 : -1) : gf > ga ? 1 : gf < ga ? -1 : 0; return w; });
   var noWin = res.length >= 3 && res.slice(0, 3).every(function (x) { return x <= 0; });
   var streak = res.length >= 3 && res.slice(0, 3).every(function (x) { return x > 0; });
@@ -125,32 +125,78 @@ G.PRESEASON = {
   gira: { n: 'Gira de amistosos en el exterior', d: 'Partidos ante rivales de nivel y un ingreso extra para el club. Buen ritmo y buen clima, pero poco trabajo táctico y algún golpe.' },
   equilibrada: { n: 'Plan equilibrado', d: 'Un poco de todo, sin riesgos.' }
 };
+/* La pretemporada dura desde el 2 de enero hasta el primer partido oficial: el plan se aplica semana a semana
+   (no de un clic) y en el medio se juegan amistosos. Al empezar cada temporada el equipo arranca con poco ritmo
+   y con la familiaridad táctica en baja (vacaciones, altas y bajas). */
+G.PRE_WEEK = { // efecto por semana (hasta 5 semanas)
+  fisica: { sharp: 14, fam: 1.5, mor: -0.5, inj: 0.02 },
+  tactica: { sharp: 6, fam: 6, mor: 0, inj: 0 },
+  gira: { sharp: 10, fam: 1, mor: 1, inj: 0.012 },
+  equilibrada: { sharp: 9, fam: 3, mor: 0, inj: 0.004 }
+};
+G.firstOfficial = function () {
+  var S = G.S; return S.fixtures.filter(function (f) { return f.comp !== 'AMI' && (f.h === S.user || f.a === S.user); }).sort(function (a, b) { return a.day - b.day; })[0] || null;
+};
+G.seasonReset = function () {
+  var S = G.S;
+  S.clubs.forEach(function (c) { var f = c.tactic.form; c.fam[f] = Math.round(Math.max(35, (c.fam[f] || 50) * 0.6)); });
+  Object.keys(S.players).forEach(function (id) { var p = S.players[id]; p.sharp = Math.min(p.sharp, 45); });
+};
 G.preseasonMsg = function () {
   var S = G.S; if (S.user < 0) return;
   var c = S.clubs[S.user], fee = G.giraFee(c);
-  S.preseason = { y: S.year, done: false };
-  G.msg('Preparador físico', 'Plan de pretemporada ' + G.seasonLabel(S.year), '<p>Antes de arrancar necesito que definas el plan de pretemporada:</p><ul>' + Object.keys(G.PRESEASON).map(function (k) { var o = G.PRESEASON[k]; return '<li><b>' + o.n + '</b>: ' + o.d + (k === 'gira' ? ' Ingreso estimado: <b>' + G.money(fee) + '</b>.' : '') + '</li>'; }).join('') + '</ul><p class="small">Si no elegís antes del primer partido, aplico el plan equilibrado.</p>', true, { act: 'pretemp' });
+  if (!S.preseason || S.preseason.y !== S.year) G.seasonReset();
+  S.preseason = { y: S.year, done: false, wk: 0 };
+  var n = G.scheduleFriendlies(), fo = G.firstOfficial();
+  G.msg('Preparador físico', 'Plan de pretemporada ' + G.seasonLabel(S.year), '<p>Arrancamos la pretemporada' + (fo ? ': el primer partido oficial es el <b>' + G.fmtDate(fo.day) + '</b>' : '') + '. Necesito que definas el plan; se aplica semana a semana hasta el debut:</p><ul>' + Object.keys(G.PRESEASON).map(function (k) { var o = G.PRESEASON[k]; return '<li><b>' + o.n + '</b>: ' + o.d + (k === 'gira' ? ' Ingreso estimado: <b>' + G.money(fee) + '</b>.' : '') + '</li>'; }).join('') + '</ul><p class="small">' + (n ? 'Te armé ' + n + ' amistoso' + (n > 1 ? 's' : '') + ' de preparación (están en el Calendario): sirven para sumar ritmo y probar variantes, y no cuentan para nada oficial. ' : '') + 'Mientras no elijas, trabajamos con el plan equilibrado.</p>', true, { act: 'pretemp' });
+};
+/* Amistosos de pretemporada: uno por semana antes del debut (hasta 4), ante rivales libres esos días */
+G.scheduleFriendlies = function () {
+  var S = G.S, fo = G.firstOfficial(); if (!fo) return 0;
+  var u = S.user, uc = S.clubs[u], busy = function (cid, d) { return S.fixtures.some(function (f) { return (f.h === cid || f.a === cid) && Math.abs(f.day - d) <= 2; }); };
+  var days = []; for (var d = S.day + 7; d <= fo.day - 4 && days.length < 4; d += 7) days.push(d);
+  var us = G.clubStrength(uc), used = {};
+  days.forEach(function (d, i) {
+    var want = i % 3 === 0 ? 3 : i % 3 === 1 ? -3 : 0; // uno más fuerte, uno más débil, uno parejo
+    var cand = S.clubs.filter(function (c) { return c.id !== u && !used[c.id] && (c.div === 0 || c.div === 1 || c.div === 3 || c.div === 4) && !busy(c.id, d); });
+    if (!cand.length) return;
+    cand.sort(function (a, b) { return Math.abs(G.clubStrength(a) - us - want) - Math.abs(G.clubStrength(b) - us - want); });
+    var o = cand[G.ri(0, Math.min(3, cand.length - 1))]; used[o.id] = 1;
+    G.addFx({ comp: 'AMI', r: i + 1, day: d, h: i % 2 ? o.id : u, a: i % 2 ? u : o.id });
+  });
+  return days.length;
 };
 G.giraFee = function (c) { return Math.round(c.rep * c.rep * 55 / 10000) * 10000; };
 G.applyPreseason = function (k, auto) {
-  var S = G.S, c = S.clubs[S.user], ps = G.squadOf(c).filter(function (p) { return !p.inj; }), out = '';
+  var S = G.S, c = S.clubs[S.user], out = '';
   if (!S.preseason || S.preseason.done) return '';
   S.preseason.done = true; S.preseason.k = k;
-  var form = c.tactic.form, fam = function (n) { c.fam[form] = Math.min(100, (c.fam[form] || 30) + n); };
-  var hurt = function (prob) { var n = []; ps.forEach(function (p) { if (G.rand() < prob * (p.hid.inj / 10)) { var d = G.ri(4, 14); p.inj = { n: G.pick(['Sobrecarga muscular', 'Contractura', 'Molestias en el aductor']), d: d }; n.push(G.fullname(p) + ' (' + d + ' días)'); } }); return n; };
-  var inj = [];
-  if (k === 'fisica') { ps.forEach(function (p) { p.sharp = Math.max(p.sharp, 88); p.morale = G.clamp(p.morale - 2, 5, 100); }); fam(8); inj = hurt(0.06); }
-  else if (k === 'tactica') { ps.forEach(function (p) { p.sharp = Math.max(p.sharp, 62); }); fam(35); }
-  else if (k === 'gira') { var fee = G.giraFee(c); G.income(c, 'Amistosos', fee); ps.forEach(function (p) { p.sharp = Math.max(p.sharp, 80); p.morale = G.clamp(p.morale + 3, 5, 100); }); fam(6); inj = hurt(0.035); out = 'Ingreso por la gira: ' + G.money(fee) + '. '; }
-  else { ps.forEach(function (p) { p.sharp = Math.max(p.sharp, 72); }); fam(15); }
-  out += 'Pretemporada terminada (' + G.PRESEASON[k].n.toLowerCase() + '). Familiaridad con el ' + form + ': ' + Math.round(c.fam[form]) + '%.' + (inj.length ? ' Lesionados: ' + inj.join(', ') + '.' : '');
-  if (auto) G.msg('Preparador físico', 'Pretemporada: plan equilibrado', 'Como no elegiste un plan, hicimos el equilibrado. ' + G.esc(out), false);
+  if (k === 'gira') { var fee = G.giraFee(c); G.income(c, 'Amistosos', fee); out = 'Ingreso por la gira: ' + G.money(fee) + '. '; }
+  var fo = G.firstOfficial(), wl = fo ? Math.max(0, Math.ceil((fo.day - S.day) / 7)) : 0;
+  out += 'Plan elegido: ' + G.PRESEASON[k].n.toLowerCase() + '. ' + (wl ? 'Se aplica semana a semana hasta el debut (' + Math.min(5, wl) + ' semana' + (wl > 1 ? 's' : '') + ' de trabajo).' : 'Ya no queda tiempo de pretemporada.');
+  if (auto) G.msg('Preparador físico', 'Pretemporada: plan equilibrado', 'Como no elegiste un plan, seguimos con el equilibrado.', false);
   return out;
 };
-// si llega el primer partido sin elegir, se aplica el plan equilibrado
+/* cada lunes de la pretemporada: trabajo de la semana según el plan (el equilibrado mientras no se elija) */
+G.preseasonWeek = function () {
+  var S = G.S, P = S.preseason; if (!P || P.y !== S.year || P.over || P.wk == null || S.user < 0) return; // wk == null: partida vieja, ya aplicada de una vez
+  var fo = G.firstOfficial(); if (!fo || S.day >= fo.day) { P.over = true; return; }
+  if ((P.wk || 0) >= 5) return;
+  P.wk = (P.wk || 0) + 1;
+  var c = S.clubs[S.user], k = P.k || 'equilibrada', w = G.PRE_WEEK[k], form = c.tactic.form, inj = [];
+  c.fam[form] = Math.min(100, (c.fam[form] || 30) + w.fam * (0.6 + G.sv(c, 'AT', 'tac') / 25));
+  G.squadOf(c).forEach(function (p) {
+    if (p.inj) return;
+    p.sharp = Math.min(100, p.sharp + w.sharp); p.morale = G.clamp(p.morale + w.mor, 5, 100);
+    if (w.inj && G.rand() < w.inj * (p.hid.inj / 10)) { var d = G.ri(4, 14); p.inj = { n: G.pick(['Sobrecarga muscular', 'Contractura', 'Molestias en el aductor']), d: d }; inj.push(G.fullname(p) + ' (' + d + ' días)'); }
+  });
+  var ps = G.squadOf(c), sh = Math.round(ps.reduce(function (s, p) { return s + p.sharp; }, 0) / Math.max(1, ps.length));
+  G.msg('Preparador físico', 'Pretemporada: semana ' + P.wk, 'Trabajamos con el plan <b>' + G.esc(G.PRESEASON[k].n.toLowerCase()) + '</b>. Familiaridad con el ' + form + ': <b>' + Math.round(c.fam[form]) + '%</b>. Ritmo de juego promedio: <b>' + sh + '%</b>.' + (inj.length ? ' Lesionados: ' + G.esc(inj.join(', ')) + '.' : '') + ' Faltan ' + Math.max(1, Math.ceil((fo.day - S.day) / 7)) + ' semana(s) para el debut.', !!inj.length);
+};
+// si llega el primer partido sin elegir, queda el plan equilibrado
 G.preseasonCheck = function () {
   var S = G.S; if (!S.preseason || S.preseason.done || S.preseason.y !== S.year || S.user < 0) return;
-  var fx = S.fixtures.filter(function (f) { return f.h === S.user || f.a === S.user; }).sort(function (a, b) { return a.day - b.day; })[0];
+  var fx = G.firstOfficial();
   if (fx && S.day >= fx.day) { G.applyPreseason('equilibrada', true); S.inbox.forEach(function (m) { if (m.act === 'pretemp') { m.done = true; m.result = 'Se aplicó el plan equilibrado.'; } }); }
 };
 

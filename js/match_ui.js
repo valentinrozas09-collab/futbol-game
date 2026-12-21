@@ -215,7 +215,8 @@ U.planHtml = function (fx, c, opp, jud) {
   h += '<p class="small" style="margin:4px 0 0">' + zHint + '</p><p class="small mute" style="margin:2px 0 0">Atacar por donde son fuertes también se paga: más cortes y menos llegadas.</p></div>';
   // prensa
   h += '<div class="box"><h3>Conferencia de prensa</h3><div id="press">';
-  if (pl.press) h += '<p class="small"><i>' + G.esc(pl.press.q) + '</i></p><p class="small">Respondiste: ' + G.esc(pl.press.a) + '</p>';
+  if (fx.comp === 'AMI') h += '<p class="small">En los amistosos no hay conferencia de prensa.</p>';
+  else if (pl.press) h += '<p class="small"><i>' + G.esc(pl.press.q) + '</i></p><p class="small">Respondiste: ' + G.esc(pl.press.a) + '</p>';
   else if (G.agendaCan && G.agendaCan('prensa', fx)) h += '<p class="small">No te quedan horas en la agenda de esta semana para dar la conferencia (cuesta ' + G.AGENDA.prensa.h + ' h).</p>';
   else {
     var q = U.pressQ && U.pressQ.fx === fx.id ? U.pressQ.q : G.pressQuestion(fx); U.pressQ = { fx: fx.id, q: q };

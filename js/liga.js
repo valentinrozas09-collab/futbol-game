@@ -196,10 +196,11 @@ G.cupDraw = function () {
     G.addFx({ comp: 'CUP', r: r + 1, day: S.cupDates[r], h: h, a: a, ko: true, neutral: r === last });
   }
 };
-G.compName = function (comp) { if (G.isAsc && G.isAsc(comp)) return G.ASC_COMP[comp]; return G.isNat && G.isNat(comp) ? G.NAT[comp] : comp === 'CUP' ? G.CUP_NAME : G.isConm(comp) ? G.conmName(comp) : comp === 'INT' ? 'Copa Continental' : comp === 'PN' ? G.LEAGUES[1].n : G.LEAGUES[0].n + ' · ' + G.COMP_NAMES[comp]; };
+G.compName = function (comp) { if (comp === 'AMI') return 'Amistoso'; if (G.isAsc && G.isAsc(comp)) return G.ASC_COMP[comp]; return G.isNat && G.isNat(comp) ? G.NAT[comp] : comp === 'CUP' ? G.CUP_NAME : G.isConm(comp) ? G.conmName(comp) : comp === 'INT' ? 'Copa Continental' : comp === 'PN' ? G.LEAGUES[1].n : G.LEAGUES[0].n + ' · ' + G.COMP_NAMES[comp]; };
 G.STAGE_NAMES = { o: 'Octavos de final', q: 'Cuartos de final', s: 'Semifinal', f: 'Final', fin: 'Final por el ascenso', r1: 'Reducido · 1ª fase', r2: 'Reducido · Cuartos de final', r3: 'Reducido · Semifinal', r4: 'Reducido · Final' };
 G.roundName = function (fx) {
   if (fx.comp === 'CUP') return G.CUP_ROUNDS[fx.r - 1];
+  if (fx.comp === 'AMI') return 'Pretemporada';
   if (G.isNat && G.isNat(fx.comp)) return G.natRound(fx);
   if (G.isConm(fx.comp)) return G.conmStageName(fx);
   if (fx.comp === 'INT') return G.intlStageName(fx);

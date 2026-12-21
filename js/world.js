@@ -195,6 +195,18 @@ G.applyResult = function (fx, m) {
   fx.stats = { poss: m.poss, sh: [m.st[0].sh, m.st[1].sh], sot: [m.st[0].sot, m.st[1].sot], xg: [+m.st[0].xg.toFixed(2), +m.st[1].xg.toFixed(2)], cor: [m.st[0].cor, m.st[1].cor], fl: [m.st[0].fl, m.st[1].fl] };
   var involved = fx.h === S.user || fx.a === S.user;
   if (involved) fx.rat = [0, 1].map(function (i) { return m.sides[i].on.concat(m.sides[i].gone).map(function (s) { return [s.id, s.rt, s.pos, s.on, s.off]; }); });
+  if (fx.comp === 'AMI') { // amistoso: suma ritmo y minutos de rodaje, sin estadísticas, tarjetas ni efecto en la directiva
+    [0, 1].forEach(function (i) {
+      var res = m.winner === i ? 1 : m.winner === -1 ? 0 : -1;
+      m.sides[i].on.concat(m.sides[i].gone).forEach(function (s) {
+        var p = S.players[s.id], mins = Math.max(0, s.off - s.on);
+        p.cond = Math.round(s.cond); p.sharp = Math.min(100, p.sharp + mins / 7); p.minsW += mins;
+        p.morale = G.clamp(p.morale + res + (s.rt - 6.6), 5, 100);
+        if (s.inj) G.injure(p, m.sides[i].club);
+      });
+    });
+    return fx;
+  }
   // tabla
   if (G.isLeague(fx.comp)) G.leagueResult(fx, m);
   else if (fx.comp === 'CUP') {
@@ -453,11 +465,12 @@ G.endDay = function () {
     p.cond = Math.min(100, p.cond + (3.2 + p.a.sta / 20 * 2.5) * intR);
   });
   if (o.wd === 1) {
-    S.userMins = S.fixtures.filter(function (f) { return f.done && (f.h === S.user || f.a === S.user); }).length * 90;
+    S.userMins = S.fixtures.filter(function (f) { return f.done && f.comp !== 'AMI' && (f.h === S.user || f.a === S.user); }).length * 90;
     S.weekGames = true;
     S.clubs.forEach(G.weeklyClub);
     if (G.weeklyAcad && S.user >= 0) G.weeklyAcad(S.clubs[S.user]); // juveniles de inferiores
     G.weeklyUserReport();
+    if (G.preseasonWeek) G.preseasonWeek();
   }
   G.dailyTransfers();
   G.dailyLoans();

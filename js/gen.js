@@ -81,7 +81,7 @@ G.newClub = function (i, def, div, rep) {
     train: { focus: 'Equilibrado', int: 1 }, conf: 60, obj: '', ticket: Math.round(3 + rep * 0.12),
     fin: { inc: {}, exp: {} }, captain: -1, pk: -1, fkt: -1
   };
-  c.fam[c.tactic.form] = 85;
+  c.fam[c.tactic.form] = 85; // al elegir club arranca la pretemporada y baja (G.seasonReset)
   c.bal = Math.round(rep * rep * rep * 22 / 1000) * 1000 + 300000;
   return c;
 };

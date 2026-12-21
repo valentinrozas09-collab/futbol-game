@@ -19,7 +19,7 @@ G.agendaState = function () {
   return S.agenda;
 };
 G.nextUserFx = function () {
-  var S = G.S; return S.fixtures.filter(function (f) { return !f.done && f.day >= S.day && (f.h === S.user || f.a === S.user); }).sort(function (a, b) { return a.day - b.day; })[0] || null;
+  var S = G.S; return S.fixtures.filter(function (f) { return !f.done && f.day >= S.day && f.comp !== 'AMI' && (f.h === S.user || f.a === S.user); }).sort(function (a, b) { return a.day - b.day; })[0] || null;
 };
 G.agendaLeft = function () { var a = G.agendaState(); return G.AGENDA_H - a.used; };
 // hecha esta semana (o para el próximo partido, si es una actividad por partido)
