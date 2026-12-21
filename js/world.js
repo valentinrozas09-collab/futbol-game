@@ -56,11 +56,35 @@ G.altLineup = function (c) {
   c.xi = xi.filter(Boolean); c.bench = bench;
   G.autoRoles(c);
 };
+G.setCaptain = function (c, id) {
+  var S = G.S, old = G.clubCaptain(c), np = S.players[id];
+  c.capt = id; c.captain = id;
+  if (!old || old.id === id) return;
+  if (np) np.morale = G.clamp(np.morale + 6, 5, 100);
+  if (old.a.ldr >= 13 || old.age >= 30) {
+    old.morale = G.clamp(old.morale - 12, 5, 100); old.unhappy = (old.unhappy || 0) + 2;
+    if (c.id === S.user) G.msg(G.fullname(old), 'Me sacaste la cinta', 'Míster, me enteré de que ya no soy el capitán. No lo comparto: el vestuario me respeta. Lo voy a aceptar, pero no me gustó.', true, { pid: old.id });
+  }
+};
+G.clubCaptain = function (c) {
+  var S = G.S, p = c.capt != null ? S.players[c.capt] : null;
+  if (!p || p.club !== c.id) {
+    var sq = G.squadOf(c); if (!sq.length) return null;
+    p = sq.slice().sort(function (a, b) { return (b.a.ldr + b.age / 3) - (a.a.ldr + a.age / 3); })[0];
+    c.capt = p.id;
+  }
+  return p;
+};
+/* Efecto del capitán en cancha: su liderazgo ordena al equipo (más aún cuando va perdiendo); otros referentes suman un poco */
+G.leadF = function (ldr, losing) { return 1 + (ldr - 10) * 0.0025 + (losing ? (ldr - 10) * 0.002 : 0); };
 G.autoRoles = function (c) {
   var on = (c.xi || []).map(function (s) { return G.S.players[s.id]; }).filter(Boolean);
   if (!on.length) return;
   var inXI = function (id) { return on.some(function (p) { return p.id === id; }); };
-  if (!inXI(c.captain)) c.captain = on.slice().sort(function (a, b) { return (b.a.ldr + b.age / 3) - (a.a.ldr + a.age / 3); })[0].id;
+  // capitán del club (elegido por el DT): lleva la cinta cuando juega; si no, la lleva el de más liderazgo en cancha
+  var cap = G.clubCaptain(c);
+  if (cap && inXI(cap.id)) c.captain = cap.id;
+  else if (!inXI(c.captain)) c.captain = on.slice().sort(function (a, b) { return (b.a.ldr + b.age / 3) - (a.a.ldr + a.age / 3); })[0].id;
   if (!inXI(c.pk)) c.pk = on.slice().sort(function (a, b) { return (b.a.fin + b.a.cmp) - (a.a.fin + a.a.cmp); })[0].id;
   if (!inXI(c.fkt)) c.fkt = on.slice().sort(function (a, b) { return b.a.fk - a.a.fk; })[0].id;
 };
@@ -111,7 +135,7 @@ G.validateLineupBasic = function (c) {
 /* ---------- Jugar un partido ---------- */
 G.sideFor = function (c, isUser) {
   if (!isUser || !c.xi || c.xi.length !== 11) { if (!isUser) G.autoLineup(c); }
-  return { club: c, xi: c.xi, bench: c.bench, tactic: c.tactic, fam: c.fam[c.tactic.form] || 30, user: isUser, pk: c.pk, fkt: c.fkt, prep: G.prepOf(c) };
+  return { club: c, xi: c.xi, bench: c.bench, tactic: c.tactic, fam: c.fam[c.tactic.form] || 30, user: isUser, pk: c.pk, fkt: c.fkt, cap: c.captain, prep: G.prepOf(c) };
 };
 /* ---------- Estilo de los clubes de la máquina ----------
    Cada club tiene un estilo propio (según su peso en la categoría y su historia) y lo adapta a cada rival:
@@ -361,6 +385,9 @@ G.weeklyClub = function (c) {
   Object.keys(c.fam).forEach(function (f) { if (f !== c.tactic.form) c.fam[f] = Math.max(0, c.fam[f] - 1); });
   c.fam[c.tactic.form] = Math.min(100, (c.fam[c.tactic.form] || 20) + Math.min(10, 2 + ((c.wk && c.wk._fam) || 0)) * (0.6 + G.sv(c, 'AT', 'tac') / 25));
   var ps = G.squadOf(c);
+  // vestuario: un capitán con liderazgo sube el ánimo de base del plantel; uno enojado lo baja
+  var cap = G.clubCaptain(c), moodT = 65 + (cap ? (cap.a.ldr - 10) * 0.8 - (cap.unhappy >= 4 ? 7 : 0) : 0);
+  if (c.id === S.user && cap && cap.unhappy === 4) G.msg('Asistente', 'El capitán está molesto', G.esc(G.fullname(cap)) + ' está disconforme y se nota en el vestuario: el ánimo de todo el plantel viene bajando. Conviene hablar con él (Agenda) o pensar en otro capitán.', true, { pid: cap.id });
   if (c.div === 2 || c.div >= 5) { // minutos de su liga local (no simulada)
     ps.slice().sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 14).forEach(function (p) { if (!p.inj) { p.minsW += 90; p.sharp = Math.min(100, p.sharp + 8); } });
   }
@@ -375,9 +402,14 @@ G.weeklyClub = function (c) {
       if (played && ri <= 1 && share < G.ROLE_SHARE[ri] * 0.55) { p.unhappy++; p.morale = Math.max(5, p.morale - 3); }
       else p.unhappy = Math.max(0, p.unhappy - 1);
       if (p.unhappy === 4) G.msg(G.fullname(p), 'Quiero jugar más', 'Míster, me prometieron un rol de <b>' + G.roleOf(p).toLowerCase() + '</b> y casi no estoy jugando. Si esto sigue así voy a pedir el transferible.', true, { pid: p.id });
+      if (p.unhappy >= 8 && !p.listed && !p.loan && cap && cap.id !== p.id && cap.a.ldr >= 14 && !p.capMed) {
+        // el capitán media una vez por temporada antes de que el conflicto se haga público
+        p.capMed = 1; p.unhappy = 5;
+        G.msg(G.fullname(cap), 'Hablé con ' + G.fullname(p), 'Míster, como capitán hablé con <b>' + G.esc(G.fullname(p)) + '</b>. Está caliente por los minutos, pero lo calmé por ahora. Si no juega más, no lo voy a poder frenar.', false, { pid: p.id });
+      }
       if (p.unhappy >= 8 && !p.listed && !p.loan) { p.listed = true; G.msg(G.fullname(p), 'Pido salir del club', G.esc(G.fullname(p)) + ' hizo pública su intención de irse. Quedó en la lista de transferibles.', true, { pid: p.id }); }
     }
-    p.morale += (65 - p.morale) * 0.05;
+    p.morale += (moodT - p.morale) * 0.05;
     p.value = G.calcValue(p);
   });
   c.wk = {}; // las sesiones de la semana ya se aplicaron al desarrollo
@@ -522,7 +554,7 @@ G.endSeason = function () {
         G.releasePlayer(p);
       }
     }
-    p.ycAcc = 0; p.sus = 0; p.unhappy = 0;
+    p.ycAcc = 0; p.sus = 0; p.unhappy = 0; p.capMed = 0;
   });
   if (released.length) G.msg('Secretaría técnica', 'Jugadores que se van libres', 'Terminaron su contrato y dejan el club: ' + released.map(G.esc).join(', ') + '.', true);
   // cantera

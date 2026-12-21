@@ -44,7 +44,7 @@ G.Match.prototype.mkSide = function (t, idx) {
   var self = this;
   var side = { idx: idx, club: t.club, tac: Object.assign({}, t.tactic), on: [], bench: t.bench.slice(), subs: 0, user: !!t.user, fam: t.fam == null ? 80 : t.fam, gone: [], prep: t.prep || { A: 1, D: 1, P: 1 } };
   t.xi.forEach(function (s) { side.on.push(self.mkSlot(s.id, s.pos, s.x, s.y)); });
-  side.pk = t.pk; side.fkt = t.fkt;
+  side.pk = t.pk; side.fkt = t.fkt; side.cap = t.cap;
   return side;
 };
 G.Match.prototype.mkSlot = function (id, pos, x, y) {
@@ -82,6 +82,10 @@ G.Match.prototype.units = function (side) {
     wor += (p.a.wor + p.a.sta) / 2;
   });
   var t = side.tac, ment = t.ment - 2, f = 0.88 + 0.12 * Math.min(100, side.fam) / 100;
+  // liderazgo: el capitán en cancha (y hasta dos referentes más) sostienen al equipo
+  var capS = null, refs = 0, tt = this.tot ? this.tot() : [0, 0], losing = tt[side.idx] < tt[1 - side.idx];
+  side.on.forEach(function (s) { if (s.id === side.cap) capS = s; else if (G.S.players[s.id].a.ldr >= 15) refs++; });
+  f *= (capS ? G.leadF(G.S.players[capS.id].a.ldr, losing) : 0.995) * (1 + 0.004 * Math.min(2, refs));
   var D = d / G.NORM[0], M = m / G.NORM[1], A = a / G.NORM[2];
   // la mentalidad mueve poco la calidad de cada línea: su efecto principal está en cuántas llegadas hay (ver G.styleRate)
   A *= 1 + 0.03 * ment; D *= 1 - 0.03 * ment;

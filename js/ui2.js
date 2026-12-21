@@ -11,6 +11,12 @@ G.refit = function (c, ids) {
   for (var i = 0; i < form.length; i++) if (!xi[i]) { var sq = G.squadOf(c).filter(function (p) { return G.available(p) && !uP[p.id]; }).sort(function (a, b) { return G.ovrAt(b, form[i][0]) - G.ovrAt(a, form[i][0]); })[0]; if (sq) { uP[sq.id] = 1; xi[i] = { id: sq.id, pos: form[i][0], x: form[i][1], y: form[i][2] }; } }
   c.xi = xi.filter(Boolean); c.bench = (c.bench || []).filter(function (id) { return !uP[id]; });
 };
+U.capNote = function (c) {
+  var p = G.clubCaptain(c); if (!p) return '';
+  var l = p.a.ldr, on = (G.leadF(l, false) - 1) * 100, lose = (G.leadF(l, true) - 1) * 100, mood = (l - 10) * 0.8;
+  var f = function (x) { return (x >= 0 ? '+' : '') + x.toFixed(1).replace('.', ','); };
+  return '<p class="small mute" style="margin:8px 0 0">Capitán del club: <b>' + G.esc(G.pname(p)) + '</b> (liderazgo ' + Math.round(l) + '). En cancha: ' + f(on) + '% al rendimiento del equipo (' + f(lose) + '% cuando vamos perdiendo). Vestuario: ánimo de base ' + f(mood) + ' puntos' + (l >= 14 ? ' y media una vez por temporada con los descontentos' : '') + '. Si no juega, la cinta la lleva el de más liderazgo en cancha. Sacarle la cinta a un referente lo molesta.</p>';
+};
 U.vTactica = function () {
   var c = U.uc(), S = G.S;
   if (!c.xi || !c.xi.length) G.autoLineup(c);
@@ -33,7 +39,7 @@ U.vTactica = function () {
     '<p class="small mute">Tocá una posición en la cancha y después un jugador de la lista para ubicarlo. Tocando dos posiciones se intercambian. Tocá un jugador sin posición elegida para sumarlo o sacarlo del banco (máx. 9).</p>' +
     '<div class="grid2e"><div><div class="pitch" id="pitch">' + U.pitchLines + slots + '</div><div class="row" style="margin-top:8px;justify-content:center"><span class="small">Familiaridad con el ' + t.form + '</span><span style="width:140px">' + U.bar(fam) + '</span><b>' + fam + '%</b></div></div>' +
     '<div><div class="box"><h3>Instrucciones de equipo</h3><div class="row" style="margin-bottom:8px">' + Object.keys(G.PRESETS).map(function (k) { return '<button class="small" data-pre="' + k + '" style="min-height:34px;padding:5px 10px">' + k + '</button>'; }).join('') + '</div><div class="row" style="align-items:flex-end">' + Object.keys(G.TACT_OPTS).map(sel2).join('') + '</div><p class="small mute" style="margin-bottom:0">Más presión y ritmo desgastan más. La línea alta sufre contra delanteros rápidos. Las bandas premian buenos centros y cabeceadores; el pase corto necesita técnica.</p></div>' +
-    '<div class="box" style="margin-top:12px"><h3>Roles</h3><div class="row">' + who('captain', 'Capitán') + who('pk', 'Penales') + who('fkt', 'Tiros libres') + '</div></div>' +
+    '<div class="box" style="margin-top:12px"><h3>Roles</h3><div class="row">' + who('captain', 'Capitán') + who('pk', 'Penales') + who('fkt', 'Tiros libres') + '</div>' + U.capNote(c) + '</div>' +
     '<div class="box scroll" style="margin-top:12px;max-height:520px;overflow:auto">' + list + '</div></div></div>';
   $('#form').onchange = function () { t.form = this.value; if (c.fam[t.form] == null) c.fam[t.form] = 20; G.refit(c, c.xi.map(function (s) { return s.id; })); U.tSel = null; U.vTactica(); };
   $('#auto').onclick = function () { G.autoLineup(c); U.tSel = null; U.vTactica(); };
@@ -46,7 +52,7 @@ U.vTactica = function () {
   $('#autoXI').onchange = function () { S.autoXI = this.checked; if (S.autoXI) G.autoLineup(c); U.tSel = null; U.vTactica(); U.toast(S.autoXI ? 'El asistente va a elegir el mejor once antes de cada partido.' : 'Vuelve a jugar el once que armes vos.'); };
   var manual = function () { c.xi.forEach(function (s) { delete s.orig; }); }; // un cambio a mano manda sobre los titulares pendientes de volver
   document.querySelectorAll('[data-t]').forEach(function (s) { s.onchange = function () { t[s.dataset.t] = +s.value; }; });
-  document.querySelectorAll('[data-r]').forEach(function (s) { s.onchange = function () { c[s.dataset.r] = +s.value; U.vTactica(); }; });
+  document.querySelectorAll('[data-r]').forEach(function (s) { s.onchange = function () { if (s.dataset.r === 'captain') G.setCaptain(c, +s.value); else c[s.dataset.r] = +s.value; U.vTactica(); }; });
   document.querySelectorAll('[data-pre]').forEach(function (b) { b.onclick = function () { Object.assign(t, G.PRESETS[b.dataset.pre]); U.vTactica(); }; });
   $('#pitch').onclick = function (e) {
     var sl = e.target.closest('.slot'); if (!sl) return;
