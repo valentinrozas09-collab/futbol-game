@@ -136,6 +136,7 @@ G.aiTactic = function (c, opp, home) {
   else if (d >= 3.5 && t.ment < 3) t.ment++;
   return t;
 };
+G.fxKey = function (fx) { return G.S.year + '_' + fx.id + '_' + fx.h + '_' + fx.a; };
 G.makeMatch = function (fx, live) {
   var S = G.S, h = S.clubs[fx.h], a = S.clubs[fx.a];
   if (h.id === S.user) G.validateLineup(h); else G.autoLineup(h);
@@ -144,7 +145,11 @@ G.makeMatch = function (fx, live) {
   var sh = G.sideFor(h, h.id === S.user), sa = G.sideFor(a, a.id === S.user);
   if (!sh.user) sh.tactic = G.aiTactic(h, a, !fx.neutral);
   if (!sa.user) sa.tactic = G.aiTactic(a, h, false);
-  return new G.Match(sh, sa, { live: live, ko: fx.ko, noET: fx.noET, agg: fx.leg === 2 ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.venue || (fx.neutral ? 'Estadio Nacional' : h.stadium), plan: plan });
+  var mt = new G.Match(sh, sa, { live: live, ko: fx.ko, noET: fx.noET, agg: fx.leg === 2 ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.venue || (fx.neutral ? 'Estadio Nacional' : h.stadium), plan: plan });
+  // charla previa del usuario: vale para este partido
+  var tk = S.talk;
+  if (tk && tk.k === G.fxKey(fx)) { var ui = sh.user ? 0 : sa.user ? 1 : -1; if (ui >= 0) mt.setTalk(ui, tk.d); }
+  return mt;
 };
 G.applyResult = function (fx, m) {
   var S = G.S;

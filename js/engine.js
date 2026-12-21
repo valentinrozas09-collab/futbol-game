@@ -52,6 +52,12 @@ G.Match.prototype.mkSlot = function (id, pos, x, y) {
   return { id: id, pos: pos, x: x, y: y, cond: p.cond, rt: 6.2, g: 0, as: 0, sh: 0, kp: 0, tk: 0, sv: 0, yc: 0, rc: 0, inj: false, on: this.min || 0, off: null,
     nz: 1 + G.gauss() * 0.06 * (1.25 - p.hid.cons / 20) };
 };
+/* Charlas: cuánto cambia el rendimiento en este partido según cómo le cayó a cada jugador (d ≈ -9 a +9 → ±6%) */
+G.talkF = function (d) { return 1 + G.clamp(d || 0, -9, 9) * 0.0065; };
+G.Match.prototype.setTalk = function (idx, d) {
+  var side = this.sides[idx]; side.talk = d;
+  side.on.forEach(function (s) { if (d[s.id] != null) s.tf = G.talkF(d[s.id]); });
+};
 G.Match.prototype.log = function (min, side, type, text, pid) { this.ev.push({ m: min, s: side, t: type, x: text, p: pid }); };
 
 /* Multiplicador de efectividad de un jugador en este momento */
@@ -60,7 +66,7 @@ G.Match.prototype.eff = function (s) {
   var condF = 0.68 + 0.32 * Math.min(1, s.cond / 88);
   var morF = 0.95 + (p.morale / 100) * 0.09;
   var sharpF = 0.95 + (p.sharp / 100) * 0.05;
-  return G.famFactor(p.fam[s.pos] || 1) * condF * morF * sharpF * s.nz * (s.mk || 1) * (s.mot || 1);
+  return G.famFactor(p.fam[s.pos] || 1) * condF * morF * sharpF * s.nz * (s.mk || 1) * (s.mot || 1) * (s.tf || 1);
 };
 G.avgA = function (p, ks) { var t = 0; for (var i = 0; i < ks.length; i++) t += p.a[ks[i]]; return t / ks.length; };
 G.Match.prototype.units = function (side) {
@@ -395,6 +401,7 @@ G.Match.prototype.sub = function (side, outSlot, inId, pos) {
   if (i < 0) return false;
   var ns = this.mkSlot(inId, pos || outSlot.pos, outSlot.x, outSlot.y);
   ns.on = this.min; ns.sub = true;
+  if (side.talk && side.talk[inId] != null) ns.tf = G.talkF(side.talk[inId]); // el que entra también escuchó la charla
   side.on[i] = ns; outSlot.off = this.min; side.gone.push(outSlot);
   side.bench = side.bench.filter(function (x) { return x !== inId; });
   side.subs++;

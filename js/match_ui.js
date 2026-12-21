@@ -4,17 +4,21 @@ G.TALKS = {
   half: [['Sigan así', [5, 0, -4]], ['No se relajen', [3, 2, 1]], ['Pueden dar más', [-2, 3, 3]], ['Esto es inaceptable', [-6, 1, 4]]]
 };
 /* contexto: 0 favorito/ganando, 1 parejo/empatando, 2 inferior/perdiendo */
-U.applyTalk = function (ids, opt, ctx) {
-  var S = G.S, mot = G.sv(S.clubs[S.user], 'AT', 'mot'), base = opt[1][ctx], good = 0, bad = 0;
+U.applyTalk = function (ids, opt, ctx, out) {
+  var S = G.S, mot = G.sv(S.clubs[S.user], 'AT', 'mot'), base = opt[1][ctx], good = 0, bad = 0, sum = 0;
   // un asistente motivador amplifica lo bueno y amortigua lo malo
   var eff = base * (base > 0 ? 0.6 + mot / 25 : 1.4 - mot / 25);
   ids.forEach(function (id) {
     var p = S.players[id], d = eff + G.gauss() * 2.5 + (p.hid.pres - 10) / 6 * (eff < 0 ? 1 : 0.3);
     if (opt[0] === 'Esto es inaceptable' || opt[0] === 'Les exijo el máximo') d += (p.a.det - 11) / 3;
     p.morale = G.clamp(p.morale + d * 1.6, 5, 100);
+    if (out) out[id] = d;
+    sum += G.clamp(d, -9, 9);
     if (d > 1.5) good++; else if (d < -1.5) bad++;
   });
-  return good > bad * 2 ? 'El vestuario reaccionó muy bien: se los ve enchufados.' : bad > good ? 'La charla no cayó bien: varios se muestran nerviosos.' : 'Reacción tibia del plantel.';
+  var pct = ids.length ? sum / ids.length * 0.65 : 0;
+  var txt = good > bad * 2 ? 'El vestuario reaccionó muy bien: se los ve enchufados.' : bad > good ? 'La charla no cayó bien: varios se muestran nerviosos.' : 'Reacción tibia del plantel.';
+  return txt + ' <span class="mute">(Rendimiento en este partido: ' + (pct >= 0 ? '+' : '') + pct.toFixed(1).replace('.', ',') + '%.)</span>';
 };
 /* Qué planteo conviene ante el estilo que se espera del rival */
 G.styleAdvice = function (ot, ctx) {
@@ -63,7 +67,7 @@ U.preMatch = function (fx) {
   U.modal(html);
   U.planBind(fx, c);
   var talked = false;
-  document.querySelectorAll('[data-tk]').forEach(function (b) { b.onclick = function () { if (talked) return; talked = true; $('#tkr').innerHTML = '<div class="note">' + U.applyTalk(c.xi.map(function (s) { return s.id; }), G.TALKS.pre[+b.dataset.tk], ctx) + '</div>'; document.querySelectorAll('[data-tk]').forEach(function (x) { x.disabled = true; }); }; });
+  document.querySelectorAll('[data-tk]').forEach(function (b) { b.onclick = function () { if (talked) return; talked = true; $('#tkr').innerHTML = '<div class="note">' + U.applyTalk(c.xi.map(function (s) { return s.id; }).concat(c.bench || []), G.TALKS.pre[+b.dataset.tk], ctx, (S.talk = { k: G.fxKey(fx), d: {} }).d) + '</div>'; document.querySelectorAll('[data-tk]').forEach(function (x) { x.disabled = true; }); }; });
   $('#tt').onclick = function () { U.close(); U.go('tactica'); };
   $('#quick').onclick = function () { U.close(); var m = G.makeMatch(fx, false).runAll(); G.applyResult(fx, m); U.afterMatch(fx, m); };
   $('#live').onclick = function () { U.close(); U.live(fx); };
@@ -184,8 +188,8 @@ U.live = function (fx) {
 U.halfTime = function (m, ui, done) {
   var diff = m.score[ui] - m.score[1 - ui], ctx = diff > 0 ? 0 : diff < 0 ? 2 : 1, side = m.sides[ui];
   U.modal('<div class="mdh"><div><h2 style="margin:0">Entretiempo: ' + m.score[0] + ' - ' + m.score[1] + '</h2><div class="small">Hablale al vestuario antes del segundo tiempo.</div></div></div><div class="mdb"><div class="row">' + G.TALKS.half.map(function (t, i) { return '<button data-h="' + i + '">' + t[0] + '</button>'; }).join('') + '</div><div id="htr"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="pri" id="h2">Empezar el segundo tiempo</button></div></div>', 'sm');
-  var t = false;
-  document.querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { if (t) return; t = true; $('#htr').innerHTML = '<div class="note">' + U.applyTalk(side.on.map(function (s) { return s.id; }), G.TALKS.half[+b.dataset.h], ctx) + '</div>'; document.querySelectorAll('[data-h]').forEach(function (x) { x.disabled = true; }); }; });
+  var t = false, hd;
+  document.querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { if (t) return; t = true; $('#htr').innerHTML = '<div class="note">' + U.applyTalk(side.on.map(function (s) { return s.id; }).concat(side.bench), G.TALKS.half[+b.dataset.h], ctx, (hd = {})) + '</div>'; m.setTalk(ui, hd); document.querySelectorAll('[data-h]').forEach(function (x) { x.disabled = true; }); }; });
   $('#h2').onclick = function () { U.close(); done(); };
 };
 U.afterMatch = function (fx, m) {
