@@ -60,11 +60,12 @@ G.altLineup = function (c) {
    al del club que dejás. Al despedido lo buscan sobre todo clubes en crisis y algo más chicos; al que renuncia, de su nivel. */
 G.jobOffers = function (old, resign, n) {
   var S = G.S, sim = function (c) { return c.div === 0 || c.div === 1 || c.div === 3 || c.div === 4; };
-  var pres = S.manager && S.manager.prest != null ? S.manager.prest : 0; // prestigio del DT (carrera)
+  var pres = G.mgrPrest ? G.mgrPrest() - 30 : 0; // prestigio del DT (carrera): 30 es el de un DT que recién empieza
   var tgt = old.rep + (resign ? 0 : -3) + pres * 0.15;
   var pool = S.clubs.filter(function (c) { return sim(c) && c.id !== old.id && c.id !== S.user && c.rep <= tgt + 6 && (!resign || c.rep >= old.rep - 25); });
   if (pool.length < 3) pool = S.clubs.filter(function (c) { return sim(c) && c.id !== old.id; }).sort(function (a, b) { return Math.abs(a.rep - tgt) - Math.abs(b.rep - tgt); }).slice(0, 8);
-  return pool.sort(function (a, b) { return (a.conf * 0.5 + Math.abs(a.rep - tgt) * 2) - (b.conf * 0.5 + Math.abs(b.rep - tgt) * 2); }).slice(0, n || (resign ? 4 : 3));
+  var fit = function (c) { return G.styleFits && G.styleFits(c) ? 4 : 0; }; // los que juegan como vos te prefieren
+  return pool.sort(function (a, b) { return (a.conf * 0.5 + Math.abs(a.rep - tgt) * 2 - fit(a)) - (b.conf * 0.5 + Math.abs(b.rep - tgt) * 2 - fit(b)); }).slice(0, n || (resign ? 4 : 3));
 };
 G.setCaptain = function (c, id) {
   var S = G.S, old = G.clubCaptain(c), np = S.players[id];
@@ -197,6 +198,7 @@ G.applyResult = function (fx, m) {
   fx.mom = m.mom ? m.mom.id : null;
   fx.stats = { poss: m.poss, sh: [m.st[0].sh, m.st[1].sh], sot: [m.st[0].sot, m.st[1].sot], xg: [+m.st[0].xg.toFixed(2), +m.st[1].xg.toFixed(2)], cor: [m.st[0].cor, m.st[1].cor], fl: [m.st[0].fl, m.st[1].fl] };
   var involved = fx.h === S.user || fx.a === S.user;
+  if (involved && fx.comp !== 'AMI' && G.mgrTrack) G.mgrTrack(m.sides[fx.h === S.user ? 0 : 1].tac); // estilo del DT
   if (involved) fx.rat = [0, 1].map(function (i) { return m.sides[i].on.concat(m.sides[i].gone).map(function (s) { return [s.id, s.rt, s.pos, s.on, s.off]; }); });
   if (fx.comp === 'AMI') { // amistoso: suma ritmo y minutos de rodaje, sin estadísticas, tarjetas ni efecto en la directiva
     [0, 1].forEach(function (i) {
@@ -440,6 +442,7 @@ G.weeklyClub = function (c) {
   });
   if (c.id === S.user && G.reserveWeek && !(S.preseason && !S.preseason.done)) { G.reserveWeek(c); G.competitionWeek(c); }
   if (c.id === S.user && G.vestWeek) G.vestWeek(c);
+  if (c.id === S.user && G.careerWeek) G.careerWeek(c);
   c.wk = {}; // las sesiones de la semana ya se aplicaron al desarrollo
   G.weeklyFinance(c);
 };
@@ -540,7 +543,7 @@ G.endSeason = function () {
   var ok = pos <= uc.objPos, great = pos < uc.objPos - 2 || pos === 1 || S.champs.AP === S.user || S.champs.CL === S.user || (div === 1 && (S.champs.PN === S.user || S.champs.RED === S.user)) || (S.asc && [S.asc.bmChamp, S.asc.bmRed, S.asc.faChamp, S.asc.faRev].indexOf(S.user) >= 0);
   uc.conf = G.clamp(uc.conf + (great ? 25 : ok ? 12 : -Math.min(6, pos - uc.objPos) * 5), 0, 100);
   var where = div === 0 ? 'tabla anual' : div === 3 ? 'tabla' : 'Zona ' + uc.zone;
-  S.manager.hist.push({ y: G.seasonLabel(Y), club: uc.n, div: G.LEAGUES[div].short, pos: pos, where: where, obj: uc.obj, cup: S.cup.champion === S.user });
+  S.manager.hist.push({ y: G.seasonLabel(Y), club: uc.n, div: G.LEAGUES[div].short, pos: pos, where: where, obj: uc.obj, cup: S.cup.champion === S.user, ok: ok, great: !!great });
   if (S.cup.champion === S.user) S.manager.trophies.push(G.CUP_NAME + ' ' + G.seasonLabel(Y));
   // ascensos y descensos (las copas internacionales se reparten entre los que mantienen la categoría)
   var mv = G.seasonMoves(), wasDiv = div, wasZone = uc.zone;
@@ -561,6 +564,7 @@ G.endSeason = function () {
   body += '<p class="small">Descienden de Primera: ' + mv.downLPF.map(function (id) { return G.esc(S.clubs[id].n); }).join(' y ') + '. Ascienden: ' + mv.upPN.map(function (id) { return G.esc(S.clubs[id].n); }).join(' y ') + '. Llegan a la Nacional desde el Ascenso: ' + mv.upAsc.map(function (id) { return G.esc(S.clubs[id].n); }).join(', ') + '.</p>';
   G.msg('Directiva', 'Balance de la temporada ' + G.seasonLabel(Y), body, true);
   if (uc.conf < 15 && !ok) S.sacked = true; // nunca se despide al que cumplió el objetivo
+  if (G.careerSeasonEnd) G.careerSeasonEnd(Y, ok); // contrato del DT
   // vuelven los préstamos y se renueva el cuerpo técnico
   G.returnAllLoans();
   G.staffSeasonEnd();

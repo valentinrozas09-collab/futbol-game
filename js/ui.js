@@ -313,6 +313,7 @@ U.showMsg = function () {
   if (m.act === 'loanoffer' && !m.done) acts = '<div class="row"><button class="grn" data-a="laccept">Aceptar préstamo</button><button class="dng" data-a="lreject">Rechazar</button></div>';
   if (m.act === 'negotiate' && G.S.pending.some(function (x) { return x.pid === m.pid; })) acts = '<button class="pri" data-a="neg">Negociar contrato</button>';
   if (m.act === 'pretemp' && !m.done) acts = '<div class="row">' + Object.keys(G.PRESEASON).map(function (k) { return '<button class="' + (k === 'equilibrada' ? '' : 'grn') + '" data-a="pre_' + k + '">' + G.PRESEASON[k].n + '</button>'; }).join('') + '</div>';
+  if (m.act === 'career' && !m.done) acts = '<div class="row">' + m.opts.map(function (o) { return '<button class="grn" data-a="k_' + o[1] + '">' + G.esc(o[0]) + '</button>'; }).join('') + '</div>';
   if (m.act === 'vest' && !m.done) acts = '<div class="row">' + m.opts.map(function (o) { return '<button class="grn" data-a="v_' + o[1] + '">' + G.esc(o[0]) + '</button>'; }).join('') + '</div>';
   if (m.act === 'rebid' && !m.done) acts = '<button class="pri" data-a="rebid">Ofertar ' + G.money(m.fee) + '</button>';
   if (m.pid && S.players[m.pid]) acts += ' <button data-a="pl">Ver jugador</button>';
@@ -322,6 +323,7 @@ U.showMsg = function () {
     b.onclick = function () {
       var a = b.dataset.a;
       if (a === 'pl') return U.player(m.pid);
+      if (a.indexOf('k_') === 0) { var kr = G.careerAct(m, a.slice(2)); if (kr.err) return U.toast(kr.err); if (kr.boot) { U.view = 'inicio'; U.boot(); U.save(true); return; } return U.render(); }
       if (a.indexOf('v_') === 0) { var ve = G.vestAct(m, a.slice(2)); if (ve) return U.toast(ve); U.toast('Hecho.'); return U.render(); }
       if (a.indexOf('pre_') === 0) { var pr = G.applyPreseason(a.slice(4)); m.done = true; m.result = pr; U.toast('Pretemporada definida.'); return U.render(); }
       if (a === 'laccept' || a === 'lreject') { var le = G.respondLoanOffer(m, a === 'laccept'); if (le) U.toast(le); return U.render(); }

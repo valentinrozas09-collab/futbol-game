@@ -399,7 +399,7 @@ U.vClub = function () {
   var slots = U.slots();
   $('#view').innerHTML = '<h2>' + G.esc(m.name) + ' · ' + G.esc(c.n) + '</h2><div class="grid2"><div><div class="box"><h3>Directiva</h3><div class="kv"><div><small>Objetivo</small><b style="font-size:16px">' + G.esc(c.obj) + '</b></div><div><small>Predicción de la prensa</small><b>' + c.pred + 'º</b></div><div><small>Posición actual</small><b>' + G.posLabel(c.id) + '</b></div><div><small>Confianza</small><b>' + Math.round(c.conf) + '%</b></div></div>' + U.bar(c.conf) + '</div>' +
     U.boardHtml(c) +
-    '<div class="box" style="margin-top:12px"><h3>Carrera del entrenador</h3>' + (m.hist.length ? '<table><thead><tr><th>Temporada</th><th>Club</th><th>Liga</th><th class="num">Pos.</th><th>Objetivo</th></tr></thead><tbody>' + m.hist.map(function (h) { return '<tr><td>' + h.y + '</td><td>' + G.esc(h.club) + '</td><td>' + h.div + '</td><td class="num">' + h.pos + 'º' + (h.where ? ' <span class="small mute">' + G.esc(h.where) + '</span>' : '') + '</td><td class="small">' + G.esc(h.obj) + (h.cup ? ' · Copa' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="small mute">Tu primera temporada está en curso.</p>') + '<p class="small"><b>Títulos:</b> ' + (m.trophies.length ? m.trophies.map(G.esc).join(', ') : 'ninguno todavía') + '</p></div>' +
+    '<div class="box" style="margin-top:12px"><h3>Carrera del entrenador</h3>' + (U.careerHtml ? U.careerHtml() : '') + (m.hist.length ? '<table><thead><tr><th>Temporada</th><th>Club</th><th>Liga</th><th class="num">Pos.</th><th>Objetivo</th></tr></thead><tbody>' + m.hist.map(function (h) { return '<tr><td>' + h.y + '</td><td>' + G.esc(h.club) + '</td><td>' + h.div + '</td><td class="num">' + h.pos + 'º' + (h.where ? ' <span class="small mute">' + G.esc(h.where) + '</span>' : '') + '</td><td class="small">' + G.esc(h.obj) + (h.cup ? ' · Copa' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="small mute">Tu primera temporada está en curso.</p>') + '<p class="small"><b>Títulos:</b> ' + (m.trophies.length ? m.trophies.map(G.esc).join(', ') : 'ninguno todavía') + '</p></div>' +
     '<div class="box" style="margin-top:12px"><h3>Cómo se juega</h3><ul class="small" style="margin:0;padding-left:18px"><li><b>Continuar</b> avanza los días hasta el próximo partido o hasta que llegue un mensaje importante.</li><li>Armá el equipo en <b>Táctica</b>: formación, instrucciones y once. La familiaridad con la formación sube semana a semana.</li><li>El <b>estado físico</b> baja en cada partido y se recupera con los días. Rotá para evitar lesiones.</li><li>Los jugadores fuera de tu liga se ven con rangos: enviá <b>ojeadores</b> para conocer su nivel real y su potencial.</li><li>Ofertá en <b>Fichajes</b> durante los mercados (enero–febrero y julio). Los agentes libres se pueden fichar siempre.</li><li>Si prometés un rol y no lo cumplís, el jugador se enoja y pide irse.</li><li>El <b>cuerpo técnico</b> potencia el desarrollo, la recuperación, la prevención de lesiones, el ojeo, la cantera y las charlas.</li><li>Cedé juveniles a <b>préstamo</b> para que sumen minutos, o pedí prestados jugadores que no juegan en sus clubes (con opción de compra).</li><li>Antes de cada partido armá el <b>plan</b>: marca personal a su figura, por dónde atacar, cambios planificados según el parte médico y la conferencia de prensa (lo que prometés se cobra).</li><li>Al empezar cada temporada elegís la <b>pretemporada</b> desde la bandeja, y una vez por temporada podés hacerle pedidos a la directiva (abajo en esta pantalla).</li><li>Cumplí el objetivo de la directiva: si la confianza se derrumba, te despiden.</li></ul></div></div>' +
     '<div><div class="box"><h3>Partida</h3><div class="row"><button class="grn" id="sv">Guardar</button><button id="ex">Exportar partida</button><button id="excp">Copiar como texto</button><button id="nw">Nueva partida</button></div><p class="small mute">El guardado queda en este navegador. Para no perderla (o para pasarla a otra computadora), exportala: se descarga un archivo .json que después podés importar desde la pantalla de inicio.</p><div id="exo"></div></div>' +
     '<div class="box" style="margin-top:12px"><h3>Partidas guardadas</h3>' + (Object.keys(slots).length ? Object.keys(slots).map(function (k) { return '<div class="row small" style="margin-bottom:6px"><span>' + G.esc(slots[k].name) + '<br><span class="mute">' + G.esc(slots[k].date) + '</span></span><span class="sp"></span><button data-ld="' + k + '">Cargar</button></div>'; }).join('') : '<p class="small mute">Sin partidas guardadas.</p>') + '</div>' +
@@ -466,9 +466,10 @@ U.startScreen = function () {
 /* ---------- DESPIDO ---------- */
 U.sackedView = function (resign) {
   var S = G.S, old = U.uc();
-  var title = resign ? '¿Renunciar a ' + G.esc(old.n) + '?' : S.sackAsc ? 'Tu club descendió al Ascenso' : 'Fuiste despedido';
+  var title = resign ? '¿Renunciar a ' + G.esc(old.n) + '?' : S.sackAsc ? 'Tu club descendió al Ascenso' : S.ctEnd ? 'Terminó tu contrato' : 'Fuiste despedido';
   var lead = resign ? 'Si renunciás dejás el club en el acto y no hay vuelta atrás. Estos clubes te ofrecen el cargo; elegí uno para confirmar la renuncia, o volvé a ' + G.esc(old.n) + '.'
     : S.sackAsc ? G.esc(old.n) + ' va a jugar en la ' + G.esc(G.LEAGUES[old.div] ? G.LEAGUES[old.div].n : 'Primera C') + ', una categoría que el juego no simula. Para seguir dirigiendo tenés que elegir un nuevo club. Algunos se interesan en vos:'
+    : S.ctEnd ? 'Tu contrato con ' + G.esc(old.n) + ' terminó y la directiva decidió no renovarlo. Algunos clubes se interesan en vos:'
     : 'La directiva de ' + G.esc(old.n) + ' decidió prescindir de tus servicios. Algunos clubes se interesan en vos:';
   // al despedido lo buscan clubes en crisis; al que renuncia, clubes de un nivel parecido al suyo
   var offers = G.jobOffers(old, resign);
@@ -476,15 +477,8 @@ U.sackedView = function (resign) {
   document.querySelectorAll('[data-job]').forEach(function (b) {
     b.onclick = function () {
       var c = S.clubs[+b.dataset.job];
-      var H = S.manager.hist, last = H[H.length - 1];
-      // despido al cierre de la temporada: ya hay una fila con el puesto final y la temporada nueva todavía no se jugó: se marca ahí
-      var tag = resign ? ' (renunció)' : ' (despedido)';
-      if (last && last.club === old.n && G.leagueGames(old.id) === 0) last.club = old.n + tag;
-      else if (!S.sackAsc) H.push({ y: G.seasonLabel(S.year), club: old.n + tag, div: G.LEAGUES[old.div].short, pos: G.objPosOf(old.id), where: old.div === 0 ? 'tabla anual' : 'Zona ' + old.zone, obj: old.obj });
-      S.sackAsc = false;
-      S.user = c.id; S.sacked = false; c.conf = 55; S.pending = []; S.neg = []; S.scouts = []; S.acad = null;
-      G.squadOf(c).forEach(function (p) { S.know[p.id] = 100; });
-      G.msg('Directiva', 'Bienvenido a ' + c.n, 'Confiamos en vos para dar vuelta la temporada. Objetivo: <b>' + G.esc(c.obj) + '</b>.', false);
+      var tag = resign ? ' (renunció)' : S.ctEnd ? ' (fin de contrato)' : ' (despedido)';
+      G.takeJob(old, c, tag);
       U.view = 'inicio'; U.boot(); U.save(true);
     };
   });
