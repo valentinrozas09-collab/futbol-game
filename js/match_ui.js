@@ -26,13 +26,15 @@ U.preMatch = function (fx) {
   var oppPos = opp.div === c.div && G.isLeague(fx.comp) ? G.posLabel(opp.id) : G.leagueShort(opp);
   var tired = c.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return p.cond < 78; });
   var advice = ctx === 0 ? 'Somos favoritos. Conviene tener la pelota y presionar.' : ctx === 2 ? 'Son superiores en el papel. Un bloque bajo con contragolpe puede sorprenderlos.' : 'Partido parejo: los detalles y la pelota parada van a pesar.';
-  var jud = G.sv(c, 'AT', 'jud');
+  var jud = G.sv(c, 'AT', 'jud'), studied = G.agendaDone && G.agendaDone('rival', fx);
+  if (studied) jud = Math.max(jud, 16); // el DT analizó al rival en la agenda
   if (jud >= 12) {
     var ot = opp.tactic;
     advice += ' Suelen jugar con presión ' + G.TACT_OPTS.press.o[ot.press].toLowerCase() + ', línea ' + G.TACT_OPTS.line.o[ot.line].toLowerCase() + ' y pase ' + G.TACT_OPTS.pass.o[ot.pass].toLowerCase() + '.';
     var wk = opp.xi.map(function (s) { return S.players[s.id]; }).filter(function (p) { return G.LINE[p.pos] === 'D'; }).sort(function (a, b) { return a.a.pac - b.a.pac; })[0];
     if (wk && jud >= 15) advice += ' Su punto débil: ' + G.esc(G.pname(wk)) + ' es lento (velocidad ' + Math.round(wk.a.pac) + '/20).';
   } else if (jud < 8) advice += ' (Informe superficial: un asistente con mejor lectura de juego daría más detalles.)';
+  advice += studied ? ' (Analizaste al rival en la agenda: informe completo y una pequeña ventaja.)' : ' Podés estudiarlo a fondo desde la Agenda del DT.';
   if (keys[0] && keys[0].a.pac >= 15) advice += ' Ojo con la velocidad de ' + G.esc(G.pname(keys[0])) + ': una línea alta puede sufrir.';
   var html = '<div class="mdh">' + U.crest(S.clubs[fx.h], 46) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</div><h2 style="margin:0">' + G.esc(S.clubs[fx.h].n) + ' vs ' + G.esc(S.clubs[fx.a].n) + '</h2></div>' + U.crest(S.clubs[fx.a], 46) + '<button class="x">✕</button></div><div class="mdb">';
   html += '<div class="grid2e"><div class="box"><h3>Informe del asistente</h3><p class="small">Rival: <b>' + G.esc(opp.n) + '</b> (' + (U.hasForm(opp.id) ? (oppPos === '–' ? '' : oppPos + ', ') + 'forma ' + U.formHtml(opp.id) : (oppPos === '–' ? '' : oppPos + ', ') + 'sin partidos') + ') juega con <b>' + opp.tactic.form + '</b>, mentalidad ' + G.TACT_OPTS.ment.o[opp.tactic.ment].toLowerCase() + '.</p><p class="small">Fuerza estimada: nosotros <b>' + ms.toFixed(1) + '</b> · ellos <b>' + os.toFixed(1) + '</b>.</p><p class="small">Jugadores a vigilar: ' + keys.map(function (p) { return '<a data-p="' + p.id + '">' + G.esc(G.pname(p)) + '</a> (' + p.pos + ')'; }).join(', ') + '.</p><p class="small"><b>Consejo:</b> ' + advice + '</p>' + (tired.length ? '<p class="small" style="color:var(--red)">Llegan cansados: ' + tired.map(function (p) { return G.esc(G.pname(p)) + ' ' + Math.round(p.cond) + '%'; }).join(', ') + '.</p>' : '') + (issues.length ? '<div class="note err small">' + issues.map(G.esc).join('<br>') + '</div>' : '') + '</div>';
@@ -180,9 +182,10 @@ U.planHtml = function (fx, c, opp, jud) {
   // prensa
   h += '<div class="box"><h3>Conferencia de prensa</h3><div id="press">';
   if (pl.press) h += '<p class="small"><i>' + G.esc(pl.press.q) + '</i></p><p class="small">Respondiste: ' + G.esc(pl.press.a) + '</p>';
+  else if (G.agendaCan && G.agendaCan('prensa', fx)) h += '<p class="small">No te quedan horas en la agenda de esta semana para dar la conferencia (cuesta ' + G.AGENDA.prensa.h + ' h).</p>';
   else {
     var q = U.pressQ && U.pressQ.fx === fx.id ? U.pressQ.q : G.pressQuestion(fx); U.pressQ = { fx: fx.id, q: q };
-    h += '<p class="small"><i>' + G.esc(q.text) + '</i></p>' + q.a.map(function (a, i) { return '<button class="small" data-pr="' + i + '" style="display:block;width:100%;text-align:left;margin:0 0 6px;min-height:0">' + G.esc(a[0]) + '</button>'; }).join('') + '<button class="small" data-pr="skip" style="min-height:0">No dar conferencia</button>';
+    h += '<p class="small"><i>' + G.esc(q.text) + '</i></p>' + q.a.map(function (a, i) { return '<button class="small" data-pr="' + i + '" style="display:block;width:100%;text-align:left;margin:0 0 6px;min-height:0">' + G.esc(a[0]) + '</button>'; }).join('') + '<button class="small" data-pr="skip" style="min-height:0">No dar conferencia</button><p class="small mute" style="margin:6px 0 0">Responder usa ' + G.AGENDA.prensa.h + ' h de tu agenda (te quedan ' + G.agendaLeft() + ').</p>';
   }
   h += '</div></div></div>';
   // parte médico
@@ -205,6 +208,7 @@ U.planBind = function (fx, c) {
     b.onclick = function () {
       var q = U.pressQ.q;
       if (b.dataset.pr === 'skip') { pl.press = { q: q.text, a: 'No diste conferencia.' }; $('#press').innerHTML = '<p class="small">No diste conferencia. Los periodistas se quejaron, pero no pasó a mayores.</p>'; return; }
+      if (G.agendaUse) G.agendaUse('prensa', fx);
       var r = G.applyPress(fx, q, +b.dataset.pr);
       $('#press').innerHTML = '<p class="small"><i>' + G.esc(q.text) + '</i></p><p class="small">Respondiste: ' + G.esc(q.a[+b.dataset.pr][0]) + '</p><div class="note">' + G.esc(r) + '</div>';
     };

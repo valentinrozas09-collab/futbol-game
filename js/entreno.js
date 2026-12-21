@@ -90,6 +90,7 @@ G.trainMult = function (c, p, k, g) {
   var gr = c && c.grp && c.grp[G.LINE[p.pos]];
   if (gr && (gr === g || gr === k)) m *= 1.5;
   if (p.train === g || p.train === k) m *= 2;
+  if (wk._sup) m *= 1.15; // el DT supervisó el entrenamiento (agenda)
   return m;
 };
 G.trainDaysF = function (c) { var d = c && c.wk ? c.wk._days || 0 : 4; return G.clamp(d / 4.5, 0, 1); };
