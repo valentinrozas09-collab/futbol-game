@@ -128,11 +128,11 @@ G.styleRate = function (t, o) {
   if (t.counter) r *= 0.92;    // el que espera para contraatacar ataca con menos gente
   return r * 0.86;
 };
-G.transitions = function (t, o, ua, ud) {
+G.transitions = function (t, o, ua, ud, extraOpen) {
   // t: táctica del que tiene la pelota; o: la del que defiende (ud: sus unidades, ua: las del que ataca)
   var risk = t.pass === 0 ? 1.8 : t.pass === 1 ? 1 : 0.35;
   var press = (o.press === 2 ? 0.032 : o.press === 1 ? 0.004 : 0) * risk * (1 - 0.15 * (t.tempo - 1));
-  var open = Math.max(0.1, 1 + 0.9 * G.openness(t));
+  var open = Math.max(0.1, 1 + 0.9 * (G.openness(t) + (extraOpen || 0))); // los que suben o encaran dejan espacio atrás
   // la tenencia paciente (pase corto, ritmo lento) pierde pocas pelotas: deja poco para contragolpear
   var loss = (t.pass === 0 ? 0.65 : t.pass === 2 ? 1.2 : 1) * (1 + 0.15 * (t.tempo - 1));
   var counter = (o.counter ? 0.032 : 0.01) * open * loss * Math.pow(ud.spd / 12, 1.2);
@@ -148,8 +148,8 @@ G.INS_S = { '': 'Normal', def: 'Atrás', att: 'Arriba', dri: 'Encará' };
 G.insContrib = function (c, ins) {
   if (!ins) return c;
   if (ins === 'def') return [c[0] * 1.3 + 0.1, c[1], c[2] * 0.55];
-  if (ins === 'att') return [c[0] * 0.7, c[1], c[2] * 1.35 + 0.1];
-  return [c[0], c[1], c[2] * 1.1];
+  if (ins === 'att') return [c[0] * 0.65, c[1], c[2] * 1.3 + 0.06];
+  return [c[0], c[1] * 0.92, c[2] * 1.1];
 };
 G.defQ = function (p) { return (p.a.tck + p.a.mar + p.a.pos + p.a.pac) / 4; };
 G.Match.prototype.tgtF = function (aS) {
@@ -204,7 +204,8 @@ G.Match.prototype.step = function () {
   var rate = 0.245 * G.styleRate(t, dS.tac) * Math.pow(0.5 / shA, 0.35);
   var ratio = ua.A / Math.max(1, ud.D);
   var pc = rate * Math.pow(ratio, 1.15);
-  var counterChance = false, rv = G.rand(), tr = G.transitions(t, dS.tac, ua, ud);
+  var nAtt = 0, nDri = 0; aS.on.forEach(function (s) { if (s.ins === 'att') nAtt++; else if (s.ins === 'dri') nDri++; });
+  var counterChance = false, rv = G.rand(), tr = G.transitions(t, dS.tac, ua, ud, 0.09 * nAtt + 0.06 * nDri);
   if (rv < tr.press) {
     // presión alta: el que defiende roba arriba ante una salida corta y ataca con el arco cerca
     at = df; df = 1 - at; aS = this.sides[at]; dS = this.sides[df]; ua = u[at]; ud = u[df]; counterChance = 'press'; pc = 1;
