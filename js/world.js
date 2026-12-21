@@ -56,6 +56,16 @@ G.altLineup = function (c) {
   c.xi = xi.filter(Boolean); c.bench = bench;
   G.autoRoles(c);
 };
+/* Ofertas de trabajo: clubes de las categorías simuladas (Primera, Nacional, B Metro, Federal A) de un nivel parecido
+   al del club que dejás. Al despedido lo buscan sobre todo clubes en crisis y algo más chicos; al que renuncia, de su nivel. */
+G.jobOffers = function (old, resign, n) {
+  var S = G.S, sim = function (c) { return c.div === 0 || c.div === 1 || c.div === 3 || c.div === 4; };
+  var pres = S.manager && S.manager.prest != null ? S.manager.prest : 0; // prestigio del DT (carrera)
+  var tgt = old.rep + (resign ? 0 : -3) + pres * 0.15;
+  var pool = S.clubs.filter(function (c) { return sim(c) && c.id !== old.id && c.id !== S.user && c.rep <= tgt + 6 && (!resign || c.rep >= old.rep - 25); });
+  if (pool.length < 3) pool = S.clubs.filter(function (c) { return sim(c) && c.id !== old.id; }).sort(function (a, b) { return Math.abs(a.rep - tgt) - Math.abs(b.rep - tgt); }).slice(0, 8);
+  return pool.sort(function (a, b) { return (a.conf * 0.5 + Math.abs(a.rep - tgt) * 2) - (b.conf * 0.5 + Math.abs(b.rep - tgt) * 2); }).slice(0, n || (resign ? 4 : 3));
+};
 G.setCaptain = function (c, id) {
   var S = G.S, old = G.clubCaptain(c), np = S.players[id];
   c.capt = id; c.captain = id;

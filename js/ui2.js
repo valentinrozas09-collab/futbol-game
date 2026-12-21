@@ -471,7 +471,7 @@ U.sackedView = function (resign) {
     : S.sackAsc ? G.esc(old.n) + ' va a jugar en la ' + G.esc(G.LEAGUES[old.div] ? G.LEAGUES[old.div].n : 'Primera C') + ', una categoría que el juego no simula. Para seguir dirigiendo tenés que elegir un nuevo club. Algunos se interesan en vos:'
     : 'La directiva de ' + G.esc(old.n) + ' decidió prescindir de tus servicios. Algunos clubes se interesan en vos:';
   // al despedido lo buscan clubes en crisis; al que renuncia, clubes de un nivel parecido al suyo
-  var offers = S.clubs.filter(function (c) { return c.id !== S.user && c.div <= 1 && c.rep <= old.rep + 2 && (!resign || c.rep >= old.rep - 25); }).sort(function (a, b) { return a.conf - b.conf; }).slice(0, resign ? 4 : 3);
+  var offers = G.jobOffers(old, resign);
   document.body.innerHTML = '<div class="start"><h1>' + title + '</h1><p class="lead">' + lead + '</p><div class="clubs">' + offers.map(function (c) { return '<button class="cc" data-job="' + c.id + '">' + U.crest(c, 40) + '<span><b>' + G.esc(c.n) + '</b><small>' + G.esc(G.divLabel(c)) + ' · ' + G.posLabel(c.id) + ' · ' + G.esc(c.obj) + '</small></span></button>'; }).join('') + '</div><div class="startbox">' + (resign ? '<button class="grn" id="stay">Seguir en ' + G.esc(old.n) + '</button>' : '<button id="nw">Empezar una partida nueva</button>') + '</div></div>';
   document.querySelectorAll('[data-job]').forEach(function (b) {
     b.onclick = function () {
