@@ -2,7 +2,7 @@
    priorizar entre supervisar el entrenamiento, analizar al próximo rival, reunirse con jugadores y dirigentes,
    dar la conferencia de prensa, evaluar el plantel y preparar el partido. Ninguna actividad está disponible
    sin límite: cuestan horas y algunas se pueden hacer una vez por semana o una vez por partido. */
-G.AGENDA_H = 12;
+G.AGENDA_H = 9; // no alcanza para todo: las cinco tareas principales suman 12 h
 G.AGENDA = {
   ent: { n: 'Supervisar el entrenamiento', h: 3, max: 1, per: 'sem', txt: 'Estás encima de cada sesión de la semana: el desarrollo de los jugadores rinde un 15% más.' },
   rival: { n: 'Análisis táctico del rival', h: 3, max: 1, per: 'fx', txt: 'Estudiás videos del próximo rival: informe completo en la previa (presión, línea, punto débil y zona más floja) y una pequeña ventaja en el partido.' },
