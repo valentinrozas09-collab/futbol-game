@@ -56,10 +56,30 @@ U.live = function (fx) {
   var H = S.clubs[fx.h], A = S.clubs[fx.a], amb = new G.Amb(H, A, ui);
   $('#tabsw').style.display = 'none'; $('#top').style.display = 'none'; document.body.classList.add('inlive');
   $('#view').innerHTML = '<div class="mhead"><div class="t">' + U.crest(H, 40) + '<span>' + G.esc(H.n) + '</span></div><div><div class="sc" id="sc">0 - 0</div><div class="mn" id="mn">0\'</div><div class="small" id="agg"></div></div><div class="t r"><span>' + G.esc(A.n) + '</span>' + U.crest(A, 40) + '</div></div>' +
-    '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900">Lento</button><button data-sp="450" class="grn">Normal</button><button data-sp="120">Rápido</button><button data-sp="0">Ir al final</button><button id="nms" aria-pressed="false">Nombres</button><button id="amb" aria-pressed="' + amb.on + '"' + (amb.on ? ' class="grn"' : '') + ' title="Sonido de la hinchada">Hinchada</button><span class="sp"></span><span class="small mute hide-s">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
-    '<div class="mgrid" id="mgrid" data-pt="feed"><div class="box"><h3>Relato</h3><div class="feed" id="feed"></div></div><div><div class="pitch" id="mp">' + U.pitchLines + '<div id="dots"></div><div class="ball" id="ball" style="left:50%;top:50%"></div></div><div class="momentum" title="Dominio"><i id="momb"></i></div><div class="ltabs" role="tablist"><button data-pt="feed" class="on">Relato</button><button data-pt="mst">Estadísticas</button><button data-pt="team">Tu equipo</button></div><table class="mst" id="mst"></table></div>' +
-    '<div class="box"><h3>Tu equipo</h3><div class="row small" style="margin-bottom:6px">Mentalidad</div><div class="row" id="ment"></div><div class="row" style="margin-top:8px"><label class="small">Presión <select id="lpress">' + G.TACT_OPTS.press.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label><label class="small">Ritmo <select id="ltempo">' + G.TACT_OPTS.tempo.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label></div><h3 style="margin-top:12px">Cambios <span class="small mute" id="subc"></span></h3><p class="small mute" style="margin-top:0">Tocá un jugador en cancha y después un suplente.</p><div id="subs"></div></div></div>';
-  var side = m.sides[ui];
+    '<div class="row" style="margin-top:10px"><button id="pp">Pausa</button><button data-sp="900" title="Velocidad 1x">1x</button><button data-sp="450" class="grn" title="Velocidad 2x">2x</button><button data-sp="200" title="Velocidad 4x">4x</button><button data-sp="90" title="Velocidad 8x">8x</button><button data-sp="0">Ir al final</button><button id="cam" aria-pressed="false" title="Cámara cercana: sigue la pelota">Cámara</button><button id="nms" aria-pressed="false">Nombres</button><button id="amb" aria-pressed="' + amb.on + '"' + (amb.on ? ' class="grn"' : '') + ' title="Sonido de la hinchada">Hinchada</button><span class="sp"></span><span class="small mute hide-s">' + G.compName(fx.comp) + ' · ' + G.roundName(fx) + '</span></div>' +
+    '<div class="mgrid" id="mgrid" data-pt="feed"><div class="box"><h3>Relato</h3><div class="feed" id="feed"></div></div><div><div class="pitch pcanvas" id="mp"></div><div class="mcap" id="cap" aria-live="off"></div><div id="dec"></div><div class="row small" style="margin-top:6px"><b id="domt">Partido parejo</b><span class="sp"></span><span class="mute">' + G.esc(H.ab) + ' ◂ dominio ▸ ' + G.esc(A.ab) + '</span></div><div class="momentum" title="Dominio"><i id="momb"></i></div><div class="ltabs" role="tablist"><button data-pt="feed" class="on">Relato</button><button data-pt="mst">Estadísticas</button><button data-pt="team">Tu equipo</button></div><table class="mst" id="mst"></table></div>' +
+    '<div class="box"><h3>Tu equipo</h3><div class="row small" style="margin-bottom:6px">Mentalidad</div><div class="row" id="ment"></div><div class="row" style="margin-top:8px"><label class="small">Presión <select id="lpress">' + G.TACT_OPTS.press.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label><label class="small">Ritmo <select id="ltempo">' + G.TACT_OPTS.tempo.o.map(function (x, i) { return '<option value="' + i + '">' + x + '</option>'; }).join('') + '</select></label></div><h3 style="margin-top:12px">Cambios <span class="small mute" id="subc"></span></h3><label class="small" style="display:block;margin-bottom:6px">Los cambios los hace <select id="autos"><option value="0">vos</option><option value="1">tu asistente</option></select></label><p class="small mute" style="margin-top:0">Tocá un jugador en cancha y después un suplente.</p><div id="subs"></div></div></div>';
+  var side = m.sides[ui], pv = new G.PitchView($('#mp'), m, H, A), decN = 0, dec = null;
+  U.curPitch = pv;
+  $('#autos').onchange = function () { side.autoSubs = this.value === '1'; };
+  $('#cam').onclick = function () { var on = pv.cam.mode !== 'close'; pv.cam.mode = on ? 'close' : 'full'; this.setAttribute('aria-pressed', on); this.classList.toggle('grn', on); };
+  // decisiones durante el partido: a lo sumo dos, según cómo viene el partido
+  var DEC = [
+    { k: 'abajo', when: function () { return m.min >= 62 && m.score[ui] < m.score[1 - ui]; }, q: 'Vamos abajo en el marcador. ¿Qué le pedís al equipo?', o: [['Todos arriba', function () { side.tac.ment = Math.max(side.tac.ment, 3); side.tac.tempo = 2; }, 'Mentalidad ofensiva y ritmo alto.'], ['Paciencia, sin desesperarse', function () { side.on.forEach(function (s) { var p = G.S.players[s.id]; p.morale = Math.min(100, p.morale + 1); }); }, 'Mantienen el plan; los jugadores se calman.']] },
+    { k: 'arriba', when: function () { return m.min >= 74 && m.score[ui] - m.score[1 - ui] === 1; }, q: 'Ganamos por uno y queda poco. ¿Cómo lo cerramos?', o: [['Cuidar el resultado', function () { side.tac.ment = Math.min(side.tac.ment, 1); side.tac.tempo = 0; }, 'Mentalidad defensiva y ritmo lento.'], ['Ir por el segundo', function () { side.tac.ment = Math.max(side.tac.ment, 3); }, 'Mentalidad ofensiva.']] },
+    { k: 'domina', when: function () { var fl = (m.flow || 0) * (ui === 0 ? 1 : -1); return m.min >= 15 && m.min <= 80 && fl < -0.5; }, q: 'El rival nos tiene dominados. ¿Qué ajustás?', o: [['Presionar más arriba', function () { side.tac.press = Math.min(2, side.tac.press + 1); }, 'Más presión (más desgaste).'], ['Bajar las líneas', function () { side.tac.ment = Math.max(0, side.tac.ment - 1); }, 'Un escalón menos de mentalidad.']] }
+  ];
+  var checkDec = function () {
+    if (dec) { if (m.min >= dec.until) { dec = null; $('#dec').innerHTML = ''; } return; }
+    if (decN >= 2 || m.done) return;
+    for (var i = 0; i < DEC.length; i++) {
+      var d = DEC[i]; if (d.used || !d.when()) continue;
+      d.used = true; decN++; dec = { d: d, until: m.min + 6 };
+      $('#dec').innerHTML = '<div class="mdec"><b>' + d.q + '</b><div class="row" style="margin-top:6px">' + d.o.map(function (o, j) { return '<button class="small" data-dec="' + j + '">' + o[0] + '</button>'; }).join('') + '</div></div>';
+      document.querySelectorAll('[data-dec]').forEach(function (b) { b.onclick = function () { var o = d.o[+b.dataset.dec]; o[1](); dec = null; $('#dec').innerHTML = ''; drawCtl(); U.toast(o[0] + ': ' + o[2]); }; });
+      return;
+    }
+  };
   // Teléfono: relato, estadísticas y tu equipo se muestran de a uno, con pestañas bajo la cancha.
   var ptab = function (k) { $('#mgrid').dataset.pt = k; document.querySelectorAll('.ltabs [data-pt]').forEach(function (b) { b.classList.toggle('on', b.dataset.pt === k); b.setAttribute('aria-selected', b.dataset.pt === k); }); };
   document.querySelectorAll('.ltabs [data-pt]').forEach(function (b) { b.onclick = function () { ptab(b.dataset.pt); }; });
@@ -94,34 +114,24 @@ U.live = function (fx) {
     $('#mst').innerHTML = '<tr class="mst-h"><td class="num">' + G.esc(H.ab) + ' ' + U.crest(H, 18) + '</td><td></td><td>' + U.crest(A, 18) + ' ' + G.esc(A.ab) + '</td></tr>' + row('Posesión', pc + '%', (100 - pc) + '%') + row('Remates', st[0].sh, st[1].sh) + row('Al arco', st[0].sot, st[1].sot) + row('xG', st[0].xg.toFixed(2), st[1].xg.toFixed(2)) + row('Córners', st[0].cor, st[1].cor) + row('Faltas', st[0].fl, st[1].fl) + row('Amarillas', st[0].yc, st[1].yc);
     var fl = m.flow || 0; var mb = $('#momb'); mb.style.left = fl >= 0 ? '50%' : (50 + fl * 50) + '%'; mb.style.width = Math.abs(fl) * 50 + '%';
   };
-  var bx = 50;
   var drawPitch = function () {
-    var by = m.ball, out = '';
-    // la pelota se desplaza de costado de a poco (el motor solo sigue la profundidad)
-    bx = G.clamp(bx + (G.rand() - 0.5) * 26 + (50 - bx) * 0.2, 12, 88);
-    [0, 1].forEach(function (i) {
-      var sd = m.sides[i], col = sd.club.c1, ink = U.light(col) ? '#111' : '#fff';
-      sd.on.forEach(function (s) {
-        var y = i === 0 ? 100 - (s.y * 0.47 + 3) : s.y * 0.47 + 3, x = i === 0 ? s.x : 100 - s.x;
-        // el bloque se corre hacia la pelota (los arqueros, menos)
-        var gkF = s.pos === 'POR' ? 0.25 : 1;
-        y += ((100 - by) - 50) * 0.3 * gkF;
-        x += (bx - x) * 0.14 * gkF;
-        var p = S.players[s.id];
-        out += '<div class="mdot ' + (s.cond < 60 ? 'tired' : '') + '" style="left:' + G.clamp(x, 3, 97) + '%;top:' + (s.pos === 'POR' ? G.clamp(y, 3, 97) : G.clamp(y, 11, 89)) + '%;background:' + col + ';color:' + ink + '" data-n="' + G.esc(p.ln) + '">' + G.esc(p.ln.charAt(0)) + '</div>';
-      });
-    });
-    $('#dots').innerHTML = out;
-    var b = $('#ball'); b.style.top = (100 - by) + '%'; b.style.left = bx + '%';
+    $('#cap').textContent = pv.cap || '';
+    var fl = m.flow || 0;
+    $('#domt').textContent = fl > 0.25 ? 'Domina ' + H.n : fl < -0.25 ? 'Domina ' + A.n : 'Partido parejo';
+    var diff = Math.abs(m.score[0] - m.score[1]);
+    $('#sc').classList.toggle('tense', !m.done && m.min >= 80 && diff <= 1);
   };
-  var bindNames = function () { var nb = $('#nms'); if (nb) nb.onclick = function () { var on = $('#mp').classList.toggle('names'); nb.setAttribute('aria-pressed', on); nb.classList.toggle('grn', on); }; };
+  var bindNames = function () { var nb = $('#nms'); if (nb) nb.onclick = function () { var on = $('#mp').classList.toggle('names'); pv.names = on; nb.setAttribute('aria-pressed', on); nb.classList.toggle('grn', on); }; };
   var setPause = function (v) { paused = v; $('#pp').textContent = v ? 'Reanudar' : 'Pausa'; amb.pause(v); if (!v) tick(); else clearTimeout(timer); };
   var tick = function () {
     clearTimeout(timer);
     if (paused || m.done) return;
+    if (pv.busy()) { timer = setTimeout(tick, 120); return; } // gol: cartel y repetición
     m.step();
+    if (side.autoSubs && m.needSub) { m.autoReplace(side, m.needSub.slot); m.needSub = null; }
+    pv.onStep(speed);
     amb.step(m);
-    drawFeed(); drawPitch(); drawCtl();
+    drawFeed(); drawPitch(); drawCtl(); checkDec();
     if (m.needSub) { setPause(true); m.resumeAfterSub = true; selOut = m.needSub.slot; drawCtl(); ptab('team'); U.toast('Tenés un jugador lesionado: hacé un cambio.'); return; }
     if (m.min === 45 && !htDone) { htDone = true; setPause(true); return U.halfTime(m, ui, function () { setPause(false); }); }
     if (m.done) return finish();
@@ -132,7 +142,7 @@ U.live = function (fx) {
     amb.stop(m.opt.live ? 4 : 0);
     G.applyResult(fx, m);
     $('#pp').outerHTML = '<button class="pri" id="fin">Ver resumen y salir</button>';
-    $('#fin').onclick = function () { $('#tabsw').style.display = ''; $('#top').style.display = ''; document.body.classList.remove('inlive'); U.curMatch = null; U.afterMatch(fx, m); };
+    $('#fin').onclick = function () { $('#tabsw').style.display = ''; $('#top').style.display = ''; document.body.classList.remove('inlive'); U.curMatch = null; pv.destroy(); U.curPitch = null; U.afterMatch(fx, m); };
   };
   $('#pp').onclick = function () { setPause(!paused); };
   $('#amb').onclick = function () { var on = amb.toggle(); this.setAttribute('aria-pressed', on); this.classList.toggle('grn', on); if (on && paused) amb.pause(true); };
@@ -144,6 +154,7 @@ U.live = function (fx) {
       if (speed === 0) {
         m.opt.live = false;
         while (!m.done) { m.step(); if (m.needSub) { m.autoReplace(side, m.needSub.slot); m.needSub = null; } if (m.min === 45 && !htDone) htDone = true; }
+        pv.path = null; $('#dec').innerHTML = '';
         drawFeed(); drawPitch(); drawCtl(); finish();
       } else if (!paused) tick();
     };

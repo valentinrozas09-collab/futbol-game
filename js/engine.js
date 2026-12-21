@@ -119,6 +119,7 @@ G.Match.prototype.step = function () {
   if (dS.tac.counter && G.rand() < 0.035 * (ud.spd / 12) * (1 + 0.15 * (t.ment - 2))) { at = df; df = 1 - at; aS = this.sides[at]; dS = this.sides[df]; ua = u[at]; ud = u[df]; counterChance = true; pc = 1; }
   // línea alta castigada por velocidad rival
   if (!counterChance && dS.tac.line === 2 && G.rand() < 0.02 * Math.max(0, ua.spd - ud.spd + 2) / 4) { pc = 1; counterChance = true; }
+  this.lastAt = at; // quién tiene la pelota este minuto (la usa la cancha animada)
   if (G.rand() < pc) this.chance(at, ua, ud, counterChance);
   // faltas
   var foulRate = 0.12 * (1 + 0.3 * (dS.tac.press - 1));
@@ -343,7 +344,7 @@ G.Match.prototype.sub = function (side, outSlot, inId, pos) {
   return true;
 };
 G.Match.prototype.aiSubs = function (side) {
-  if (side.user && this.opt.live) return;
+  if (side.user && this.opt.live && !side.autoSubs) return;
   if (side.subs >= 5 || !side.bench.length) return;
   var m = this.min, self = this;
   var cand = side.on.filter(function (s) { return s.pos !== 'POR' && (s.cond < 66 || (m >= 60 && s.rt < 5.9) || (m >= 70 && s.cond < 74) || s.inj || (s.yc && m >= 60 && G.rand() < 0.3)); })

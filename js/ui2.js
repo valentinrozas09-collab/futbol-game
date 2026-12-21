@@ -182,11 +182,17 @@ U.vCal = function () {
   $('[data-cl]').onclick = function () { U.calList = !U.calList; U.vCal(); };
   document.querySelectorAll('[data-fx]').forEach(function (b) { b.onclick = function () { var f = S.fixtures[+b.dataset.fx]; if (f && f.done) U.report(f); }; });
 };
+// etiqueta de la nota (1 a 10): la mejor del partido es la figura
+U.rateLbl = function (r, f) {
+  var best = 0; [0, 1].forEach(function (i) { f.rat[i].forEach(function (x) { if (x[1] > best) best = x[1]; }); });
+  var v = r[1];
+  return v >= best && v >= 7 ? '<b style="color:var(--good)">Figura</b>' : v >= 8 ? 'Muy bueno' : v >= 7 ? 'Bueno' : v >= 6 ? 'Correcto' : v >= 5 ? 'Flojo' : 'Muy flojo';
+};
 U.report = function (f) {
   var S = G.S, h = S.clubs[f.h], a = S.clubs[f.a], st = f.stats || {};
   var gl = function (side) { return (f.goals || []).filter(function (g) { return g[1] === side; }).map(function (g) { var p = S.players[g[2]]; return (p ? G.esc(G.pname(p)) : 'Gol') + ' ' + g[0] + '\''; }).join(', '); };
   var row = function (n, k, pct) { if (!st[k]) return ''; return '<tr><td class="num">' + st[k][0] + (pct ? '%' : '') + '</td><td style="text-align:center" class="small mute">' + n + '</td><td>' + st[k][1] + (pct ? '%' : '') + '</td></tr>'; };
-  var rat = function (i) { return f.rat ? '<table class="small"><tbody>' + f.rat[i].map(function (r) { var p = S.players[r[0]]; return '<tr><td>' + U.pos(r[2]) + '</td><td class="nm">' + (p ? G.esc(G.pname(p)) : '—') + (r[3] > 0 ? ' <span class="mute">(' + r[3] + '\')</span>' : '') + '</td><td class="num"><b>' + r[1].toFixed(1) + '</b></td></tr>'; }).join('') + '</tbody></table>' : ''; };
+  var rat = function (i) { return f.rat ? '<table class="small"><tbody>' + f.rat[i].map(function (r) { var p = S.players[r[0]]; return '<tr><td>' + U.pos(r[2]) + '</td><td class="nm">' + (p ? G.esc(G.pname(p)) : '—') + (r[3] > 0 ? ' <span class="mute">(' + r[3] + '\')</span>' : '') + '</td><td class="num"><b>' + r[1].toFixed(1) + '</b></td><td class="mute">' + U.rateLbl(r, f) + '</td></tr>'; }).join('') + '</tbody></table>' : ''; };
   var mom = S.players[f.mom];
   U.modal('<div class="mdh">' + U.crest(h, 44) + '<div style="flex:1;text-align:center"><div class="small">' + G.compName(f.comp) + ' · ' + G.roundName(f) + (f.leg === 2 && G.aggFor(f) ? ' · Global ' + (f.hg + G.aggFor(f)[0]) + '-' + (f.ag + G.aggFor(f)[1]) : '') + (f.att ? ' · ' + f.att.toLocaleString('es-AR') + ' espectadores' : '') + '</div><h2 style="margin:0;font-size:40px">' + f.hg + ' - ' + f.ag + (f.pen ? ' <span style="font-size:20px">(' + f.pen[0] + '-' + f.pen[1] + ' pen)</span>' : '') + '</h2><div class="small">' + G.esc(h.n) + ' vs ' + G.esc(a.n) + '</div></div>' + U.crest(a, 44) + '<button class="x">✕</button></div><div class="mdb"><div class="rgoals"><p class="small">' + gl(0) + '</p><p class="small" style="text-align:right">' + gl(1) + '</p></div>' + (mom ? '<p class="small">Figura: <b>' + G.esc(G.fullname(mom)) + '</b></p>' : '') + '<table class="mst" style="max-width:420px;margin:0 auto">' + row('Posesión', 'poss', 1) + row('Remates', 'sh') + row('Al arco', 'sot') + row('Goles esperados (xG)', 'xg') + row('Córners', 'cor') + row('Faltas', 'fl') + '</table><div class="grid2e" style="margin-top:12px"><div>' + (f.rat ? '<h3 class="rteam">' + U.crest(h, 20) + ' ' + G.esc(h.n) + '</h3>' : '') + rat(0) + '</div><div>' + (f.rat ? '<h3 class="rteam">' + U.crest(a, 20) + ' ' + G.esc(a.n) + '</h3>' : '') + rat(1) + '</div></div></div>');
 };
