@@ -6,7 +6,11 @@
    Vale solo para el partido fx; se borra después de jugarlo. */
 G.planGet = function (fx) {
   var S = G.S;
-  if (!S.plan || S.plan.fx !== fx.id) S.plan = { fx: fx.id, mark: null, zone: 'auto', limits: {}, oppMot: 0, claim: 0, press: null };
+  if (!S.plan || S.plan.fx !== fx.id) {
+    var uc = S.clubs[S.user], mot = uc && uc.nextOppMot && fx.comp !== 'AMI' ? 2 : 0; // declaraciones soberbias del partido anterior
+    if (mot) uc.nextOppMot = 0;
+    S.plan = { fx: fx.id, mark: null, zone: 'auto', limits: {}, oppMot: mot, claim: 0, press: null };
+  }
   return S.plan;
 };
 G.planFor = function (fx) {

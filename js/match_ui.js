@@ -224,6 +224,9 @@ U.afterMatch = function (fx, m) {
   U.render();
   U.report(fx);
   var h = document.querySelector('.mdh h2'); if (h) h.insertAdjacentHTML('beforebegin', '<div class="cond" style="font-size:22px">' + res + '</div>');
+  // post-partido: análisis, qué entrenar y conferencia (no en amistosos)
+  var mdb = document.querySelector('.mdb');
+  if (mdb && U.postMatchHtml && fx.comp !== 'AMI') { var pm = U.postMatchHtml(fx, m); mdb.insertAdjacentHTML('afterbegin', pm.html); U.bindPostMatch(fx, pm.an); }
 };
 
 /* ---------- PLAN DE PARTIDO, PARTE MÉDICO Y PRENSA (previa) ---------- */

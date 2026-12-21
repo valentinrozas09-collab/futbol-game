@@ -310,6 +310,8 @@ G.Match.prototype.shot = function (at, shooter, creator, xg, type) {
   var gkv = (gp.a.ref * 2 + gp.a.han + gp.a.one + gp.a.aer) / 5 * this.eff(gk);
   if (gk.pos !== 'POR') gkv = 3;
   this.st[at].sh++; this.st[at].xg += xg; shooter.sh++;
+  // de qué tipo de jugada salió cada remate y cada gol (para el análisis del partido)
+  this.ty = this.ty || [{}, {}]; var ty = this.ty[at][type] = this.ty[at][type] || { sh: 0, g: 0, xg: 0 }; ty.sh++; ty.xg += xg;
   var pGoal = G.clamp(xg * Math.pow(11.5 / Math.max(2, gkv), 0.75), 0.005, 0.92);
   var pOn = G.clamp(0.12 + sp.a.fin / 20 * 0.25 + sp.a.cmp / 20 * 0.1 + xg * 0.4, pGoal + 0.05, 0.92);
   var r = G.rand(), N = this.nm(shooter), C = creator ? this.nm(creator) : '';
@@ -323,6 +325,7 @@ G.Match.prototype.shot = function (at, shooter, creator, xg, type) {
     corner: N + ' se eleva en el córner... ', fk: N + ' le pega al tiro libre... ', pen: N + ' frente a la pelota... '
   }[type] || N + ' remata... ';
   if (r < pGoal) {
+    ty.g++;
     this.goal(at, shooter, creator, intro);
   } else if (r < pOn) {
     this.st[at].sot++; gk.sv++; gk.rt += 0.14 + xg * 0.5;
