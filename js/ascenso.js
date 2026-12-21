@@ -163,7 +163,7 @@ G.ascRR = function (ids, dbl, comp, tk, days) {
 G.faZones = function (ids) {
   var S = G.S, Z = ['A', 'B', 'C', 'D'], n = ids.length, size = {}, by = { A: [], B: [], C: [], D: [] };
   Z.forEach(function (z, i) { size[z] = Math.floor(n / 4) + (i < n % 4 ? 1 : 0); });
-  ids.forEach(function (id) { var c = S.clubs[id], z = Z.indexOf(c.reg) >= 0 ? c.reg : null; if (z) by[z].push(id); else by[Z.slice().sort(function (a, b) { return by[a].length - by[b].length; })[0]].push(id); });
+  ids.forEach(function (id) { var c = S.clubs[id], r = c.reg || c.zone, z = Z.indexOf(r) >= 0 ? r : null; if (z && !c.reg) c.reg = z; if (z) by[z].push(id); else by[Z.slice().sort(function (a, b) { return by[a].length - by[b].length; })[0]].push(id); });
   // la zona más grande se queda con el lugar extra
   var order = Z.slice().sort(function (a, b) { return by[b].length - by[a].length; }), tgt = {};
   order.forEach(function (z, i) { tgt[z] = Math.floor(n / 4) + (i < n % 4 ? 1 : 0); });
