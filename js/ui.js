@@ -288,7 +288,7 @@ U.vInicio = function () {
   var tk = G.tkeyOf(c.id);
   if (tk) {
     var t = G.sortedTable(tk), mi = t.findIndex(function (r) { return r.id === c.id; }), from = G.clamp(mi - 3, 0, t.length - 7);
-    html += '<div class="box" style="margin-top:14px"><h3>' + (c.div === 0 ? G.COMP_NAMES[S.phase] : G.LEAGUES[1].n) + ' · Zona ' + c.zone + '</h3>' + U.tableHtml(t.slice(from, from + 7), from, tk, true) + '<a data-go="torneos" class="small">Ver tabla completa</a></div>';
+    html += '<div class="box" style="margin-top:14px"><h3>' + (c.div === 0 ? G.COMP_NAMES[S.phase] + ' · Zona ' + c.zone : c.div === 1 ? G.LEAGUES[1].n + ' · Zona ' + c.zone : G.ascTableName(tk)) + '</h3>' + U.tableHtml(t.slice(from, from + 7), from, tk, true) + '<a data-go="torneos" class="small">Ver tabla completa</a></div>';
   }
   // noticias
   html += '<div class="box" style="margin-top:14px"><h3>Noticias</h3>' + (S.news.length ? S.news.slice(0, 8).map(function (n) { return '<p class="small" style="margin:0 0 6px"><span class="mute">' + G.fmtDate(n.day) + '</span> ' + G.esc(n.t) + '</p>'; }).join('') : '<p class="small mute">Todavía no hay noticias.</p>') + '</div>';
@@ -332,6 +332,10 @@ U.showMsg = function () {
 U.zoneMark = function (key, n, total) {
   if (key === 'AN') return n === total ? 'var(--red)' : '';
   if (key.indexOf('PN_') === 0) return n === 1 ? 'var(--card)' : n <= 8 ? 'var(--good)' : n > total - 2 ? 'var(--red)' : '';
+  if (key === 'BM') return n === 1 ? 'var(--card)' : n <= 9 ? 'var(--good)' : n > total - 2 ? 'var(--red)' : '';
+  if (key.indexOf('FA_') === 0) return n <= (total >= 10 ? 5 : 4) ? 'var(--good)' : '';
+  if (key.indexOf('FA2_') === 0) return n <= 4 ? 'var(--good)' : '';
+  if (key.indexOf('FR_') === 0) return n <= 6 ? 'var(--good)' : '';
   return n <= 8 ? 'var(--good)' : '';
 };
 U.tableHtml = function (rows, off, key, mini) {

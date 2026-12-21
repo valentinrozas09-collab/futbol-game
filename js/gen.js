@@ -160,6 +160,7 @@ G.newWorld = function (managerName) {
     G.buildSquad(c, st && st.q != null ? st.q : meta[2]);
   });
   G.addForeignClubs();
+  if (G.ascAdd) G.ascAdd(); S.ascV = 1; // Primera B Metropolitana, Federal A y su pozo de ascenso
   // agentes libres
   for (var k = 0; k < 60; k++) {
     var p = G.newPlayer(G.pick(G.SQUAD_TEMPLATE), G.ri(38, 62), G.ri(19, 34));

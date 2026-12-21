@@ -99,7 +99,7 @@ G.CLUBS = [
   ['Juventud Antoniana', 'JUV', '#0b2a8b', '#ffffff', 'Salta'],
   ['Boca Unidos', 'BUN', '#e30613', '#ffd200', 'Corrientes']
 ];
-/* estructura de la temporada 2026 por club (mismo orden que G.CLUBS): [división (0 Primera, 1 Nacional, 3 Ascenso), zona, reputación, afiliación] */
+/* estructura de la temporada 2026 por club (mismo orden que G.CLUBS): [división (0 Primera, 1 Nacional, 3 Primera B Metropolitana, 4 Federal A), zona, reputación, afiliación] */
 G.CLUB_META = [
   [0, 'B', 88, 'metro'],
   [0, 'A', 87, 'metro'],
@@ -171,10 +171,10 @@ G.CLUB_META = [
   [3, '', 34, 'metro'],
   [3, '', 32, 'metro'],
   [3, '', 31, 'metro'],
-  [3, '', 35, 'federal'],
-  [3, '', 33, 'federal'],
-  [3, '', 33, 'federal'],
-  [3, '', 32, 'federal']
+  [4, 'B', 35, 'federal'],
+  [4, 'B', 33, 'federal'],
+  [4, 'B', 33, 'federal'],
+  [4, 'B', 32, 'federal']
 ];
 // ajustes de arranque de una partida nueva, por nombre de club. obj: objetivo de la primera temporada (índice en G.OBJ o G.OBJ2);
 // q: jerarquía con la que se calibra el nivel del plantel (si falta, la de G.CLUB_META)

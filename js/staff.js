@@ -217,6 +217,7 @@ G.migrate = function (S) {
   // títulos nacionales (Trofeo de Liga, Trofeo de Campeones, Supercopas, Recopa): desde esta temporada
   if (G.natMigrate) G.natMigrate();
   if (G.acadMigrate) G.acadMigrate();
+  if (G.ascMigrate) G.ascMigrate(); // clubes de la Primera B Metropolitana y del Federal A
   if (G.planMigrate) G.planMigrate();
   return S;
 };

@@ -255,9 +255,9 @@ U.zoneBox = function (key, title, note) { return '<div class="box"><h3>' + title
 U.roundBox = function (comp, dates) { U.rdComp = comp; return '<div class="box"><h3>Resultados</h3><select id="rd">' + dates.map(function (d, i) { return '<option value="' + (i + 1) + '">Fecha ' + (i + 1) + ' · ' + G.fmtDate(d) + '</option>'; }).join('') + '</select><div id="rdl" style="margin-top:8px"></div></div>'; };
 U.vTorneos = function () {
   var S = G.S, uc = S.clubs[S.user];
-  if (U.compTab === 'L0' || U.compTab === 'L1') U.compTab = uc.div === 1 ? 'PN' : 'LPF';
+  if (U.compTab === 'L0' || U.compTab === 'L1') U.compTab = uc.div === 1 ? 'PN' : uc.div === 3 ? 'BM' : uc.div === 4 ? 'FA' : 'LPF';
   if (U.compTab === 'TIT') { U.compTab = 'LPF'; U.lpfTab = 'TIT'; } // los títulos ahora están dentro de Primera
-  var tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span><div class="segs">' + [['LPF', G.LEAGUES[0].short], ['PN', G.LEAGUES[1].short], ['CUP', G.CUP_SHORT], ['LIB', G.INTL_SHORT], ['SUD', G.SUD_SHORT], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>';
+  var tab = U.compTab, html = '<div class="row"><h2>Torneos</h2><span class="sp"></span><div class="segs">' + [['LPF', G.LEAGUES[0].short], ['PN', G.LEAGUES[1].short], ['BM', G.LEAGUES[3].short], ['FA', G.LEAGUES[4].short], ['CUP', G.CUP_SHORT], ['LIB', G.INTL_SHORT], ['SUD', G.SUD_SHORT], ['ST', 'Estadísticas'], ['HIS', 'Historial']].map(function (t) { return '<button class="' + (tab === t[0] ? 'grn' : '') + '" data-ct="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div></div>';
   U.rdComp = null;
   if (tab === 'LPF') {
     var lt = U.lpfTab || S.phase || 'AP';
@@ -277,6 +277,8 @@ U.vTorneos = function () {
   } else if (tab === 'PN') {
     html += (S.champs.PN != null ? '<p><b>Campeón y ascendido: ' + G.esc(S.clubs[S.champs.PN].n) + '</b>' + (S.champs.RED != null ? ' · <b>Ganador del Reducido: ' + G.esc(S.clubs[S.champs.RED].n) + '</b>' : '') + '</p>' : '') + '<div class="grid2e">' + U.zoneBox('PN_A', 'Zona A') + U.zoneBox('PN_B', 'Zona B') + '</div><p class="small mute">Dorado: el ganador de cada zona juega la final por el primer ascenso. Verde: del 2º al 8º juegan el Reducido por el segundo ascenso. Rojo: los dos últimos de cada zona descienden.</p>';
     html += '<h3 style="margin-top:14px">Final y Reducido</h3>' + U.koCols('PN', ['fin', 'r1', 'r2', 'r3', 'r4']) + '<p class="small mute">Reducido: 1ª fase y cuartos a partido único (si empatan, avanza el mejor ubicado; el perdedor de la final entra en cuartos). Semifinales a ida y vuelta con ventaja deportiva. Final a ida y vuelta: si el global queda igualado, penales.</p><div style="margin-top:14px">' + U.roundBox('PN', S.dates.PN) + '</div>';
+  } else if (tab === 'BM' || tab === 'FA') {
+    html += U.ascView(tab);
   } else if (tab === 'LIB' || tab === 'SUD') {
     html += U.conmView(tab);
   } else if (tab === 'CUP') {
@@ -293,7 +295,7 @@ U.vTorneos = function () {
       var l = all.filter(filt || function () { return true; }).sort(function (a, b) { return f(b) - f(a); }).slice(0, 10);
       return '<div class="box"><h3>' + title + '</h3><table><tbody>' + l.map(function (p, i) { return '<tr class="cl ' + (p.club === S.user ? 'me' : '') + '" data-p="' + p.id + '"><td>' + (i + 1) + '</td><td class="nm">' + G.esc(G.pname(p)) + ' <span class="small mute">' + G.esc(S.clubs[p.club].ab) + '</span></td><td class="num"><b>' + fmt(p) + '</b></td></tr>'; }).join('') + '</tbody></table></div>';
     };
-    html += '<div class="row" style="margin-bottom:10px"><button data-sd="0" class="' + (div2 === 0 ? 'grn' : '') + '">Primera</button><button data-sd="1" class="' + (div2 === 1 ? 'grn' : '') + '">Nacional</button></div><div class="grid2e">' + list('Goleadores', function (p) { return p.st.g; }, function (p) { return p.st.g; }) + list('Asistidores', function (p) { return p.st.as; }, function (p) { return p.st.as; }) + list('Mejor promedio (mín. 5 PJ)', function (p) { return p.st.rt / Math.max(1, p.st.apps + p.st.sub); }, function (p) { return (p.st.rt / Math.max(1, p.st.apps + p.st.sub)).toFixed(2); }, function (p) { return p.st.apps + p.st.sub >= 5; }) + list('Vallas invictas', function (p) { return p.pos === 'POR' ? p.st.cs : -1; }, function (p) { return p.st.cs; }, function (p) { return p.pos === 'POR'; }) + '</div>';
+    html += '<div class="row" style="margin-bottom:10px"><button data-sd="0" class="' + (div2 === 0 ? 'grn' : '') + '">Primera</button><button data-sd="1" class="' + (div2 === 1 ? 'grn' : '') + '">Nacional</button><button data-sd="3" class="' + (div2 === 3 ? 'grn' : '') + '">B Metro</button><button data-sd="4" class="' + (div2 === 4 ? 'grn' : '') + '">Federal A</button></div><div class="grid2e">' + list('Goleadores', function (p) { return p.st.g; }, function (p) { return p.st.g; }) + list('Asistidores', function (p) { return p.st.as; }, function (p) { return p.st.as; }) + list('Mejor promedio (mín. 5 PJ)', function (p) { return p.st.rt / Math.max(1, p.st.apps + p.st.sub); }, function (p) { return (p.st.rt / Math.max(1, p.st.apps + p.st.sub)).toFixed(2); }, function (p) { return p.st.apps + p.st.sub >= 5; }) + list('Vallas invictas', function (p) { return p.pos === 'POR' ? p.st.cs : -1; }, function (p) { return p.st.cs; }, function (p) { return p.pos === 'POR'; }) + '</div>';
   } else {
     var nm = function (id) { return id != null && S.clubs[id] ? G.esc(S.clubs[id].n) : '-'; };
     html += S.history.length ? '<div class="scroll"><table><thead><tr><th>Año</th><th>' + G.COMP_NAMES.AP + '</th><th>' + G.COMP_NAMES.CL + '</th><th>Campeón ' + G.esc(G.LEAGUES[1].short) + '</th><th>Reducido</th><th>' + G.CUP_NAME + '</th><th>' + G.esc(G.INTL_SHORT) + '</th><th>' + G.esc(G.SUD_SHORT) + '</th><th class="hide-s">Descendidos</th><th>Goleador</th></tr></thead><tbody>' + S.history.map(function (h) { return '<tr><td>' + G.seasonLabel(h.y) + '</td><td>' + nm(h.champs[0]) + '</td><td>' + nm(h.champs[1]) + '</td><td>' + nm(h.champs[2]) + '</td><td>' + nm(h.champs[3]) + '</td><td>' + nm(h.cup) + '</td><td>' + nm(h.lib) + '</td><td>' + nm(h.sud) + '</td><td class="hide-s small">' + (h.down || []).map(nm).join(', ') + '</td><td>' + (h.top.length ? G.esc(h.top[0]) + ' (' + h.top[2] + ')' : '-') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="mute">El historial se completa al terminar la primera temporada.</p>';
@@ -302,6 +304,7 @@ U.vTorneos = function () {
   document.querySelectorAll('[data-ct]').forEach(function (b) { b.onclick = function () { U.compTab = b.dataset.ct; U.vTorneos(); U.bindLinks($('#view')); }; });
   document.querySelectorAll('[data-sd]').forEach(function (b) { b.onclick = function () { U.stDiv = +b.dataset.sd; U.vTorneos(); U.bindLinks($('#view')); }; });
   document.querySelectorAll('[data-ty]').forEach(function (b) { b.onclick = function () { U.titY = +b.dataset.ty; U.vTorneos(); U.bindLinks($('#view')); }; });
+  document.querySelectorAll('[data-ft]').forEach(function (b) { b.onclick = function () { U.faTab = b.dataset.ft; U.vTorneos(); U.bindLinks($('#view')); }; });
   document.querySelectorAll('[data-lt]').forEach(function (b) { b.onclick = function () { U.lpfTab = b.dataset.lt; U.vTorneos(); U.bindLinks($('#view')); }; });
   if (U.phone()) document.querySelectorAll('.segs .grn').forEach(function (b) { b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
   document.querySelectorAll('[data-fx]').forEach(function (b) { b.onclick = function () { var f = S.fixtures[+b.dataset.fx]; if (f.done) U.report(f); }; });
@@ -312,6 +315,36 @@ U.vTorneos = function () {
     rd.value = Math.max(1, S.fixtures.filter(function (f) { return isReg(f) && f.done; }).reduce(function (m, f) { return Math.max(m, f.r); }, 0) || 1);
     rd.onchange = showR; showR();
   }
+};
+
+/* ---------- ASCENSO: Primera B Metropolitana y Federal A ---------- */
+U.ascView = function (tab) {
+  var S = G.S, A = S.asc, nm = function (id) { return id != null ? '<b>' + G.esc(S.clubs[id].n) + '</b>' : 'a definir'; }, h = '';
+  if (!A || (tab === 'BM' ? !S.tables.BM : !S.tables.FA_A)) return '<p>Esta categoría se empieza a jugar la próxima temporada (la partida se guardó antes de que se agregara).</p>';
+  if (tab === 'BM') {
+    h += '<p>Ascienden a la ' + G.esc(G.LEAGUES[1].n) + ': campeón ' + nm(A.bmChamp) + ' · ganador del Reducido ' + nm(A.bmRed) + '</p>';
+    h += '<div class="grid2e"><div>' + U.zoneBox('BM', 'Tabla de posiciones', 'Amarillo: el campeón asciende. Verde: del 2º al 9º juegan el Reducido por el segundo ascenso. Rojo: los dos últimos descienden a la Primera C. Liga de 22 equipos a dos ruedas (42 fechas).') + '</div><div>' + U.roundBox('BM', A.d.BM) + '</div></div>';
+    h += '<h3 style="margin-top:14px">Reducido</h3>' + U.koCols('BM', ['bq', 'bs', 'bf']) + '<p class="small mute">Cuartos (2º-9º, 3º-8º, 4º-7º, 5º-6º) y semifinales a ida y vuelta: si empatan en el global, pasa el mejor ubicado. Final a ida y vuelta con penales. El formato de los cruces es aproximado.</p>';
+    return h;
+  }
+  var ft = U.faTab || (S.tables.FA2_A && Object.keys(S.tables.FA2_A).length ? (S.tables.FA2_A[S.user] ? '2' : S.tables.FR_A && (S.tables.FR_A[S.user] || S.tables.FR_B[S.user]) ? 'R' : '2') : '1');
+  h += '<p>Ascienden a la ' + G.esc(G.LEAGUES[1].n) + ': campeón ' + nm(A.faChamp) + ' · ganador de la Reválida ' + nm(A.faRev) + '</p>';
+  h += '<div class="row segs" style="margin-bottom:10px">' + [['1', '1ª etapa'], ['2', 'Etapa campeonato'], ['R', 'Reválida'], ['D', 'Descenso']].map(function (t) { return '<button class="' + (ft === t[0] ? 'grn' : '') + '" data-ft="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  if (ft === '1') {
+    h += '<div class="grid2e">' + ['A', 'B', 'C', 'D'].map(function (z) { return U.zoneBox('FA_' + z, 'Zona ' + z); }).join('') + '</div><p class="small mute">Todos contra todos a dos ruedas. Verde: clasifican a la etapa campeonato (5 de la zona de 10, 4 de las de 9 y el mejor quinto de esas zonas). El resto juega la Reválida.</p><div style="margin-top:12px">' + U.roundBox('FA', A.d.FA.slice(0, 18)) + '</div>';
+  } else if (ft === '2') {
+    h += S.tables.FA2_A ? '<div class="grid2e">' + U.zoneBox('FA2_A', '2ª etapa · Zona A') + U.zoneBox('FA2_B', '2ª etapa · Zona B') + '</div><div style="margin-top:12px">' + U.roundBox('FA2', A.d.FA.slice(18, 27)) + '</div>' : '<p class="small mute">La 2ª etapa empieza cuando termina la 1ª.</p>';
+    h += '<h3 style="margin-top:14px">Cruces</h3>' + U.koCols('FA', ['c3', 'c4', 'c5']) + '<p class="small mute">2ª etapa a una rueda; los 4 primeros de cada zona juegan cruces de ida y vuelta (si empatan en el global, pasa el mejor ubicado: aproximado) y una final en cancha neutral. El campeón asciende.</p>';
+  } else if (ft === 'R') {
+    h += S.tables.FR_A ? '<div class="grid2e">' + U.zoneBox('FR_A', 'Reválida · Zona A') + U.zoneBox('FR_B', 'Reválida · Zona B') + '</div><div style="margin-top:12px">' + U.roundBox('FR', A.d.FA.slice(18, 27)) + '</div>' : '<p class="small mute">La Reválida empieza cuando termina la 1ª etapa.</p>';
+    h += '<h3 style="margin-top:14px">Fases eliminatorias</h3>' + U.koCols('FA', ['v2', 'v3', 'v4', 'v5', 'v6']) + '<p class="small mute">1ª fase a una rueda: pasan los 6 primeros de cada zona. 2ª fase con los eliminados de la 2ª y 3ª etapa; desde la 3ª fase entran los perdedores de las semifinales y de la final. Todo a ida y vuelta; el ganador de la final asciende.</p>';
+  } else {
+    h += S.tables.FR_A ? '<div class="grid2e">' + ['A', 'B'].map(function (z) {
+      var t = G.faRelTable(z);
+      return '<div class="box"><h3>Descenso · Zona ' + z + ' de la Reválida</h3><div class="scroll"><table><thead><tr><th>#</th><th>Equipo</th><th class="num">Pts</th><th class="num">PJ</th><th class="num">Promedio</th></tr></thead><tbody>' + t.map(function (r, i) { var c = S.clubs[r.id]; return '<tr class="cl ' + (r.id === S.user ? 'me' : '') + '" data-c="' + r.id + '"><td style="box-shadow:inset 3px 0 ' + (i >= t.length - 2 ? 'var(--red)' : 'transparent') + '">' + (i + 1) + '</td><td class="nm">' + U.crest(c, 20) + ' ' + G.esc(c.n) + '</td><td class="num">' + r.pts + '</td><td class="num">' + r.p + '</td><td class="num"><b>' + r.avg.toFixed(3) + '</b></td></tr>'; }).join('') + '</tbody></table></div></div>';
+    }).join('') + '</div><p class="small mute">Suma los puntos de la 1ª etapa y de la 1ª fase de la Reválida, dividido por los partidos jugados. Descienden los dos peores de cada zona al Regional Federal Amateur.</p>' : '<p class="small mute">La tabla del descenso se arma con los equipos que juegan la Reválida (desde que termina la 1ª etapa).</p>';
+  }
+  return h;
 };
 
 /* ---------- FICHAJES ---------- */
@@ -397,9 +430,9 @@ U.startScreen = function () {
   G.newWorld('Entrenador');
   var S = G.S, chosen = null;
   var cards = function () {
-    return [[0, 'A'], [0, 'B'], [1, 'A'], [1, 'B']].map(function (g) {
+    return [[0, 'A'], [0, 'B'], [1, 'A'], [1, 'B'], [3, ''], [4, 'A'], [4, 'B'], [4, 'C'], [4, 'D']].map(function (g) {
       var div = g[0];
-      return '<h2 style="margin-top:22px">' + G.LEAGUES[div].n + ' · Zona ' + g[1] + '</h2><div class="clubs">' + S.clubs.filter(function (c) { return c.div === div && c.zone === g[1]; }).sort(function (a, b) { return b.rep - a.rep; }).map(function (c) {
+      return '<h2 style="margin-top:22px">' + G.LEAGUES[div].n + (g[1] ? ' · Zona ' + g[1] : '') + '</h2><div class="clubs">' + S.clubs.filter(function (c) { return c.div === div && (c.zone || '') === g[1]; }).sort(function (a, b) { return b.rep - a.rep; }).map(function (c) {
         return '<button class="cc ' + (chosen === c.id ? 'on' : '') + '" data-pick="' + c.id + '">' + U.crest(c, 40) + '<span><b>' + G.esc(c.n) + '</b><small>' + U.stars(c.rep / 20) + ' · ' + G.money(c.tBud) + ' para fichar<br>' + G.esc(c.obj) + '</small></span></button>';
       }).join('') + '</div>';
     }).join('');
@@ -437,7 +470,7 @@ U.sackedView = function (resign) {
   var S = G.S, old = U.uc();
   var title = resign ? '¿Renunciar a ' + G.esc(old.n) + '?' : S.sackAsc ? 'Tu club descendió al Ascenso' : 'Fuiste despedido';
   var lead = resign ? 'Si renunciás dejás el club en el acto y no hay vuelta atrás. Estos clubes te ofrecen el cargo; elegí uno para confirmar la renuncia, o volvé a ' + G.esc(old.n) + '.'
-    : S.sackAsc ? G.esc(old.n) + ' va a jugar en el ' + (old.lg === 'metro' ? 'Primera B Metropolitana' : 'Torneo Federal A') + ', una categoría que el juego no simula. Para seguir dirigiendo tenés que elegir un nuevo club. Algunos se interesan en vos:'
+    : S.sackAsc ? G.esc(old.n) + ' va a jugar en la ' + G.esc(G.LEAGUES[old.div] ? G.LEAGUES[old.div].n : 'Primera C') + ', una categoría que el juego no simula. Para seguir dirigiendo tenés que elegir un nuevo club. Algunos se interesan en vos:'
     : 'La directiva de ' + G.esc(old.n) + ' decidió prescindir de tus servicios. Algunos clubes se interesan en vos:';
   // al despedido lo buscan clubes en crisis; al que renuncia, clubes de un nivel parecido al suyo
   var offers = S.clubs.filter(function (c) { return c.id !== S.user && c.div <= 1 && c.rep <= old.rep + 2 && (!resign || c.rep >= old.rep - 25); }).sort(function (a, b) { return a.conf - b.conf; }).slice(0, resign ? 4 : 3);

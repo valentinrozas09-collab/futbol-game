@@ -15,11 +15,11 @@
      a partido único en cancha del mejor ubicado; en cuartos se suma el perdedor de la final.
      Cuartos a partido único; semifinales a ida y vuelta con ventaja deportiva; final a ida y vuelta, con penales.
    - Descienden los dos últimos de cada zona (a la Primera B Metropolitana o al Federal A según su región).
-   ASCENSO: los torneos de Primera B Metropolitana y Federal A no se simulan; cada año suben dos clubes
-   de cada uno (sorteo ponderado por la jerarquía del club). */
+   ASCENSO: Primera B Metropolitana y Torneo Federal A se simulan con su formato real (ascenso.js); de cada
+   uno suben dos clubes a la Nacional. */
 
 G.FMT = 2;
-G.isLeague = function (comp) { return comp === 'AP' || comp === 'CL' || comp === 'PN'; };
+G.isLeague = function (comp) { return comp === 'AP' || comp === 'CL' || comp === 'PN' || (!!G.isAsc && G.isAsc(comp)); };
 G.isRegular = function (fx) { return G.isLeague(fx.comp) && !fx.stage; };
 G.COMP_NAMES = { AP: 'Torneo Apertura', CL: 'Torneo Clausura', PN: 'Primera Nacional' };
 G.seasonLabel = function (y) { return String(y); };
@@ -30,6 +30,7 @@ G.newRow = function () { return { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, 
 G.tkeyOf = function (cid, comp) {
   var S = G.S, c = S.clubs[cid];
   if (c.div === 1) return 'PN_' + c.zone;
+  if (c.div === 3 || c.div === 4) return S.asc && S.asc.tk[cid] || null;
   if (c.div === 0) return (comp || S.phase || 'AP') + '_' + c.zone;
   return null;
 };
@@ -45,7 +46,7 @@ G.posIn = function (key, cid) { var t = G.sortedTable(key); for (var i = 0; i < 
 G.posOf = function (cid) { var k = G.tkeyOf(cid); return k ? G.posIn(k, cid) : 0; };
 G.posLabel = function (cid) { var k = G.tkeyOf(cid), n = k ? G.posIn(k, cid) : 0; return n && G.leagueStarted(k) ? n + 'º' : '–'; };
 // texto corto de dónde juega un club: "Primera · Zona A"
-G.divLabel = function (c) { return c.div <= 1 ? G.LEAGUES[c.div].short + ' · Zona ' + c.zone : G.leagueShort ? G.leagueShort(c) : G.LEAGUES[c.div].short; };
+G.divLabel = function (c) { if (c.div === 4 && c.zone) { var tk = G.tkeyOf(c.id) || ''; return G.LEAGUES[4].short + ' · ' + (tk.indexOf('FA2_') === 0 ? 'Campeonato ' : tk.indexOf('FR_') === 0 ? 'Reválida ' : '') + 'Zona ' + (tk.slice(-1) || c.zone); } return c.div <= 1 ? G.LEAGUES[c.div].short + ' · Zona ' + c.zone : G.leagueShort ? G.leagueShort(c) : G.LEAGUES[c.div].short; };
 // promedios: puntos por partido de las últimas tres temporadas en Primera (incluye la actual)
 G.promedio = function (cid) {
   var S = G.S, h = (S.prom && S.prom[cid] || []).slice(-2), an = S.tables.AN && S.tables.AN[cid];
@@ -172,6 +173,7 @@ G.setupSeason = function () {
   });
   G.lpfFixtures(D);
   G.pnFixtures(D);
+  if (G.ascSetup) G.ascSetup(D); // Primera B Metropolitana y Federal A
   S.leagueDates = D.AP; // compatibilidad: fechas de referencia
   // copa nacional: 64 clubes (los 30 de Primera y los 34 de mejor jerarquía de la Nacional), eliminación directa
   S.cup = { round: 0, alive: [], draws: [] }; S.cupDates = D.CUP;
@@ -194,7 +196,7 @@ G.cupDraw = function () {
     G.addFx({ comp: 'CUP', r: r + 1, day: S.cupDates[r], h: h, a: a, ko: true, neutral: r === last });
   }
 };
-G.compName = function (comp) { return G.isNat && G.isNat(comp) ? G.NAT[comp] : comp === 'CUP' ? G.CUP_NAME : G.isConm(comp) ? G.conmName(comp) : comp === 'INT' ? 'Copa Continental' : comp === 'PN' ? G.LEAGUES[1].n : G.LEAGUES[0].n + ' · ' + G.COMP_NAMES[comp]; };
+G.compName = function (comp) { if (G.isAsc && G.isAsc(comp)) return G.ASC_COMP[comp]; return G.isNat && G.isNat(comp) ? G.NAT[comp] : comp === 'CUP' ? G.CUP_NAME : G.isConm(comp) ? G.conmName(comp) : comp === 'INT' ? 'Copa Continental' : comp === 'PN' ? G.LEAGUES[1].n : G.LEAGUES[0].n + ' · ' + G.COMP_NAMES[comp]; };
 G.STAGE_NAMES = { o: 'Octavos de final', q: 'Cuartos de final', s: 'Semifinal', f: 'Final', fin: 'Final por el ascenso', r1: 'Reducido · 1ª fase', r2: 'Reducido · Cuartos de final', r3: 'Reducido · Semifinal', r4: 'Reducido · Final' };
 G.roundName = function (fx) {
   if (fx.comp === 'CUP') return G.CUP_ROUNDS[fx.r - 1];
@@ -208,6 +210,7 @@ G.roundName = function (fx) {
 /* ---------- resultados de liga y llaves ---------- */
 G.leagueResult = function (fx, m) {
   var S = G.S;
+  if (G.isAsc(fx.comp)) { if (fx.stage) G.ascKo(fx, m); else G.ascLeague(fx); return; }
   if (!fx.stage) {
     var kh = fx.comp === 'PN' ? G.tkeyOf(fx.h) : fx.comp + '_' + S.clubs[fx.h].zone, ka = fx.comp === 'PN' ? G.tkeyOf(fx.a) : fx.comp + '_' + S.clubs[fx.a].zone;
     // cada club suma en la tabla de su zona (en los interzonales, cada uno en la suya)
@@ -376,8 +379,8 @@ G.relegationLPF = function () {
   var prom = G.promTable().filter(function (r) { return r.id !== lastAn; }), lastProm = prom[prom.length - 1].id;
   return { anual: lastAn, prom: lastProm };
 };
-G.pickAscenso = function (lg, n, exclude) {
-  var pool = G.S.clubs.filter(function (c) { return c.div === 3 && c.lg === lg && exclude.indexOf(c.id) < 0; }), out = [];
+G.pickAscenso = function (lg, n, exclude, div) {
+  var pool = G.S.clubs.filter(function (c) { return c.div === (div || 3) && c.lg === lg && exclude.indexOf(c.id) < 0; }), out = [];
   while (out.length < n && pool.length) { var c = G.wpick(pool, function (x) { return Math.pow(x.rep, 3); }); out.push(c.id); pool = pool.filter(function (x) { return x !== c; }); }
   return out;
 };
@@ -387,10 +390,8 @@ G.seasonMoves = function () {
   var upPN = [S.champs.PN, S.champs.RED].filter(function (x) { return x != null; });
   var downPN = [];
   ['A', 'B'].forEach(function (z) { var t = G.sortedTable('PN_' + z); downPN.push(t[t.length - 1].id, t[t.length - 2].id); });
-  // suben dos de la Primera B Metropolitana y dos del Federal A (si a una región no le quedan clubes, completa la otra)
-  var upAsc = G.pickAscenso('metro', 2, downPN).concat(G.pickAscenso('federal', 2, downPN));
-  while (upAsc.length < downPN.length) { var more = G.pickAscenso('metro', 1, downPN.concat(upAsc)).concat(G.pickAscenso('federal', 1, downPN.concat(upAsc))).slice(0, 1); if (!more.length) break; upAsc = upAsc.concat(more); }
-  return { rel: rel, downLPF: downLPF, upPN: upPN, downPN: downPN, upAsc: upAsc };
+  // suben el campeón y el ganador del Reducido de la Primera B y el campeón y el ganador de la Reválida del Federal A
+  return G.ascMoves({ rel: rel, downLPF: downLPF, upPN: upPN, downPN: downPN });
 };
 G.applyMoves = function (mv) {
   var S = G.S, set = function (id, div, zone) { var c = S.clubs[id]; c.div = div; c.zone = zone || ''; };
@@ -399,8 +400,9 @@ G.applyMoves = function (mv) {
   var zDownPN = mv.downPN.map(function (id) { return S.clubs[id].zone; });
   mv.downLPF.forEach(function (id, i) { set(id, 1, zUpPN[i] || 'A'); S.clubs[id].rep = Math.max(30, S.clubs[id].rep - 5); });
   mv.upPN.forEach(function (id, i) { set(id, 0, zDownLPF[i] || 'A'); S.clubs[id].rep = Math.min(90, S.clubs[id].rep + 5); });
-  mv.downPN.forEach(function (id) { set(id, 3, ''); S.clubs[id].rep = Math.max(25, S.clubs[id].rep - 4); });
+  mv.downPN.forEach(function (id) { var c = S.clubs[id], fed = c.lg === 'federal'; set(id, fed ? 4 : 3, fed ? c.reg : ''); c.rep = Math.max(25, c.rep - 4); });
   mv.upAsc.forEach(function (id, i) { set(id, 1, zDownPN[i] || 'A'); S.clubs[id].rep = Math.min(60, S.clubs[id].rep + 4); });
+  G.ascApply(mv);
   // promedios: guardar la temporada de los que siguen en Primera
   S.prom = S.prom || {};
   Object.keys(S.tables.AN).forEach(function (id) { var r = S.tables.AN[id]; (S.prom[id] = S.prom[id] || []).push({ y: S.year, pts: r.pts, p: r.p }); if (S.prom[id].length > 3) S.prom[id].shift(); });

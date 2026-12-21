@@ -224,8 +224,9 @@ G.weeklyFinance = function (c) {
   G.expense(c, 'Cuerpo técnico', G.staffBill(c));
   G.expense(c, 'Operación del club', Math.round(c.rep * 300 + 3000));
   G.income(c, 'Comercial', Math.round(c.rep * c.rep * 5));
-  G.income(c, 'Televisión', c.div === 1 ? 14000 : c.div === 3 ? 4000 : 55000);
-  if (c.div >= 2) G.income(c, 'Liga local', Math.round(G.wageBill(c) * 1.05 + c.rep * 300 + 3000)); // su campeonato no se simula
+  G.income(c, 'Televisión', c.div === 0 || c.div === 2 ? 55000 : c.div === 1 ? 14000 : c.div <= 4 ? 4000 : 1500);
+  if (c.div === 3 || c.div === 4) G.income(c, 'Aportes y sponsors', Math.round(G.wageBill(c) * (c.div === 4 ? 0.72 : 0.55) + 2000)); // el Ascenso vive de aportes de AFA y de su gente
+  if (c.div === 2 || c.div >= 5) G.income(c, 'Liga local', Math.round(G.wageBill(c) * 1.05 + c.rep * 300 + 3000)); // su campeonato no se simula
 };
 
 /* ---------- Directiva ---------- */
@@ -237,21 +238,25 @@ G.OBJ2 = [['Ganar la zona y ascender', 1], ['Terminar entre los 4 primeros de la
 G.setObjectives = function () {
   var S = G.S, groups = [S.clubs.filter(function (c) { return c.div === 0; })];
   ['A', 'B'].forEach(function (z) { groups.push(S.clubs.filter(function (c) { return c.div === 1 && c.zone === z; })); });
+  groups.push(S.clubs.filter(function (c) { return c.div === 3; })); // Primera B Metropolitana
+  ['A', 'B', 'C', 'D'].forEach(function (z) { groups.push(S.clubs.filter(function (c) { return c.div === 4 && c.zone === z; })); }); // Federal A
   // primera temporada: el orden sale de la jerarquía fija de cada club, así cada partida nueva arranca con los mismos objetivos
   var first = !S.history.length, base = function (c) { return G.CLUB_META[c.id] ? G.CLUB_META[c.id][2] : c.rep; };
   groups.forEach(function (g, gi) {
     g.sort(function (a, b) { return first ? base(b) - base(a) || a.id - b.id : G.clubStrength(b) - G.clubStrength(a); }).forEach(function (c, i) {
       c.pred = i + 1;
-      var k = gi === 0 ? (i === 0 ? 0 : i <= 4 ? 1 : i <= 11 ? 2 : i <= 17 ? 3 : 4) : (i === 0 ? 0 : i <= 3 ? 1 : i <= 7 ? 2 : i <= 11 ? 3 : 4);
+      var k = gi === 0 ? (i === 0 ? 0 : i <= 4 ? 1 : i <= 11 ? 2 : i <= 17 ? 3 : 4) : gi === 3 ? (i === 0 ? 0 : i <= 3 ? 1 : i <= 8 ? 2 : i <= 14 ? 3 : 4) : gi > 3 ? (i === 0 ? 0 : i <= 3 ? 1 : i <= 5 ? 2 : i <= 7 ? 3 : 4) : (i === 0 ? 0 : i <= 3 ? 1 : i <= 7 ? 2 : i <= 11 ? 3 : 4);
       var st = first && G.CLUB_START[c.n];
       if (st && st.obj != null) k = st.obj;
-      var list = gi === 0 ? G.OBJ : G.OBJ2;
+      var list = gi === 0 ? G.OBJ : gi === 3 ? G.OBJ3 : gi > 3 ? G.OBJ4 : G.OBJ2;
       c.obj = list[k][0]; c.objPos = list[k][1];
     });
   });
 };
 // puesto con el que se evalúa el objetivo: tabla anual en Primera, zona en la Nacional
-G.objPosOf = function (cid) { var c = G.S.clubs[cid]; return c.div === 0 ? G.posIn('AN', cid) : G.posOf(cid); };
+G.OBJ3 = [['Salir campeón y ascender', 1], ['Terminar entre los 4 primeros', 4], ['Clasificar al Reducido', 9], ['Terminar en la mitad de la tabla', 14], ['Evitar el descenso', 20]]; // Primera B (22)
+G.OBJ4 = [['Ganar la zona', 1], ['Clasificar a la etapa campeonato', 4], ['Terminar entre los 6 primeros de la zona', 6], ['Terminar entre los 8 primeros de la zona', 8], ['No terminar último en la zona', 9]]; // Federal A (1ª etapa)
+G.objPosOf = function (cid) { var c = G.S.clubs[cid]; return c.div === 0 ? G.posIn('AN', cid) : c.div === 4 && G.S.tables['FA_' + c.zone] ? G.posIn('FA_' + c.zone, cid) : G.posOf(cid); };
 G.boardAfterMatch = function (c, fx, i, m) {
   var opp = G.S.clubs[i === 0 ? fx.a : fx.h];
   var exp = 0.5 + (G.clubStrength(c) - G.clubStrength(opp)) / 20 + (i === 0 ? 0.06 : -0.06);
@@ -325,7 +330,7 @@ G.weeklyClub = function (c) {
   Object.keys(c.fam).forEach(function (f) { if (f !== c.tactic.form) c.fam[f] = Math.max(0, c.fam[f] - 1); });
   c.fam[c.tactic.form] = Math.min(100, (c.fam[c.tactic.form] || 20) + Math.min(10, 2 + ((c.wk && c.wk._fam) || 0)) * (0.6 + G.sv(c, 'AT', 'tac') / 25));
   var ps = G.squadOf(c);
-  if (c.div >= 2) { // minutos de su liga local (no simulada)
+  if (c.div === 2 || c.div >= 5) { // minutos de su liga local (no simulada)
     ps.slice().sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 14).forEach(function (p) { if (!p.inj) { p.minsW += 90; p.sharp = Math.min(100, p.sharp + 8); } });
   }
   ps.forEach(function (p) {
@@ -428,28 +433,31 @@ G.endSeason = function () {
   if (tg) rec.top = [G.fullname(tg), S.clubs[tg.club].n, tg.st.g];
   // premios por la tabla anual y por la zona de la Nacional
   an.forEach(function (r, i) { G.income(S.clubs[r.id], 'Premios', Math.round(3e6 * Math.pow(0.88, i))); });
+  if (S.tables.BM) G.sortedTable('BM').forEach(function (r, i) { G.income(S.clubs[r.id], 'Premios', Math.round(0.25e6 * Math.pow(0.88, i))); });
   ['PN_A', 'PN_B'].forEach(function (k) { G.sortedTable(k).forEach(function (r, i) { G.income(S.clubs[r.id], 'Premios', Math.round(0.8e6 * Math.pow(0.86, i))); }); });
   // evaluación del usuario
   var uc = S.clubs[S.user], div = uc.div, pos = G.objPosOf(S.user);
-  var ok = pos <= uc.objPos, great = pos < uc.objPos - 2 || pos === 1 || S.champs.AP === S.user || S.champs.CL === S.user || (div === 1 && (S.champs.PN === S.user || S.champs.RED === S.user));
+  var ok = pos <= uc.objPos, great = pos < uc.objPos - 2 || pos === 1 || S.champs.AP === S.user || S.champs.CL === S.user || (div === 1 && (S.champs.PN === S.user || S.champs.RED === S.user)) || (S.asc && [S.asc.bmChamp, S.asc.bmRed, S.asc.faChamp, S.asc.faRev].indexOf(S.user) >= 0);
   uc.conf = G.clamp(uc.conf + (great ? 25 : ok ? 12 : -Math.min(6, pos - uc.objPos) * 5), 0, 100);
-  var where = div === 0 ? 'tabla anual' : 'Zona ' + uc.zone;
+  var where = div === 0 ? 'tabla anual' : div === 3 ? 'tabla' : 'Zona ' + uc.zone;
   S.manager.hist.push({ y: G.seasonLabel(Y), club: uc.n, div: G.LEAGUES[div].short, pos: pos, where: where, obj: uc.obj, cup: S.cup.champion === S.user });
   if (S.cup.champion === S.user) S.manager.trophies.push(G.CUP_NAME + ' ' + G.seasonLabel(Y));
   // ascensos y descensos (las copas internacionales se reparten entre los que mantienen la categoría)
   var mv = G.seasonMoves(), wasDiv = div, wasZone = uc.zone;
   rec.lib = S.conm && S.conm.LIB.champion; rec.sud = S.conm && S.conm.SUD.champion;
   G.conmQualify(an, mv);
-  rec.down = mv.downLPF; rec.up = mv.upPN; rec.downPN = mv.downPN; rec.upAsc = mv.upAsc; rec.relWhy = mv.rel;
+  rec.down = mv.downLPF; rec.up = mv.upPN; rec.downPN = mv.downPN; rec.upAsc = mv.upAsc; rec.asc = S.asc ? [S.asc.bmChamp, S.asc.bmRed, S.asc.faChamp, S.asc.faRev] : null; rec.downAsc = (mv.bmDown || []).concat(mv.faDown || []); rec.relWhy = mv.rel;
   G.applyMoves(mv);
   [S.champs.AP, S.champs.CL].forEach(function (id) { if (id != null) S.clubs[id].rep = Math.min(95, S.clubs[id].rep + 1); });
   S.history.unshift(rec);
   if (G.natSeasonEnd) G.natSeasonEnd(an); // títulos del año al historial y clasificados a las Supercopas
   if (G.acadSeasonEnd) G.acadSeasonEnd(); // inferiores: cumplen años y los de 19 suben al plantel
-  var body = '<p>Terminaste en el puesto <b>' + pos + '</b> de la ' + (wasDiv === 0 ? 'tabla anual de la ' + G.LEAGUES[0].n : G.LEAGUES[1].n + ' (Zona ' + wasZone + ')') + '. El objetivo era: ' + G.esc(uc.obj) + '.</p><p>' + (great ? 'La directiva está encantada con tu trabajo.' : ok ? 'Se cumplió el objetivo. La directiva confía en vos.' : 'No se cumplió el objetivo. La directiva espera una mejora clara.') + '</p>';
+  var body = '<p>Terminaste en el puesto <b>' + pos + '</b> de la ' + (wasDiv === 0 ? 'tabla anual de la ' + G.LEAGUES[0].n : wasDiv === 1 ? G.LEAGUES[1].n + ' (Zona ' + wasZone + ')' : wasDiv === 4 ? G.LEAGUES[4].n + ' (Zona ' + wasZone + ', 1ª etapa)' : G.LEAGUES[wasDiv].n) + '. El objetivo era: ' + G.esc(uc.obj) + '.</p><p>' + (great ? 'La directiva está encantada con tu trabajo.' : ok ? 'Se cumplió el objetivo. La directiva confía en vos.' : 'No se cumplió el objetivo. La directiva espera una mejora clara.') + '</p>';
   if (mv.upPN.indexOf(S.user) >= 0) body += '<p><b>¡Ascendiste a ' + G.LEAGUES[0].n + '!</b></p>';
   if (mv.downLPF.indexOf(S.user) >= 0) body += '<p><b>El equipo descendió a la ' + G.LEAGUES[1].n + '</b> (' + (mv.rel.anual === S.user ? 'último de la tabla anual' : 'peor promedio') + ').</p>';
-  if (mv.downPN.indexOf(S.user) >= 0) { body += '<p><b>El equipo descendió al ' + (uc.lg === 'metro' ? 'Primera B Metropolitana' : 'Federal A') + '.</b> Esa categoría no se simula: vas a tener que elegir un nuevo club.</p>'; S.sackAsc = true; S.sacked = true; }
+  if (mv.downPN.indexOf(S.user) >= 0) body += '<p><b>El equipo descendió a la ' + G.LEAGUES[uc.div].n + '.</b> Seguís siendo el entrenador: el objetivo es volver cuanto antes.</p>';
+  if (mv.upAsc.indexOf(S.user) >= 0) body += '<p><b>¡Ascendiste a la ' + G.LEAGUES[1].n + '!</b></p>';
+  if ((mv.bmDown || []).concat(mv.faDown || []).indexOf(S.user) >= 0) { body += '<p><b>El equipo descendió a la ' + G.LEAGUES[uc.div].n + '.</b> Esa categoría no se simula: vas a tener que elegir un nuevo club.</p>'; S.sackAsc = true; S.sacked = true; }
   body += '<p class="small">Descienden de Primera: ' + mv.downLPF.map(function (id) { return G.esc(S.clubs[id].n); }).join(' y ') + '. Ascienden: ' + mv.upPN.map(function (id) { return G.esc(S.clubs[id].n); }).join(' y ') + '. Llegan a la Nacional desde el Ascenso: ' + mv.upAsc.map(function (id) { return G.esc(S.clubs[id].n); }).join(', ') + '.</p>';
   G.msg('Directiva', 'Balance de la temporada ' + G.seasonLabel(Y), body, true);
   if (uc.conf < 15 && !ok) S.sacked = true; // nunca se despide al que cumplió el objetivo
