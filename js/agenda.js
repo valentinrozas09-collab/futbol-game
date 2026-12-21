@@ -85,7 +85,8 @@ U.vAgenda = function () {
     }).join('') + '</tbody></table></div><p class="small mute">Carga mayor a 7: sobrecarga, conviene darle recuperación o descanso.</p></div>';
   }
   $('#view').innerHTML = '<h2>Agenda del DT</h2><div class="box"><div class="row" style="align-items:baseline"><b>Horas libres esta semana: ' + left + ' de ' + G.AGENDA_H + '</b><span class="sp"></span><span class="small mute">Se renuevan cada lunes</span></div><div class="bar" style="height:10px;border-radius:6px;background:var(--line,#dfe8e1);overflow:hidden;margin-top:8px"><i style="display:block;height:100%;width:' + (left / G.AGENDA_H * 100) + '%;background:var(--grass,#1b7a43)"></i></div><p class="small" style="margin:8px 0 0">Próximo partido: <b>' + fxTxt + '</b>. No alcanza el tiempo para todo: elegí qué es lo más importante esta semana. Si hay dos partidos en la semana, el análisis, la preparación y la prensa se piden para cada uno.</p><div id="agmsg"></div></div>' +
-    '<div class="grid2e" style="margin-top:12px">' + G.AGENDA_ORDER.map(card).join('') + '</div>' + rep;
+    '<div class="grid2e" style="margin-top:12px">' + G.AGENDA_ORDER.map(card).join('') + '</div>' + rep + (U.friendlyBox ? U.friendlyBox() : '');
+  if (U.bindFriendly) U.bindFriendly();
   document.querySelectorAll('[data-ag]').forEach(function (b) {
     b.onclick = function () {
       var k = b.dataset.ag, msg = '';

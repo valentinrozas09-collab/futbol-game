@@ -176,7 +176,10 @@ G.makeMatch = function (fx, live) {
   if (h.id === S.user) G.validateLineup(h); else G.autoLineup(h);
   if (a.id === S.user) G.validateLineup(a); else G.autoLineup(a);
   var plan = G.planFor ? G.planFor(fx) : null;
+  // amistoso con los suplentes: el usuario arma un once alternativo solo para este partido
+  var uc = fx.comp === 'AMI' && fx.alt ? (h.id === S.user ? h : a.id === S.user ? a : null) : null, keep = uc ? G.altLineup(uc) : null;
   var sh = G.sideFor(h, h.id === S.user), sa = G.sideFor(a, a.id === S.user);
+  if (keep) { uc.xi = keep.xi; uc.bench = keep.bench; uc.captain = keep.captain; uc.pk = keep.pk; uc.fkt = keep.fkt; }
   if (!sh.user) sh.tactic = G.aiTactic(h, a, !fx.neutral);
   if (!sa.user) sa.tactic = G.aiTactic(a, h, false);
   var mt = new G.Match(sh, sa, { live: live, ko: fx.ko, noET: fx.noET, agg: fx.leg === 2 ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.venue || (fx.neutral ? 'Estadio Nacional' : h.stadium), plan: plan });
@@ -435,6 +438,7 @@ G.weeklyClub = function (c) {
     p.morale += (moodT - p.morale) * 0.05;
     p.value = G.calcValue(p);
   });
+  if (c.id === S.user && G.reserveWeek && !(S.preseason && !S.preseason.done)) { G.reserveWeek(c); G.competitionWeek(c); }
   if (c.id === S.user && G.vestWeek) G.vestWeek(c);
   c.wk = {}; // las sesiones de la semana ya se aplicaron al desarrollo
   G.weeklyFinance(c);
