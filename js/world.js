@@ -421,9 +421,10 @@ G.weeklyClub = function (c) {
     if (c.id === S.user && p.contract && !p.inj) {
       var ri = G.ROLES.indexOf(G.roleOf(p)), share = S.weekGames ? p.minsSeason / Math.max(90, S.userMins) : 1;
       var played = S.userMins > 300;
-      if (played && ri <= 1 && share < G.ROLE_SHARE[ri] * 0.55) { p.unhappy++; p.morale = Math.max(5, p.morale - 3); }
-      else p.unhappy = Math.max(0, p.unhappy - 1);
-      if (p.unhappy === 4) G.msg(G.fullname(p), 'Quiero jugar más', 'Míster, me prometieron un rol de <b>' + G.roleOf(p).toLowerCase() + '</b> y casi no estoy jugando. Si esto sigue así voy a pedir el transferible.', true, { pid: p.id });
+      if (p.prom) { /* tiene una promesa de minutos en curso: espera */ }
+      else if (played && ri <= 1 && share < G.ROLE_SHARE[ri] * 0.55) { p.unhappy++; p.morale = Math.max(5, p.morale - 3); }
+      else if (!(played && G.vestMinutes && G.vestMinutes(c, p, ri, share))) p.unhappy = Math.max(0, p.unhappy - 1);
+      if (p.unhappy === 4 && ri <= 1 && !p.prom && !(p.compDay > S.day - 35) && (p.compDay = S.day)) G.msg(G.fullname(p), 'Quiero jugar más', 'Míster, me prometieron un rol de <b>' + G.roleOf(p).toLowerCase() + '</b> y casi no estoy jugando. Si esto sigue así voy a pedir el transferible.', true, { pid: p.id, act: 'vest', vk: 'min', opts: [['Prometerle minutos', 'promise'], ['Que se gane el lugar', 'earn'], ['Ofrecerle un préstamo', 'loan']] });
       if (p.unhappy >= 8 && !p.listed && !p.loan && cap && cap.id !== p.id && cap.a.ldr >= 14 && !p.capMed) {
         // el capitán media una vez por temporada antes de que el conflicto se haga público
         p.capMed = 1; p.unhappy = 5;
@@ -434,6 +435,7 @@ G.weeklyClub = function (c) {
     p.morale += (moodT - p.morale) * 0.05;
     p.value = G.calcValue(p);
   });
+  if (c.id === S.user && G.vestWeek) G.vestWeek(c);
   c.wk = {}; // las sesiones de la semana ya se aplicaron al desarrollo
   G.weeklyFinance(c);
 };
@@ -585,7 +587,7 @@ G.endSeason = function () {
         G.releasePlayer(p);
       }
     }
-    p.ycAcc = 0; p.sus = 0; p.unhappy = 0; p.capMed = 0;
+    p.ycAcc = 0; p.sus = 0; p.unhappy = 0; p.capMed = 0; delete p.prom; p.indis = 0;
   });
   if (released.length) G.msg('Secretaría técnica', 'Jugadores que se van libres', 'Terminaron su contrato y dejan el club: ' + released.map(G.esc).join(', ') + '.', true);
   // cantera

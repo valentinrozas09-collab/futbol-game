@@ -32,6 +32,7 @@ U.status = function (p) {
   if (p.sus > 0) s += '<span class="tag r">Susp. ' + p.sus + '</span>';
   if (p.listed) s += '<span class="tag y">Transferible</span>';
   if (p.loanListed) s += '<span class="tag y">Cedible</span>';
+  if (p.prom) s += '<span class="tag" title="Le prometiste minutos hasta el ' + G.fmtDate(p.prom.until) + '">Prometido</span>';
   if (p.loan) s += '<span class="tag">' + (p.loan.from === G.S.user ? 'Cedido a ' + G.esc(G.S.clubs[p.club].ab) : 'A préstamo') + '</span>';
   if (p.unhappy >= 4) s += '<span class="tag r">Descontento</span>';
   if (p.train && p.train.indexOf('pos:') === 0) s += '<span class="tag">→' + p.train.slice(4) + '</span>';
@@ -174,7 +175,7 @@ U.render = function () {
   var um = G.userMatchToday();
   $('#top').innerHTML = '<div class="cl">' + U.crest(c, 38) + '<div><b>' + G.esc(c.n) + '</b><div class="meta"><span>' + G.fmtDate(S.day, true) + '</span><span>' + G.divLabel(c) + ' · ' + G.posLabel(c.id) + '</span><span>Caja ' + G.money(c.bal) + '</span></div></div></div><span class="sp"></span><div class="gob"><button class="pri" id="go">' + (um ? 'Ir al partido' : 'Continuar') + '</button>' + (um ? '' : '<button class="pri" id="goTo" title="¿Hasta cuándo avanzás?" aria-label="¿Hasta cuándo avanzás?">▾</button>') + '</div>';
   var unread = S.inbox.filter(function (m) { return !m.read; }).length;
-  var tabs = [['inicio', 'Inicio'], ['plantel', 'Plantel'], ['tactica', 'Táctica'], ['entreno', 'Entrenamiento'], ['agenda', 'Agenda'], ['calendario', 'Calendario'], ['torneos', 'Torneos'], ['fichajes', 'Fichajes'], ['cantera', 'Cantera'], ['staff', 'Cuerpo técnico'], ['finanzas', 'Finanzas'], ['club', 'Club']];
+  var tabs = [['inicio', 'Inicio'], ['plantel', 'Plantel'], ['tactica', 'Táctica'], ['entreno', 'Entrenamiento'], ['agenda', 'Agenda'], ['vestuario', 'Vestuario'], ['calendario', 'Calendario'], ['torneos', 'Torneos'], ['fichajes', 'Fichajes'], ['cantera', 'Cantera'], ['staff', 'Cuerpo técnico'], ['finanzas', 'Finanzas'], ['club', 'Club']];
   $('#tabs').innerHTML = tabs.map(function (t) { return '<a href="#' + t[0] + '" class="' + (U.view === t[0] ? 'on' : '') + '" data-v="' + t[0] + '">' + t[1] + (t[0] === 'inicio' && unread ? '<span class="bd">' + unread + '</span>' : '') + '</a>'; }).join('');
   $('#go').onclick = U.cont;
   if ($('#goTo')) $('#goTo').onclick = U.advPanel;
@@ -182,7 +183,7 @@ U.render = function () {
   $('#tabs').onscroll = U.tabsEdge;
   $('#tabs').onclick = function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); U.go(a.dataset.v); };
   U.bnav(tabs, unread);
-  ({ inicio: U.vInicio, plantel: U.vPlantel, tactica: U.vTactica, entreno: U.vEntreno, agenda: U.vAgenda, calendario: U.vCal, torneos: U.vTorneos, fichajes: U.vFichajes, cantera: U.vCantera, staff: U.vStaff, finanzas: U.vFin, club: U.vClub }[U.view] || U.vInicio)();
+  ({ inicio: U.vInicio, plantel: U.vPlantel, tactica: U.vTactica, entreno: U.vEntreno, agenda: U.vAgenda, vestuario: U.vVestuario, calendario: U.vCal, torneos: U.vTorneos, fichajes: U.vFichajes, cantera: U.vCantera, staff: U.vStaff, finanzas: U.vFin, club: U.vClub }[U.view] || U.vInicio)();
   U.bindLinks($('#view'));
 };
 /* Barra inferior para teléfono: 4 secciones principales y "Más" con el resto (en computadora queda oculta por CSS) */
@@ -312,6 +313,7 @@ U.showMsg = function () {
   if (m.act === 'loanoffer' && !m.done) acts = '<div class="row"><button class="grn" data-a="laccept">Aceptar préstamo</button><button class="dng" data-a="lreject">Rechazar</button></div>';
   if (m.act === 'negotiate' && G.S.pending.some(function (x) { return x.pid === m.pid; })) acts = '<button class="pri" data-a="neg">Negociar contrato</button>';
   if (m.act === 'pretemp' && !m.done) acts = '<div class="row">' + Object.keys(G.PRESEASON).map(function (k) { return '<button class="' + (k === 'equilibrada' ? '' : 'grn') + '" data-a="pre_' + k + '">' + G.PRESEASON[k].n + '</button>'; }).join('') + '</div>';
+  if (m.act === 'vest' && !m.done) acts = '<div class="row">' + m.opts.map(function (o) { return '<button class="grn" data-a="v_' + o[1] + '">' + G.esc(o[0]) + '</button>'; }).join('') + '</div>';
   if (m.act === 'rebid' && !m.done) acts = '<button class="pri" data-a="rebid">Ofertar ' + G.money(m.fee) + '</button>';
   if (m.pid && S.players[m.pid]) acts += ' <button data-a="pl">Ver jugador</button>';
   el.innerHTML = '<h3>' + G.esc(m.subj) + '</h3><p class="small mute">' + G.esc(m.from) + ' · ' + G.fmtDate(m.day, true) + '</p><div>' + m.body + '</div>' + (m.result ? '<div class="note">' + G.esc(m.result) + '</div>' : '') + '<div class="row" style="margin-top:12px">' + acts + '</div>';
@@ -320,6 +322,7 @@ U.showMsg = function () {
     b.onclick = function () {
       var a = b.dataset.a;
       if (a === 'pl') return U.player(m.pid);
+      if (a.indexOf('v_') === 0) { var ve = G.vestAct(m, a.slice(2)); if (ve) return U.toast(ve); U.toast('Hecho.'); return U.render(); }
       if (a.indexOf('pre_') === 0) { var pr = G.applyPreseason(a.slice(4)); m.done = true; m.result = pr; U.toast('Pretemporada definida.'); return U.render(); }
       if (a === 'laccept' || a === 'lreject') { var le = G.respondLoanOffer(m, a === 'laccept'); if (le) U.toast(le); return U.render(); }
       if (a === 'neg') { var pd = S.pending.filter(function (x) { return x.pid === m.pid; })[0]; return U.negotiate(m.pid, pd.fee); }
