@@ -510,6 +510,7 @@ G.endDay = function () {
   G.processNegotiations();
   G.calendarEvents(o);
   if (G.derbyWeek && S.user >= 0) G.derbyWeek();
+  if (G.dirDaily && S.user >= 0) G.dirDaily(o); // elecciones y promesas de la directiva
   if (S.day === S.seasonEnd) G.endSeason();
 };
 G.weeklyUserReport = function () {
@@ -520,6 +521,7 @@ G.weeklyUserReport = function () {
   if (c.conf < 25 && !c.warned && !G.meetsObj(c)) { c.warned = true; G.msg('Directiva', 'Ultimátum de la directiva', 'Los resultados están muy por debajo de lo esperado. Si no hay una mejora inmediata, tu continuidad está en duda.', true); }
   if (c.conf > 35) c.warned = false;
   if (G.fansWeek) G.fansWeek(c);
+  if (G.arrearsWeek) G.arrearsWeek(c); // sueldos atrasados
 };
 // libro de pases: enero-febrero y julio
 G.windowOpenOn = function (day) { var m = G.dateOf(day).m; return m === 1 || m === 2 || m === 7; };

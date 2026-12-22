@@ -285,7 +285,7 @@ U.vInicio = function () {
     return '<li data-m="' + m.id + '" class="' + (m.read ? '' : 'u ') + (U.msgSel === m.id ? 'on' : '') + '"><b>' + G.esc(m.subj) + '</b><span class="small mute">' + G.esc(m.from) + ' · ' + G.fmtDate(m.day) + '</span></li>';
   }).join('') + '</ul><div class="rd" id="mr"></div></div></div><div>';
   // directiva
-  html += '<div class="box"><h3>Directiva</h3><div class="small mute">Objetivo: <b style="color:var(--ink)">' + G.esc(c.obj) + '</b></div><div class="row" style="margin-top:8px"><span>Confianza</span><span class="sp">' + U.bar(c.conf) + '</span><b>' + Math.round(c.conf) + '%</b></div>' + (U.fansBox ? U.fansBox(c) : '') + '</div>';
+  html += '<div class="box"><h3>Directiva</h3><div class="small mute">Objetivo: <b style="color:var(--ink)">' + G.esc(c.obj) + '</b></div><div class="row" style="margin-top:8px"><span>Confianza</span><span class="sp">' + U.bar(c.conf) + '</span><b>' + Math.round(c.conf) + '%</b></div>' + (U.fansBox ? U.fansBox(c) : '') + (U.dirBox ? U.dirBox(c) : '') + '</div>';
   // tabla resumida
   var tk = G.tkeyOf(c.id);
   if (tk) {
