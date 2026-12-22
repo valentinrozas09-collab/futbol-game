@@ -190,6 +190,7 @@ G.makeMatch = function (fx, live) {
   // charla previa del usuario: vale para este partido
   var tk = S.talk;
   if (tk && tk.k === G.fxKey(fx)) { var ui = sh.user ? 0 : sa.user ? 1 : -1; if (ui >= 0) mt.setTalk(ui, tk.d); }
+  if (G.derbyMatch) G.derbyMatch(fx, mt); // clásico: nervios y decisión de la semana
   return mt;
 };
 G.applyResult = function (fx, m) {
@@ -508,6 +509,7 @@ G.endDay = function () {
   if (G.dailyYouthScouting) G.dailyYouthScouting();
   G.processNegotiations();
   G.calendarEvents(o);
+  if (G.derbyWeek && S.user >= 0) G.derbyWeek();
   if (S.day === S.seasonEnd) G.endSeason();
 };
 G.weeklyUserReport = function () {

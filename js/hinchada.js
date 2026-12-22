@@ -16,6 +16,7 @@ G.fansAfterMatch = function (fx, m) {
   var S = G.S, i = fx.h === S.user ? 0 : fx.a === S.user ? 1 : -1;
   if (i < 0 || fx.comp === 'AMI') return;
   var c = S.clubs[S.user], opp = S.clubs[i === 0 ? fx.a : fx.h], v0 = G.fansOf(c), derby = G.isDerby(fx);
+  if (derby) G.derbyAfter(fx, m);
   var exp = 0.5 + (G.clubStrength(c) - G.clubStrength(opp)) / 20 + (fx.neutral ? 0 : i === 0 ? 0.06 : -0.06);
   var res = m.winner === i ? 1 : m.winner === -1 ? 0.45 : 0, want = 0.485 + (G.clamp(exp, 0.1, 0.9) - 0.5) * 0.61;
   var big = fx.ko || (fx.stage && fx.stage !== 'p') ? 1.6 : 1;
@@ -78,4 +79,80 @@ U.fansBox = function (c) {
   var v = Math.round(G.fansOf(c)), w = G.fansWhy(c);
   return '<div class="row" style="margin-top:6px"><span>Hinchada</span><span class="sp">' + U.bar(v) + '</span><b>' + G.fansMood(v) + '</b></div>' +
     (w.good || w.bad ? '<div class="small mute" style="margin-top:4px">' + (w.good ? 'Valora ' + w.good + '. ' : '') + (w.bad ? 'Le reprocha ' + w.bad + '.' : '') + '</div>' : '<div class="small mute" style="margin-top:4px">Juzga resultados, clásicos, si juegan los pibes y cómo juega el equipo de local.</div>');
+};
+
+/* ---------- Mensajes con opciones (genérico): m.act = 'opt', m.fn = nombre del manejador en G.OPTH ---------- */
+G.OPTH = {};
+G.optAct = function (m, k) {
+  if (m.done) return 'Ya lo resolviste.';
+  var h = G.OPTH[m.fn]; if (!h) return 'Esta decisión ya no está disponible.';
+  var r = h(m, k); if (r && r.err) return r.err;
+  m.done = true; m.result = r && r.txt || 'Hecho.';
+  return null;
+};
+
+/* ---------- Semana de clásico ----------
+   Cinco días antes de un clásico oficial llega el clima previo: cómo está la gente, el historial reciente y
+   quiénes pueden sentir la presión. El DT elige cómo encarar la semana. En el partido hay más fricción (más faltas
+   y tarjetas) y los que no manejan la presión rinden algo menos; después, ganar o perder pesa de verdad. */
+G.DERBY_OPTS = [['Concentración cerrada', 'conc'], ['Entrenamiento abierto con la hinchada', 'open'], ['Calentar el clásico en la prensa', 'heat'], ['Bajar el tono', 'calm']];
+G.derbyRival = function (fx) { var S = G.S; return S.clubs[fx.h === S.user ? fx.a : fx.h]; };
+G.derbyNervous = function (c) { return (c.xi || []).map(function (s) { return G.S.players[s.id]; }).filter(function (p) { return p && (p.hid.pres <= 8 || (p.age <= 21 && p.hid.pres <= 11)); }); };
+G.derbyWeek = function () {
+  var S = G.S, c = S.clubs[S.user];
+  S.fixtures.forEach(function (fx) {
+    if (fx.done || fx.dwk || fx.comp === 'AMI' || (fx.h !== S.user && fx.a !== S.user) || fx.day - S.day > 5 || fx.day < S.day || !G.isDerby(fx)) return;
+    var opp = G.derbyRival(fx), rec = (c.derbyRec && c.derbyRec[opp.id]) || [], nerv = G.derbyNervous(c);
+    fx.dwk = { k: null };
+    var last = rec.length ? rec[rec.length - 1] : null;
+    G.msg('Prensa', 'Semana de clásico: ' + opp.n, '<p>El ' + G.fmtDate(fx.day) + ' se juega el clásico ' + (fx.h === S.user ? 'en casa' : 'en cancha de ' + G.esc(opp.n)) + '. En la ciudad no se habla de otra cosa.</p>' +
+      '<ul><li>Tu hinchada: <b>' + G.fansMood(G.fansOf(c)) + '</b>. Un clásico pesa el triple que un partido común en su humor.</li>' +
+      '<li>' + (last ? 'El último clásico contra ellos: ' + (last === 'G' ? '<b>lo ganaste</b>' : last === 'P' ? '<b>lo perdiste</b>, y la gente no se olvida' : 'empate') + '.' : 'Es tu primer clásico contra ellos.') + '</li>' +
+      '<li>' + (nerv.length ? 'Pueden sentir la presión: ' + nerv.slice(0, 4).map(function (p) { return G.esc(G.pname(p)); }).join(', ') + (nerv.length > 4 ? ' y ' + (nerv.length - 4) + ' más' : '') + '.' : 'El once que tenés pensado maneja bien la presión.') + '</li></ul>' +
+      '<p>¿Cómo encarás la semana? Si no elegís, el equipo llega sin preparación especial.</p>', true,
+      { act: 'opt', fn: 'derby', fx: fx.id, opts: G.DERBY_OPTS });
+  });
+};
+G.OPTH.derby = function (m, k) {
+  var S = G.S, fx = S.fixtures[m.fx], c = S.clubs[S.user];
+  if (!fx || fx.done) return { err: 'El clásico ya se jugó.' };
+  fx.dwk = { k: k };
+  var sq = G.squadOf(c), t = '';
+  if (k === 'conc') { c.prepBonus = (c.prepBonus || 0) + 0.012; sq.forEach(function (p) { if (p.age >= 29) p.morale = G.clamp(p.morale - 2, 5, 100); }); t = 'Concentración cerrada: el equipo llega enfocado y los nervios pesan la mitad. A algunos referentes no les gustó el encierro.'; }
+  if (k === 'open') { G.fansAdd(c, 'der', 4); sq.forEach(function (p) { p.morale = G.clamp(p.morale + 4, 5, 100); }); t = 'La gente llenó el entrenamiento: el plantel se cargó de energía y la hinchada lo agradeció. Ojo: a los más chicos tanto ruido los puede cargar de presión.'; }
+  if (k === 'heat') { G.fansAdd(c, 'der', 3); sq.forEach(function (p) { if (p.a.det >= 14) p.morale = G.clamp(p.morale + 3, 5, 100); }); t = 'Tus declaraciones encendieron la semana: tus jugadores con más carácter están enchufados, pero el rival también. Si se pierde, la gente te lo va a cobrar doble.'; }
+  if (k === 'calm') { G.fansAdd(c, 'der', -1); t = 'Bajaste el tono: el plantel llega tranquilo y los nervios pesan la mitad. A una parte de la hinchada le pareció poco.'; }
+  return { txt: t };
+};
+// efecto en el partido: nervios de los que no manejan la presión (y la decisión de la semana)
+G.derbyMatch = function (fx, mt) {
+  if (!G.isDerby(fx) || fx.comp === 'AMI') return;
+  var S = G.S; mt.opt.derby = true;
+  mt.sides.forEach(function (side) {
+    var k = side.user && fx.dwk ? fx.dwk.k : null, calm = k === 'conc' || k === 'calm';
+    side.on.forEach(function (s) {
+      var p = S.players[s.id], nerv = Math.max(0, 10 - p.hid.pres) * 0.006 + (p.age <= 21 ? 0.008 : 0);
+      if (k === 'open' && p.age <= 21) nerv += 0.01;
+      if (calm) nerv *= 0.5;
+      var f = 1 - nerv;
+      if (k === 'heat' && p.a.det >= 14) f *= 1.01;
+      s.mot = (s.mot || 1) * f;
+    });
+    if (!side.user) { var me = mt.sides[1 - side.idx]; if (me.user && fx.dwk && fx.dwk.k === 'heat') side.on.forEach(function (s) { s.mot = (s.mot || 1) * 1.01; }); } // el rival también se enchufa
+  });
+};
+// consecuencias: directiva, vestuario e historial del clásico
+G.derbyAfter = function (fx, m) {
+  var S = G.S, i = fx.h === S.user ? 0 : fx.a === S.user ? 1 : -1;
+  if (i < 0 || fx.comp === 'AMI' || !G.isDerby(fx)) return;
+  var c = S.clubs[S.user], opp = G.derbyRival(fx), r = m.winner === i ? 'G' : m.winner === -1 ? 'E' : 'P', heat = fx.dwk && fx.dwk.k === 'heat';
+  c.derbyRec = c.derbyRec || {}; (c.derbyRec[opp.id] = c.derbyRec[opp.id] || []).push(r);
+  var sq = G.squadOf(c);
+  if (r === 'G') { c.conf = G.clamp(c.conf + 4, 0, 100); sq.forEach(function (p) { p.morale = G.clamp(p.morale + 4, 5, 100); }); G.news(c.n + ' ganó el clásico ante ' + opp.n + ' y la ciudad es una fiesta.'); }
+  else if (r === 'P') {
+    c.conf = G.clamp(c.conf - (heat ? 6 : 4), 0, 100); sq.forEach(function (p) { p.morale = G.clamp(p.morale - 4, 5, 100); });
+    if (heat) G.fansAdd(c, 'der', -5);
+    G.news(opp.n + ' se quedó con el clásico ante ' + c.n + '. Semana durísima en ' + c.n + '.');
+  }
+  fx.dwk = fx.dwk || { k: null }; fx.dwk.r = r;
 };

@@ -316,6 +316,7 @@ U.showMsg = function () {
   if (m.act === 'pretemp' && !m.done) acts = '<div class="row">' + Object.keys(G.PRESEASON).map(function (k) { return '<button class="' + (k === 'equilibrada' ? '' : 'grn') + '" data-a="pre_' + k + '">' + G.PRESEASON[k].n + '</button>'; }).join('') + '</div>';
   if (m.act === 'career' && !m.done) acts = '<div class="row">' + m.opts.map(function (o) { return '<button class="grn" data-a="k_' + o[1] + '">' + G.esc(o[0]) + '</button>'; }).join('') + '</div>';
   if (m.act === 'vest' && !m.done) acts = '<div class="row">' + m.opts.map(function (o) { return '<button class="grn" data-a="v_' + o[1] + '">' + G.esc(o[0]) + '</button>'; }).join('') + '</div>';
+  if (m.act === 'opt' && !m.done) acts = '<div class="row">' + m.opts.map(function (o) { return '<button class="grn" data-a="o_' + o[1] + '">' + G.esc(o[0]) + '</button>'; }).join('') + '</div>';
   if (m.act === 'rebid' && !m.done) acts = '<button class="pri" data-a="rebid">Ofertar ' + G.money(m.fee) + '</button>';
   if (m.pid && S.players[m.pid]) acts += ' <button data-a="pl">Ver jugador</button>';
   el.innerHTML = '<h3>' + G.esc(m.subj) + '</h3><p class="small mute">' + G.esc(m.from) + ' · ' + G.fmtDate(m.day, true) + '</p><div>' + m.body + '</div>' + (m.result ? '<div class="note">' + G.esc(m.result) + '</div>' : '') + '<div class="row" style="margin-top:12px">' + acts + '</div>';
@@ -325,6 +326,7 @@ U.showMsg = function () {
       var a = b.dataset.a;
       if (a === 'pl') return U.player(m.pid);
       if (a.indexOf('k_') === 0) { var kr = G.careerAct(m, a.slice(2)); if (kr.err) return U.toast(kr.err); if (kr.boot) { U.view = 'inicio'; U.boot(); U.save(true); return; } return U.render(); }
+      if (a.indexOf('o_') === 0) { var oe = G.optAct(m, a.slice(2)); if (oe) return U.toast(oe); U.toast('Hecho.'); return U.render(); }
       if (a.indexOf('v_') === 0) { var ve = G.vestAct(m, a.slice(2)); if (ve) return U.toast(ve); U.toast('Hecho.'); return U.render(); }
       if (a.indexOf('pre_') === 0) { var pr = G.applyPreseason(a.slice(4)); m.done = true; m.result = pr; U.toast('Pretemporada definida.'); return U.render(); }
       if (a === 'laccept' || a === 'lreject') { var le = G.respondLoanOffer(m, a === 'laccept'); if (le) U.toast(le); return U.render(); }

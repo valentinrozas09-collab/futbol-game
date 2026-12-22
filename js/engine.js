@@ -258,7 +258,7 @@ G.Match.prototype.step = function () {
   this.lastAt = at; // quién tiene la pelota este minuto (la usa la cancha animada)
   if (G.rand() < pc) this.chance(at, ua, ud, counterChance);
   // faltas
-  var foulRate = 0.12 * (1 + 0.3 * (dS.tac.press - 1));
+  var foulRate = 0.12 * (1 + 0.3 * (dS.tac.press - 1)) * (this.opt.derby ? 1.25 : 1); // en un clásico se pega más
   if (G.rand() < foulRate) this.foul(df, at);
   // penal
   if (G.rand() < 0.0021 * Math.pow(ratio, 0.8)) this.penalty(at, 'Penal para ' + G.esc(aS.club.n) + '. ');
