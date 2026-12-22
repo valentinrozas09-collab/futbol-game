@@ -145,12 +145,17 @@ G.transitions = function (t, o, ua, ud, extraOpen) {
    De equipo: atacar a un defensor rival en particular (si es flojo, se lo supera más fácil; si es bueno, cuesta más). */
 G.INS = { '': 'Normal', def: 'No subas', att: 'Sumate al ataque', dri: 'Encará' };
 G.INS_S = { '': 'Normal', def: 'Atrás', att: 'Arriba', dri: 'Encará' };
+/* Las indicaciones mueven el aporte de un jugador entre líneas, no lo crean: lo que gana en una línea lo pierde
+   (con creces) en otra. Un central al que le pedís "no subas" casi no cambia, porque ya no subía; un lateral o
+   un volante sí: defiende más, pero el equipo pierde salida y llegada. */
 G.insContrib = function (c, ins) {
   if (!ins) return c;
-  if (ins === 'def') return [c[0] * 1.3 + 0.1, c[1], c[2] * 0.55];
-  if (ins === 'att') return [c[0] * 0.65, c[1], c[2] * 1.3 + 0.06];
-  return [c[0], c[1] * 0.92, c[2] * 1.1];
+  if (ins === 'def') { var dm = c[1] * 0.3, da = c[2] * 0.6; return [c[0] + 0.5 * (dm + da), c[1] - dm, c[2] - da]; }
+  if (ins === 'att') { var ad = c[0] * 0.25, am = c[1] * 0.12; return [c[0] - ad, c[1] - am, c[2] + 0.6 * (ad + am)]; }
+  return [c[0] * 0.9, c[1] * 0.85, c[2] * 1.08];
 };
+// cuánto espacio deja atrás un jugador con indicación de subir (para el contragolpe rival)
+G.insOpen = function (s) { var c = G.CONTRIB[s.pos]; return s.ins === 'att' ? 0.02 + 0.15 * c[0] : s.ins === 'dri' ? 0.07 : 0; };
 G.defQ = function (p) { return (p.a.tck + p.a.mar + p.a.pos + p.a.pac) / 4; };
 G.Match.prototype.tgtF = function (aS) {
   if (aS.tgt == null) return 1;
@@ -204,8 +209,8 @@ G.Match.prototype.step = function () {
   var rate = 0.245 * G.styleRate(t, dS.tac) * Math.pow(0.5 / shA, 0.35);
   var ratio = ua.A / Math.max(1, ud.D);
   var pc = rate * Math.pow(ratio, 1.15);
-  var nAtt = 0, nDri = 0; aS.on.forEach(function (s) { if (s.ins === 'att') nAtt++; else if (s.ins === 'dri') nDri++; });
-  var counterChance = false, rv = G.rand(), tr = G.transitions(t, dS.tac, ua, ud, 0.09 * nAtt + 0.06 * nDri);
+  var xOpen = 0; aS.on.forEach(function (s) { xOpen += G.insOpen(s); });
+  var counterChance = false, rv = G.rand(), tr = G.transitions(t, dS.tac, ua, ud, xOpen);
   if (rv < tr.press) {
     // presión alta: el que defiende roba arriba ante una salida corta y ataca con el arco cerca
     at = df; df = 1 - at; aS = this.sides[at]; dS = this.sides[df]; ua = u[at]; ud = u[df]; counterChance = 'press'; pc = 1;
