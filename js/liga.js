@@ -204,7 +204,7 @@ G.compName = function (comp) { if (comp === 'AMI') return 'Amistoso'; if (G.isAs
 G.STAGE_NAMES = { o: 'Octavos de final', q: 'Cuartos de final', s: 'Semifinal', f: 'Final', fin: 'Final por el ascenso', r1: 'Reducido · 1ª fase', r2: 'Reducido · Cuartos de final', r3: 'Reducido · Semifinal', r4: 'Reducido · Final' };
 G.roundName = function (fx) {
   if (fx.comp === 'CUP') return G.CUP_ROUNDS[fx.r - 1];
-  if (fx.comp === 'AMI') return 'Pretemporada';
+  if (fx.comp === 'AMI') return fx.inSeason ? (fx.alt ? 'Entre semana (suplentes)' : 'Entre semana') : 'Pretemporada';
   if (G.isNat && G.isNat(fx.comp)) return G.natRound(fx);
   if (G.isConm(fx.comp)) return G.conmStageName(fx);
   if (fx.comp === 'INT') return G.intlStageName(fx);
