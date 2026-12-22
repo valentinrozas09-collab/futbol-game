@@ -6,12 +6,11 @@ G.matchAnalysis = function (fx, m) {
   var gf = m.score[ui], ga = m.score[oi], xf = st[ui].xg, xa = st[oi].xg, ty = m.ty || [{}, {}];
   var why = [], fix = [], add = function (a, t) { a.push(t); };
   var res = gf > ga ? 'G' : gf < ga ? 'P' : 'E';
-  // 1) merecimiento: goles contra xG
-  if (res === 'G' && xf < xa - 0.4) add(why, 'Ganaste con eficacia más que con juego: el rival generó más (xG ' + xa.toFixed(2) + ' contra ' + xf.toFixed(2) + '). Tu arquero y tu puntería hicieron la diferencia.');
-  else if (res === 'G') add(why, 'Victoria merecida: generaste más y mejores situaciones (xG ' + xf.toFixed(2) + ' contra ' + xa.toFixed(2) + ').');
-  else if (res === 'P' && xf > xa + 0.4) add(why, 'Mereciste más: generaste más que el rival (xG ' + xf.toFixed(2) + ' contra ' + xa.toFixed(2) + ') pero no la metiste. Fue falta de definición, no de juego.');
-  else if (res === 'P') add(why, 'El rival fue superior: generó más y mejores situaciones (xG ' + xa.toFixed(2) + ' contra ' + xf.toFixed(2) + ').');
-  else add(why, Math.abs(xf - xa) < 0.4 ? 'Partido parejo, el empate refleja lo que pasó (xG ' + xf.toFixed(2) + ' contra ' + xa.toFixed(2) + ').' : xf > xa ? 'Dejaste pasar la chance: generaste más (xG ' + xf.toFixed(2) + ' contra ' + xa.toFixed(2) + ') y no lo pudiste ganar.' : 'El empate te sirve: el rival generó más (xG ' + xa.toFixed(2) + ' contra ' + xf.toFixed(2) + ').');
+  // 1) merecimiento: goles contra xG (siempre "tuyo" primero, y el texto según quién generó más)
+  var xs = '(xG: vos ' + xf.toFixed(2) + ', rival ' + xa.toFixed(2) + ')', dx = xf - xa, close = Math.abs(dx) < 0.3;
+  if (res === 'G') add(why, dx >= 0.3 ? 'Victoria merecida: generaste más y mejores situaciones ' + xs + '.' : close ? 'Partido parejo en situaciones ' + xs + ': lo ganaste por aprovechar mejor las que tuviste.' : 'Ganaste con eficacia más que con juego: el rival generó más ' + xs + '. Tu arquero y tu puntería hicieron la diferencia.');
+  else if (res === 'P') add(why, dx <= -0.3 ? 'El rival fue superior: generó más y mejores situaciones ' + xs + '.' : close ? 'Partido parejo en situaciones ' + xs + ': el rival aprovechó mejor las suyas.' : 'Mereciste más: generaste más que el rival ' + xs + ' pero no la metiste. Fue falta de definición, no de juego.');
+  else add(why, close ? 'Partido parejo, el empate refleja lo que pasó ' + xs + '.' : dx > 0 ? 'Dejaste pasar la chance: generaste más ' + xs + ' y no lo pudiste ganar.' : 'El empate te sirve: el rival generó más ' + xs + '.');
   // 2) de dónde salieron los goles
   var srcF = Object.keys(ty[ui]).filter(function (k) { return ty[ui][k].g; }), srcA = Object.keys(ty[oi]).filter(function (k) { return ty[oi][k].g; });
   if (srcF.length) add(why, 'Tus goles llegaron por ' + srcF.map(function (k) { return G.TY_NAME[k] + (ty[ui][k].g > 1 ? ' (' + ty[ui][k].g + ')' : ''); }).join(', ') + '.');
