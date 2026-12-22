@@ -144,9 +144,12 @@ G.validateLineupBasic = function (c) {
 /* La temporada, el fixture, las tablas y los playoffs están en liga.js */
 
 /* ---------- Jugar un partido ---------- */
+// familiaridad del equipo con su planteo: con dos dibujos (sin y con pelota) cuenta el promedio de los dos
+G.hasDual = function (t) { return !!(t.formOff && t.formOff !== t.form && G.FORMS[t.formOff]); };
+G.famOf = function (c, t) { t = t || c.tactic; var f = c.fam[t.form] || 30; return G.hasDual(t) ? (f + (c.fam[t.formOff] || 20)) / 2 : f; };
 G.sideFor = function (c, isUser) {
   if (!isUser || !c.xi || c.xi.length !== 11) { if (!isUser) G.autoLineup(c); }
-  return { club: c, xi: c.xi, bench: c.bench, tactic: c.tactic, fam: c.fam[c.tactic.form] || 30, user: isUser, pk: c.pk, fkt: c.fkt, cap: c.captain, prep: G.prepOf(c) };
+  return { club: c, xi: c.xi, bench: c.bench, tactic: c.tactic, fam: G.famOf(c), user: isUser, pk: c.pk, fkt: c.fkt, cap: c.captain, prep: G.prepOf(c) };
 };
 /* ---------- Estilo de los clubes de la máquina ----------
    Cada club tiene un estilo propio (según su peso en la categoría y su historia) y lo adapta a cada rival:
@@ -409,12 +412,16 @@ G.develop = function (p, c) {
 G.weeklyClub = function (c) {
   var S = G.S, tr = c.train;
   // familiaridad táctica
-  Object.keys(c.fam).forEach(function (f) { if (f !== c.tactic.form) c.fam[f] = Math.max(0, c.fam[f] - 1); });
+  Object.keys(c.fam).forEach(function (f) { if (f !== c.tactic.form && f !== c.tactic.formOff) c.fam[f] = Math.max(0, c.fam[f] - 1); });
   // cuanto más aprendido está el sistema, menos se gana por semana; y se olvida de a poco (más si cambia mucho el once)
   var xiNow = (c.xi || []).map(function (s) { return s.id; }), xiOld = c.xiPrev || xiNow, chg = xiNow.filter(function (id) { return xiOld.indexOf(id) < 0; }).length;
   c.xiPrev = xiNow;
-  var f0 = c.fam[c.tactic.form] || 20, gain = Math.min(10, 2 + ((c.wk && c.wk._fam) || 0)) * (0.6 + G.sv(c, 'AT', 'tac') / 25) * Math.max(0, 1 - f0 / 110);
-  c.fam[c.tactic.form] = G.clamp(f0 + gain - 0.8 - 0.6 * Math.max(0, chg - 2), 0, 100);
+  // con dos dibujos (sin y con pelota) el trabajo táctico se reparte: cada uno avanza algo más de la mitad
+  var dual = G.hasDual(c.tactic), share = dual ? 0.6 : 1;
+  (dual ? [c.tactic.form, c.tactic.formOff] : [c.tactic.form]).forEach(function (fm) {
+    var f0 = c.fam[fm] || 20, gain = Math.min(10, 2 + ((c.wk && c.wk._fam) || 0)) * (0.6 + G.sv(c, 'AT', 'tac') / 25) * Math.max(0, 1 - f0 / 110) * share;
+    c.fam[fm] = G.clamp(f0 + gain - 0.8 - 0.6 * Math.max(0, chg - 2), 0, 100);
+  });
   var ps = G.squadOf(c);
   // vestuario: un capitán con liderazgo sube el ánimo de base del plantel; uno enojado lo baja
   var cap = G.clubCaptain(c), moodT = 65 + (cap ? (cap.a.ldr - 10) * 0.8 - (cap.unhappy >= 4 ? 7 : 0) : 0);

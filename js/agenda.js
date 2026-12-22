@@ -42,7 +42,7 @@ G.agendaUse = function (k, fx) {
   if (d.per === 'fx') a.fx[k] = (fx || G.nextUserFx()).id;
   if (k === 'ent') { c.wk = c.wk || {}; c.wk._sup = true; }
   if (k === 'rival') c.prepBonus = (c.prepBonus || 0) + 0.012;
-  if (k === 'prep') { c.prepBonus = (c.prepBonus || 0) + 0.01; c.fam[c.tactic.form] = Math.min(100, (c.fam[c.tactic.form] || 20) + 3); }
+  if (k === 'prep') { c.prepBonus = (c.prepBonus || 0) + 0.01; c.fam[c.tactic.form] = Math.min(100, (c.fam[c.tactic.form] || 20) + 3); if (G.hasDual(c.tactic)) c.fam[c.tactic.formOff] = Math.min(100, (c.fam[c.tactic.formOff] || 20) + 2); }
   return true;
 };
 // reunión con un jugador

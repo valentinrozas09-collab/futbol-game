@@ -66,13 +66,40 @@ G.Match.prototype.eff = function (s) {
   var condF = 0.68 + 0.32 * Math.min(1, s.cond / 88);
   var morF = 0.95 + (p.morale / 100) * 0.09;
   var sharpF = 0.95 + (p.sharp / 100) * 0.05;
-  return G.famFactor(p.fam[s.pos] || 1) * condF * morF * sharpF * s.nz * (s.mk || 1) * (s.mot || 1) * (s.tf || 1);
+  var famF = s.posA && s.posA !== s.pos ? (G.famFactor(p.fam[s.pos] || 1) + G.famFactor(p.fam[s.posA] || 1)) / 2 * (1 - G.dualPen(p, s.dA)) : G.famFactor(p.fam[s.pos] || 1);
+  return famF * condF * morF * sharpF * s.nz * (s.mk || 1) * (s.mot || 1) * (s.tf || 1);
+};
+/* Esquema con pelota: cada jugador de campo tiene su puesto sin pelota (s.pos, el dibujo base) y, si el DT
+   definió otro dibujo para atacar (tac.formOff), un puesto con pelota (s.posA). Defender aporta según el
+   primero, atacar según el segundo y el medio según los dos. El que cambia mucho de lugar entre una fase y otra
+   corre más: se cansa antes y, si no tiene resistencia ni sacrificio, llega tarde a una de las dos funciones. */
+G.dualSync = function (side) {
+  var off = side.tac.formOff, F = off && off !== side.tac.form ? G.FORMS[off] : null;
+  var key = F ? off + '|' + side.on.map(function (s) { return s.id + ':' + s.x + ',' + s.y; }).join(';') : '';
+  if (side.dualKey === key) return;
+  side.dualKey = key;
+  side.on.forEach(function (s) { s.posA = s.pos; s.dA = 0; });
+  if (!F) return;
+  var out = side.on.filter(function (s) { return s.pos !== 'POR'; }), slots = F.filter(function (sl) { return sl[0] !== 'POR'; }), pairs = [];
+  // cada uno va al puesto con pelota más cercano, prefiriendo el que mejor sabe jugar
+  out.forEach(function (s, i) { var p = G.S.players[s.id]; slots.forEach(function (sl, j) { var d = Math.hypot(s.x - sl[1], s.y - sl[2]); pairs.push([d - 0.4 * G.ovrAt(p, sl[0]), i, j, d]); }); });
+  pairs.sort(function (a, b) { return a[0] - b[0]; });
+  var uS = {}, uP = {};
+  pairs.forEach(function (pr) { if (uS[pr[2]] || uP[pr[1]]) return; uS[pr[2]] = uP[pr[1]] = 1; var s = out[pr[1]]; s.posA = slots[pr[2]][0]; s.dA = pr[3]; });
+};
+// cuánto le cuesta a un jugador cumplir las dos funciones (0 = nada; recorre dA puntos de cancha entre fases)
+G.dualPen = function (p, dA) {
+  if (!dA || dA < 12) return 0;
+  var need = (dA - 12) / 30, can = (p.a.sta * 0.6 + p.a.wor * 0.4) / 20;
+  return Math.max(0, need - can * 0.55) * 0.16 + need * 0.02;
 };
 G.avgA = function (p, ks) { var t = 0; for (var i = 0; i < ks.length; i++) t += p.a[ks[i]]; return t / ks.length; };
 G.Match.prototype.units = function (side) {
   var d = 0, m = 0, a = 0, gk = 8, self = this, spd = 0, n = 0, wor = 0;
+  G.dualSync(side);
   side.on.forEach(function (s) {
     var p = G.S.players[s.id], e = self.eff(s), c = G.insContrib(G.CONTRIB[s.pos], s.ins);
+    if (s.posA && s.posA !== s.pos) { var cA = G.insContrib(G.CONTRIB[s.posA], s.ins); c = [c[0], (c[1] + cA[1]) / 2, cA[2]]; }
     if (s.pos === 'POR') { gk = (p.a.ref * 2 + p.a.han + p.a.one + p.a.aer + p.a.pos + p.a.cnt) / 7 * e; return; }
     var dS = G.avgA(p, ['tck', 'mar', 'pos', 'ant', 'cnt', 'hea', 'str']) * 0.85 + p.a.pac * 0.15;
     var mS = G.avgA(p, ['pas', 'vis', 'dec', 'fir', 'tec', 'tea', 'wor']) * 0.85 + p.a.sta * 0.15;
@@ -176,8 +203,14 @@ G.Match.prototype.changeForm = function (side, form) {
   pairs.sort(function (a, b) { return b[0] - a[0]; });
   var uS = {}, uP = {};
   pairs.forEach(function (pr) { if (uS[pr[2]] || uP[pr[1]]) return; uS[pr[2]] = uP[pr[1]] = 1; var s = out[pr[1]], sl = slots[pr[2]]; s.pos = sl[0]; s.x = sl[1]; s.y = sl[2]; });
-  side.tac.form = form; side.fam = side.club.fam[form] || 30;
+  side.tac.form = form; side.fam = G.famOf(side.club, side.tac);
   this.log(this.min, side.idx, 'info', G.esc(side.club.n) + ' cambia el dibujo: pasa a jugar con ' + G.esc(form) + (side.fam < 50 ? ' (un esquema que el equipo trabajó poco)' : '') + '.');
+};
+// cambio del dibujo con pelota en pleno partido ('' = un solo dibujo)
+G.Match.prototype.changeOff = function (side, form) {
+  side.tac.formOff = form && form !== side.tac.form ? form : null;
+  side.fam = G.famOf(side.club, side.tac);
+  this.log(this.min, side.idx, 'info', G.hasDual(side.tac) ? G.esc(side.club.n) + ' ataca con ' + G.esc(side.tac.formOff) + ' y defiende con ' + G.esc(side.tac.form) + '.' : G.esc(side.club.n) + ' vuelve a un solo dibujo: ' + G.esc(side.tac.form) + '.');
 };
 G.Match.prototype.swapPos = function (side, a, b) {
   var t = [a.pos, a.x, a.y]; a.pos = b.pos; a.x = b.x; a.y = b.y; b.pos = t[0]; b.x = t[1]; b.y = t[2];
@@ -413,7 +446,7 @@ G.Match.prototype.fatigue = function (side) {
   if (side.medF == null) side.medF = 1.3 - (G.sv(side.club, 'MD', 'prev') + G.sv(side.club, 'MD', 'fis')) / 70;
   side.on.slice().forEach(function (s) {
     var p = G.S.players[s.id];
-    var d = (s.pos === 'POR' ? 0.08 : 0.34) * (1.45 - p.a.sta / 20 * 0.8) * mult * (self.min > 90 ? 1.2 : 1) * (s.ins === 'att' || s.ins === 'dri' ? 1.1 : 1);
+    var d = (s.pos === 'POR' ? 0.08 : 0.34) * (1.45 - p.a.sta / 20 * 0.8) * mult * (self.min > 90 ? 1.2 : 1) * (s.ins === 'att' || s.ins === 'dri' ? 1.1 : 1) * (1 + Math.max(0, (s.dA || 0) - 10) / 90);
     s.cond = Math.max(20, s.cond - d);
     var ip = 0.00011 * (p.hid.inj / 9) * (s.cond < 60 ? 2.2 : 1) * (1 + 0.3 * (t.press - 1)) * side.medF * G.relapseF(p);
     if (!s.inj && G.rand() < ip) {

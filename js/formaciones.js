@@ -67,6 +67,7 @@ G.deleteCustomForm = function (name) {
   if (!S.customForms || !S.customForms[name]) return;
   delete S.customForms[name]; delete c.fam[name];
   G.syncForms();
+  if (c.tactic.formOff === name) c.tactic.formOff = null;
   if (c.tactic.form === name) { c.tactic.form = '4-4-2'; if (c.fam['4-4-2'] == null) c.fam['4-4-2'] = 20; G.refit(c, c.xi.map(function (s) { return s.id; })); }
 };
 
@@ -111,6 +112,24 @@ U.formEditor = function (editName) {
     U.close(); U.tSel = null; U.vTactica(); U.toast('Formación guardada: ahora jugás con ' + c.tactic.form + '.');
   };
   var dl = $('#fedel'); if (dl) dl.onclick = function () { if (!confirm('¿Borrar la formación ' + editName + '?')) return; G.deleteCustomForm(editName); U.close(); U.tSel = null; U.vTactica(); U.toast('Formación borrada.'); };
+};
+// opciones del dibujo con pelota: '' = el mismo que sin pelota
+U.offOptions = function (cur) { return '<option value="">Igual que sin pelota</option>' + U.formOptions(cur || ''); };
+/* dibujo con pelota: qué puesto ocupa cada titular al atacar y cuánto le exige el cambio de función */
+G.dualPlan = function (c) {
+  var t = c.tactic; if (!G.hasDual(t) || !c.xi) return null;
+  var side = { tac: t, on: c.xi.map(function (s) { return { id: s.id, pos: s.pos, x: s.x, y: s.y }; }) };
+  G.dualSync(side);
+  return side.on.map(function (s) { var p = G.S.players[s.id]; return { id: s.id, pos: s.pos, posA: s.posA, dA: s.dA, pen: G.dualPen(p, s.dA), ovrA: G.ovrAt(p, s.posA) }; });
+};
+U.dualNote = function (c) {
+  var dp = G.dualPlan(c), t = c.tactic;
+  if (!dp) return '<p class="small mute" style="margin:6px 0 0">Podés elegir otro dibujo para cuando tenés la pelota (por ejemplo, defender 4-4-2 y atacar 4-3-3). Cada jugador ocupa en ataque el puesto más cercano al suyo.</p>';
+  var mv = dp.filter(function (r) { return r.posA !== r.pos; }).sort(function (a, b) { return b.pen - a.pen; });
+  var lvl = function (r) { return r.pen >= 0.05 ? '<span style="color:var(--red)">no le da el físico</span>' : r.pen >= 0.02 ? '<span style="color:var(--warn,#c80)">le cuesta</span>' : r.dA >= 12 ? 'lo cumple' : 'cambio corto'; };
+  return '<p class="small" style="margin:6px 0 0">Con pelota: <b>' + G.esc(t.formOff) + '</b> · familiaridad ' + Math.round(c.fam[t.formOff] || 20) + '% (con dos dibujos el trabajo táctico se reparte y cada uno avanza más lento).</p>' +
+    (mv.length ? '<ul class="small" style="margin:4px 0 0;padding-left:18px">' + mv.map(function (r) { var p = G.S.players[r.id]; return '<li>' + G.esc(G.pname(p)) + ': ' + r.pos + ' → ' + r.posA + ' (rinde ' + r.ovrA + ' con pelota; resistencia ' + Math.round(p.a.sta) + ', sacrificio ' + Math.round(p.a.wor) + ') · ' + lvl(r) + '</li>'; }).join('') + '</ul>' : '') +
+    '<p class="small mute" style="margin:4px 0 0">Los que se desplazan mucho entre fases se cansan antes; sin resistencia ni sacrificio llegan tarde a una de las dos funciones.</p>';
 };
 // opciones del selector de formación (las del juego y, aparte, las propias)
 U.formOptions = function (cur) {

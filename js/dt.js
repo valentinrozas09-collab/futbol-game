@@ -143,7 +143,7 @@ G.firstOfficial = function () {
 };
 G.seasonReset = function () {
   var S = G.S;
-  S.clubs.forEach(function (c) { var f = c.tactic.form; c.fam[f] = Math.round(Math.max(35, (c.fam[f] || 50) * 0.6)); });
+  S.clubs.forEach(function (c) { [c.tactic.form, c.tactic.formOff].forEach(function (f) { if (f && c.fam[f] != null) c.fam[f] = Math.round(Math.max(35, c.fam[f] * 0.6)); }); var f0 = c.tactic.form; if (c.fam[f0] == null) c.fam[f0] = 35; });
   Object.keys(S.players).forEach(function (id) { var p = S.players[id]; p.sharp = Math.min(p.sharp, 45); });
 };
 G.preseasonMsg = function () {
