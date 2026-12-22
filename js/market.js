@@ -213,7 +213,7 @@ G.dailyTransfers = function () {
     });
     var bestNow = sq.filter(function (p) { return p.pos === weakest; }).map(G.ovr).sort(function (a, b) { return b - a; })[0] || 30;
     var cands = Object.keys(S.players).map(function (k) { return S.players[k]; }).filter(function (p) {
-      return !p.loan && p.pos === weakest && p.club !== c.id && p.age <= 31 && G.ovr(p) >= bestNow + 2 && G.ovr(p) <= str + 10 && (p.club < 0 || S.clubs[p.club].rep <= c.rep + 8);
+      return !p.loan && !p.leaveDay && p.pos === weakest && p.club !== c.id && p.age <= 31 && G.ovr(p) >= bestNow + 2 && G.ovr(p) <= str + 10 && (p.club < 0 || S.clubs[p.club].rep <= c.rep + 8);
     });
     if (!cands.length) return;
     var p = G.pick(cands);

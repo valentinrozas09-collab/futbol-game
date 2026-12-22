@@ -514,6 +514,7 @@ G.endDay = function () {
   G.calendarEvents(o);
   if (G.derbyWeek && S.user >= 0) G.derbyWeek();
   if (G.dirDaily && S.user >= 0) G.dirDaily(o); // elecciones y promesas de la directiva
+  if (G.euroDaily && S.user >= 0) G.euroDaily(); // ofertas de Europa por los juveniles
   if (S.day === S.seasonEnd) G.endSeason();
 };
 G.weeklyUserReport = function () {
@@ -525,6 +526,7 @@ G.weeklyUserReport = function () {
   if (c.conf > 35) c.warned = false;
   if (G.fansWeek) G.fansWeek(c);
   if (G.arrearsWeek) G.arrearsWeek(c); // sueldos atrasados
+  if (G.euroWeek) G.euroWeek(c); // el que se quedó con las ganas de irse
 };
 // libro de pases: enero-febrero y julio
 G.windowOpenOn = function (day) { var m = G.dateOf(day).m; return m === 1 || m === 2 || m === 7; };

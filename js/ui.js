@@ -30,6 +30,8 @@ U.status = function (p) {
   var s = '';
   if (p.inj) s += '<span class="tag r" title="' + G.esc(p.inj.n) + '">Lesión ' + p.inj.d + 'd</span>';
   if (p.sus > 0) s += '<span class="tag r">Susp. ' + p.sus + '</span>';
+  if (p.leaveDay) s += '<span class="tag y" title="Vendido a Europa: se va el ' + G.fmtDate(p.leaveDay) + '">Vendido</span>';
+  if (p.euroUpset) s += '<span class="tag r" title="Rechazaste su venta a Europa">Dolido</span>';
   if (p.job) s += '<span class="tag" title="También trabaja: ' + G.esc(p.job) + '. Entrena menos y se recupera peor.">Trabaja</span>';
   if (p.listed) s += '<span class="tag y">Transferible</span>';
   if (p.loanListed) s += '<span class="tag y">Cedible</span>';
@@ -327,7 +329,7 @@ U.showMsg = function () {
       var a = b.dataset.a;
       if (a === 'pl') return U.player(m.pid);
       if (a.indexOf('k_') === 0) { var kr = G.careerAct(m, a.slice(2)); if (kr.err) return U.toast(kr.err); if (kr.boot) { U.view = 'inicio'; U.boot(); U.save(true); return; } return U.render(); }
-      if (a.indexOf('o_') === 0) { var oe = G.optAct(m, a.slice(2)); if (oe) return U.toast(oe); U.toast('Hecho.'); return U.render(); }
+      if (a.indexOf('o_') === 0) { var oe = G.optAct(m, a.slice(2)); if (oe) { U.toast(oe); return U.render(); } U.toast('Hecho.'); return U.render(); }
       if (a.indexOf('v_') === 0) { var ve = G.vestAct(m, a.slice(2)); if (ve) return U.toast(ve); U.toast('Hecho.'); return U.render(); }
       if (a.indexOf('pre_') === 0) { var pr = G.applyPreseason(a.slice(4)); m.done = true; m.result = pr; U.toast('Pretemporada definida.'); return U.render(); }
       if (a === 'laccept' || a === 'lreject') { var le = G.respondLoanOffer(m, a === 'laccept'); if (le) U.toast(le); return U.render(); }
