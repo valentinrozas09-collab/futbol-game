@@ -177,7 +177,7 @@ G.Match.prototype.changeForm = function (side, form) {
   var uS = {}, uP = {};
   pairs.forEach(function (pr) { if (uS[pr[2]] || uP[pr[1]]) return; uS[pr[2]] = uP[pr[1]] = 1; var s = out[pr[1]], sl = slots[pr[2]]; s.pos = sl[0]; s.x = sl[1]; s.y = sl[2]; });
   side.tac.form = form; side.fam = side.club.fam[form] || 30;
-  this.log(this.min, side.idx, 'info', G.esc(side.club.n) + ' cambia el dibujo: pasa a jugar con ' + form + (side.fam < 50 ? ' (un esquema que el equipo trabajó poco)' : '') + '.');
+  this.log(this.min, side.idx, 'info', G.esc(side.club.n) + ' cambia el dibujo: pasa a jugar con ' + G.esc(form) + (side.fam < 50 ? ' (un esquema que el equipo trabajó poco)' : '') + '.');
 };
 G.Match.prototype.swapPos = function (side, a, b) {
   var t = [a.pos, a.x, a.y]; a.pos = b.pos; a.x = b.x; a.y = b.y; b.pos = t[0]; b.x = t[1]; b.y = t[2];

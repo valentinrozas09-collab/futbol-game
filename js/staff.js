@@ -206,6 +206,7 @@ G.migrate = function (S) {
   // las partidas anteriores al formato real (sin S.fmt) usan otros clubes y otro calendario: no se pueden continuar
   if (!S.fmt || S.fmt < G.FMT) { var e = new Error(G.OLD_FMT_MSG); e.oldFmt = true; throw e; }
   G.S = S;
+  if (G.syncForms) G.syncForms(); // formaciones propias de esta partida
   if (!S.staff) G.initStaff();
   if (G.migrateIntl) G.migrateIntl();
   // calendario de la Nacional: la final por el ascenso debe jugarse antes de la 1ª fase del Reducido

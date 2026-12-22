@@ -3,7 +3,7 @@
 /* ---------- Alineación automática ---------- */
 G.available = function (p) { return p && !p.inj && !(p.sus > 0); };
 G.autoLineup = function (c, keepForm) {
-  var form = G.FORMS[c.tactic.form], ps = G.squadOf(c).filter(G.available);
+  var form = G.formOf(c), ps = G.squadOf(c).filter(G.available);
   var pairs = [];
   form.forEach(function (sl, si) {
     ps.forEach(function (p) {
@@ -33,7 +33,7 @@ G.autoLineup = function (c, keepForm) {
 G.altLineup = function (c) {
   G.autoLineup(c);
   var main = {}; c.xi.forEach(function (s) { main[s.id] = 1; });
-  var form = G.FORMS[c.tactic.form], ps = G.squadOf(c).filter(G.available), pairs = [];
+  var form = G.formOf(c), ps = G.squadOf(c).filter(G.available), pairs = [];
   form.forEach(function (sl, si) {
     ps.forEach(function (p) {
       var o = G.ovrAt(p, sl[0]) * (p.cond < 80 ? 0.75 + p.cond / 320 : 1);
@@ -101,14 +101,14 @@ G.autoRoles = function (c) {
 };
 /* valida la alineación del usuario antes de un partido */
 G.validateLineup = function (c) {
-  var issues = [], form = G.FORMS[c.tactic.form];
+  var issues = [], form = G.formOf(c);
   // opción del usuario: el asistente arma el mejor once en cada partido, como en los clubes de la máquina
   // (una vez por día de partido: si el usuario retoca el once en la previa, se respeta)
   if (c.id === G.S.user && G.S.autoXI) { if (c.xiDay !== G.S.day || !c.xi || c.xi.length !== 11) { G.autoLineup(c); c.xiDay = G.S.day; } else return G.validateLineupBasic(c); return []; }
   return G.validateLineupBasic(c);
 };
 G.validateLineupBasic = function (c) {
-  var issues = [], form = G.FORMS[c.tactic.form];
+  var issues = [], form = G.formOf(c);
   if (!c.xi || c.xi.length !== 11) { G.autoLineup(c); return ['Se completó la alineación automáticamente.']; }
   // titulares que se recuperaron: vuelven al puesto que ocupaban antes del reemplazo automático
   c.xi.forEach(function (s) {

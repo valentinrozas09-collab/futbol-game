@@ -166,6 +166,7 @@ U.load = function (json, k) {
 U.tabsEdge = function () { var n = $('#tabs'), w = $('#tabsw'); if (!n || !w) return; w.classList.toggle('more', n.scrollLeft + n.clientWidth < n.scrollWidth - 4); };
 window.addEventListener('resize', function () { U.tabsEdge(); });
 U.boot = function () {
+  if (G.syncForms) G.syncForms();
   document.body.innerHTML = '<header class="top" id="top"></header><div class="tabsw" id="tabsw"><nav class="tabs" id="tabs"></nav></div><main id="view"></main><nav class="bnav" id="bnav" aria-label="Secciones"></nav>';
   U.render(); U.showSaveErr();
 };

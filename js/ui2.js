@@ -2,7 +2,7 @@
 
 /* ---------- TÁCTICA ---------- */
 G.refit = function (c, ids) {
-  var form = G.FORMS[c.tactic.form], pairs = [];
+  var form = G.formOf(c), pairs = [];
   var ps = ids.map(function (id) { return G.S.players[id]; }).filter(Boolean);
   form.forEach(function (sl, si) { ps.forEach(function (p) { var o = G.ovrAt(p, sl[0]); if ((sl[0] === 'POR') !== (p.pos === 'POR')) o *= 0.2; pairs.push([o, si, p.id]); }); });
   pairs.sort(function (a, b) { return b[0] - a[0]; });
@@ -35,14 +35,16 @@ U.vTactica = function () {
   var sel2 = function (k) { var o = G.TACT_OPTS[k]; return '<label class="small">' + o.n + '<br><select data-t="' + k + '">' + o.o.map(function (x, i) { return '<option value="' + i + '" ' + (t[k] === i ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>'; };
   var xiP = c.xi.map(function (s) { return S.players[s.id]; });
   var who = function (k, lab) { return '<label class="small">' + lab + '<br><select data-r="' + k + '">' + xiP.map(function (p) { return '<option value="' + p.id + '" ' + (c[k] === p.id ? 'selected' : '') + '>' + G.esc(G.pname(p)) + '</option>'; }).join('') + '</select></label>'; };
-  $('#view').innerHTML = '<div class="row"><h2>Táctica</h2><span class="sp"></span><label class="small">Formación <select id="form">' + Object.keys(G.FORMS).map(function (f) { return '<option ' + (f === t.form ? 'selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label><button id="auto">Elegir equipo automáticamente</button><button id="subs" title="Arma un once con los que no son titulares, para darles descanso">Poner suplentes</button><label class="small advc" style="margin:0"><input type="checkbox" id="autoXI"' + (S.autoXI ? ' checked' : '') + '> El asistente arma la alineación en cada partido</label></div>' + (S.autoXI ? '<p class="small" style="margin:6px 0 0"><b>Alineación del asistente activada:</b> antes de cada partido elige el mejor once según el estado de cada jugador. Si querés retocarlo, hacelo el día del partido (desde la previa, con el botón de táctica): ese cambio se respeta.</p>' : '') +
+  $('#view').innerHTML = '<div class="row"><h2>Táctica</h2><span class="sp"></span><label class="small">Formación <select id="form">' + U.formOptions(t.form) + '</select></label><button id="fnew" title="Armá tu propia formación ubicando a cada jugador en la cancha">Crear formación</button>' + (G.isCustomForm(t.form) ? '<button id="fedit">Editar formación</button>' : '') + '<button id="auto">Elegir equipo automáticamente</button><button id="subs" title="Arma un once con los que no son titulares, para darles descanso">Poner suplentes</button><label class="small advc" style="margin:0"><input type="checkbox" id="autoXI"' + (S.autoXI ? ' checked' : '') + '> El asistente arma la alineación en cada partido</label></div>' + (S.autoXI ? '<p class="small" style="margin:6px 0 0"><b>Alineación del asistente activada:</b> antes de cada partido elige el mejor once según el estado de cada jugador. Si querés retocarlo, hacelo el día del partido (desde la previa, con el botón de táctica): ese cambio se respeta.</p>' : '') +
     '<p class="small mute">Tocá una posición en la cancha y después un jugador de la lista para ubicarlo. Tocando dos posiciones se intercambian. Tocá un jugador sin posición elegida para sumarlo o sacarlo del banco (máx. 9).</p>' +
-    '<div class="grid2e"><div><div class="pitch" id="pitch">' + U.pitchLines + slots + '</div><div class="row" style="margin-top:8px;justify-content:center"><span class="small">Familiaridad con el ' + t.form + '</span><span style="width:140px">' + U.bar(fam) + '</span><b>' + fam + '%</b></div></div>' +
+    '<div class="grid2e"><div><div class="pitch" id="pitch">' + U.pitchLines + slots + '</div><div class="row" style="margin-top:8px;justify-content:center"><span class="small">Familiaridad con el ' + G.esc(t.form) + '</span><span style="width:140px">' + U.bar(fam) + '</span><b>' + fam + '%</b></div></div>' +
     '<div><div class="box"><h3>Instrucciones de equipo</h3><div class="row" style="margin-bottom:8px">' + Object.keys(G.PRESETS).map(function (k) { return '<button class="small" data-pre="' + k + '" style="min-height:34px;padding:5px 10px">' + k + '</button>'; }).join('') + '</div><div class="row" style="align-items:flex-end">' + Object.keys(G.TACT_OPTS).map(sel2).join('') + '</div><p class="small mute" style="margin-bottom:0">Más presión y ritmo desgastan más. La línea alta sufre contra delanteros rápidos. Las bandas premian buenos centros y cabeceadores; el pase corto necesita técnica.</p></div>' +
     '<div class="box" style="margin-top:12px"><h3>Roles</h3><div class="row">' + who('captain', 'Capitán') + who('pk', 'Penales') + who('fkt', 'Tiros libres') + '</div>' + U.capNote(c) + '</div>' +
     '<div class="box scroll" style="margin-top:12px;max-height:520px;overflow:auto">' + list + '</div></div></div>';
   $('#form').onchange = function () { t.form = this.value; if (c.fam[t.form] == null) c.fam[t.form] = 20; G.refit(c, c.xi.map(function (s) { return s.id; })); U.tSel = null; U.vTactica(); };
   $('#auto').onclick = function () { G.autoLineup(c); U.tSel = null; U.vTactica(); };
+  $('#fnew').onclick = function () { U.formEditor(); };
+  if ($('#fedit')) $('#fedit').onclick = function () { U.formEditor(t.form); };
   $('#subs').onclick = function () {
     G.altLineup(c); U.tSel = null;
     if (G.userMatchToday()) c.xiDay = S.day; // el día del partido el asistente respeta este once
