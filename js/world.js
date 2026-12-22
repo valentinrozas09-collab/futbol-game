@@ -186,7 +186,7 @@ G.makeMatch = function (fx, live) {
   if (keep) { uc.xi = keep.xi; uc.bench = keep.bench; uc.captain = keep.captain; uc.pk = keep.pk; uc.fkt = keep.fkt; }
   if (!sh.user) sh.tactic = G.aiTactic(h, a, !fx.neutral);
   if (!sa.user) sa.tactic = G.aiTactic(a, h, false);
-  var mt = new G.Match(sh, sa, { live: live, ko: fx.ko, noET: fx.noET, agg: fx.leg === 2 ? G.aggFor(fx) : null, neutral: fx.neutral, stadium: fx.venue || (fx.neutral ? 'Estadio Nacional' : h.stadium), plan: plan });
+  var mt = new G.Match(sh, sa, { live: live, ko: fx.ko, noET: fx.noET, agg: fx.leg === 2 ? G.aggFor(fx) : null, neutral: fx.neutral, crowd: h.id === S.user && G.crowdF ? G.crowdF(h) : 1, stadium: fx.venue || (fx.neutral ? 'Estadio Nacional' : h.stadium), plan: plan });
   // charla previa del usuario: vale para este partido
   var tk = S.talk;
   if (tk && tk.k === G.fxKey(fx)) { var ui = sh.user ? 0 : sa.user ? 1 : -1; if (ui >= 0) mt.setTalk(ui, tk.d); }
@@ -261,6 +261,7 @@ G.applyResult = function (fx, m) {
       else { S.cup.champion = fx.winner; G.news('🏆'.slice(0, 0) + G.S.clubs[fx.winner].n + ' es campeón de la ' + G.CUP_NAME + '.'); }
     }
   }
+  if (G.fansAfterMatch) G.fansAfterMatch(fx, m);
   return fx;
 };
 G.cupDrawNews = function () {
@@ -300,6 +301,7 @@ G.gate = function (c, fx) {
   var formB = t ? t.f.filter(function (x) { return x === 'G'; }).length * 0.02 : 0;
   var priceF = Math.pow(Math.round(3 + c.rep * 0.12) / Math.max(1, c.ticket), 0.6);
   var fill = G.clamp((0.32 + c.rep / 150 + formB + (fx.comp === 'CUP' ? 0.08 * fx.r : G.isConm(fx.comp) ? (fx.comp === 'LIB' ? 0.15 : 0.08) + (fx.stage ? 0.1 : 0) : 0) + G.rf(-0.05, 0.05)) * priceF, 0.1, 1);
+  if (c.id === G.S.user && G.fansGateF) fill = G.clamp(fill * G.fansGateF(c), 0.1, 1); // humor de la hinchada
   var att = Math.round(c.cap * fill);
   fx.att = att;
   G.income(c, 'Taquilla', att * c.ticket);
@@ -515,6 +517,7 @@ G.weeklyUserReport = function () {
   if (G.leagueGames(c.id) >= 5) c.conf = G.clamp(c.conf + G.clamp((c.objPos - G.objPosOf(c.id)) * 0.1, -0.6, 0.6), 0, 100);
   if (c.conf < 25 && !c.warned && !G.meetsObj(c)) { c.warned = true; G.msg('Directiva', 'Ultimátum de la directiva', 'Los resultados están muy por debajo de lo esperado. Si no hay una mejora inmediata, tu continuidad está en duda.', true); }
   if (c.conf > 35) c.warned = false;
+  if (G.fansWeek) G.fansWeek(c);
 };
 // libro de pases: enero-febrero y julio
 G.windowOpenOn = function (day) { var m = G.dateOf(day).m; return m === 1 || m === 2 || m === 7; };

@@ -119,7 +119,7 @@ G.Match.prototype.units = function (side) {
   M *= 1 + 0.05 * (t.press - 1) * (wor / Math.max(1, side.on.length) / 12);
   // marca personal: un mediocampista dedicado a seguir a la figura rival aporta menos al juego
   if (side.plan && side.plan.mark) { var mk = side.plan.mark, op = this.sides[1 - side.idx]; if (op.on.some(function (s) { return s.id === mk; })) M *= 0.97; }
-  if (side.idx === 0 && !this.opt.neutral) { A *= 1.07; M *= 1.03; D *= 1.03; }
+  if (side.idx === 0 && !this.opt.neutral) { var cr = this.opt.crowd || 1; A *= 1.07 * cr; M *= 1.03; D *= 1.03 * cr; } // localía (y humor de la hinchada)
   // preparación de la semana (sesiones de ataque, defensa y previa)
   var pr = side.prep; A *= pr.A * pr.P; D *= pr.D * pr.P; M *= pr.P;
   return { D: D * f, M: M * f, A: A * f, GK: gk, spd: n ? spd / n : 10 };
