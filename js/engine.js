@@ -89,7 +89,7 @@ G.Match.prototype.units = function (side) {
   var D = d / G.NORM[0], M = m / G.NORM[1], A = a / G.NORM[2];
   // la mentalidad mueve poco la calidad de cada línea: su efecto principal está en cuántas llegadas hay (ver G.styleRate)
   A *= 1 + 0.03 * ment; D *= 1 - 0.03 * ment;
-  M *= 1 + 0.035 * (t.press - 1) * (wor / Math.max(1, side.on.length) / 12);
+  M *= 1 + 0.05 * (t.press - 1) * (wor / Math.max(1, side.on.length) / 12);
   // marca personal: un mediocampista dedicado a seguir a la figura rival aporta menos al juego
   if (side.plan && side.plan.mark) { var mk = side.plan.mark, op = this.sides[1 - side.idx]; if (op.on.some(function (s) { return s.id === mk; })) M *= 0.97; }
   if (side.idx === 0 && !this.opt.neutral) { A *= 1.07; M *= 1.03; D *= 1.03; }
@@ -110,14 +110,14 @@ G.Match.prototype.units = function (side) {
 G.openness = function (t) { return 0.55 * (t.ment - 2) + 0.55 * (t.line - 1) + 0.2 * (t.width - 1) + 0.15 * (t.tempo - 1); };
 G.possTilt = function (t, o) {
   var v = -0.032 * (t.pass - 1) - 0.02 * (t.tempo - 1) - (t.counter ? 0.035 : 0) - 0.015 * (1 - t.line);
-  if (t.press === 2) v += o.pass === 2 ? 0 : 0.015;
+  if (t.press === 2) v += o.pass === 2 ? 0 : o.pass === 0 ? 0.035 : 0.025; // la presión alta recupera la pelota arriba
   return v;
 };
 G.styleRate = function (t, o) {
   var r = (1 + 0.085 * (t.ment - 2)) * (1 + 0.08 * (o.ment - 2)) * (1 + 0.06 * (t.tempo - 1));
   // presión del rival: la baja da tiempo para pensar; la alta asfixia a quien sale jugando, pero un pase directo la saltea
   if (o.press === 0) r *= 1.05;
-  if (o.press === 2) r *= t.pass === 2 ? 1.15 : t.pass === 1 ? 1.05 : 0.93;
+  if (o.press === 2) r *= t.pass === 2 ? 1.12 : t.pass === 1 ? 0.98 : 0.9;
   if (t.pass === 2) r *= o.line === 0 ? 0.86 : 1.07;
   if (t.pass === 0) r *= o.line === 0 ? 0.97 : 0.95;
   if (o.line === 0) r *= t.width === 2 ? 1.06 : 0.97; // bloque bajo: menos llegadas, salvo con centros desde los costados...
@@ -136,6 +136,7 @@ G.transitions = function (t, o, ua, ud, extraOpen) {
   // la tenencia paciente (pase corto, ritmo lento) pierde pocas pelotas: deja poco para contragolpear
   var loss = (t.pass === 0 ? 0.65 : t.pass === 2 ? 1.2 : 1) * (1 + 0.15 * (t.tempo - 1));
   var counter = (o.counter ? 0.032 : 0.01) * open * loss * Math.pow(ud.spd / 12, 1.2);
+  if (t.press === 2) counter *= t.ment >= 4 ? 1 : 0.8; // el que presiona arriba recupera rápido la pelota perdida (contrapresión)
   var behind = o.line === 2 ? 0.02 * (t.pass === 2 ? 2.4 : t.pass === 1 ? 1 : 0.5) * G.clamp((ua.spd - ud.spd + 3) / 5, 0.2, 2) : 0;
   return { press: press, counter: counter, behind: behind };
 };
