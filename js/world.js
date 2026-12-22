@@ -191,6 +191,7 @@ G.makeMatch = function (fx, live) {
   var tk = S.talk;
   if (tk && tk.k === G.fxKey(fx)) { var ui = sh.user ? 0 : sa.user ? 1 : -1; if (ui >= 0) mt.setTalk(ui, tk.d); }
   if (G.derbyMatch) G.derbyMatch(fx, mt); // clásico: nervios y decisión de la semana
+  if (G.ascMatch) G.ascMatch(fx, mt); // Ascenso: viaje del visitante y estado de la cancha
   return mt;
 };
 G.applyResult = function (fx, m) {
@@ -217,6 +218,7 @@ G.applyResult = function (fx, m) {
     return fx;
   }
   // tabla
+  if (G.tripCost) G.tripCost(fx); // el visitante del Ascenso paga el viaje
   if (G.isLeague(fx.comp)) G.leagueResult(fx, m);
   else if (fx.comp === 'CUP') {
     var w = m.winner === 0 ? fx.h : fx.a, l = m.winner === 0 ? fx.a : fx.h;
@@ -387,7 +389,7 @@ G.develop = function (p, c) {
   var coachF = 0.8 + (G.sv(c, 'ET', 'tec') + G.sv(c, 'ET', 'men')) / 100;
   if (age <= 21) coachF *= 0.88 + G.sv(c, 'ET', 'yth') / 80;
   var physF = 0.75 + G.sv(c, 'PF', 'fis') / 40;
-  var gain = rest ? 0 : base * G.clamp((p.pa - o) / 6, 0, 1.6) * intF * minF * persF * facF * coachF * daysF;
+  var gain = rest ? 0 : base * G.clamp((p.pa - o) / 6, 0, 1.6) * intF * minF * persF * facF * coachF * daysF * (p.job ? G.jobDevF : 1);
   var w = G.PW[p.pos], ind = p.train;
   if (gain > 0) {
     G.ATTRS.forEach(function (at) {
@@ -493,11 +495,12 @@ G.endDay = function () {
     var p = S.players[id];
     if (p.inj) { p.inj.d--; if (p.inj.d <= 0) { p.inj = null; p.cond = 70; p.retDay = S.day; if (p.club === S.user) G.msg('Cuerpo médico', 'Alta médica: ' + G.fullname(p), G.esc(G.fullname(p)) + ' recibió el alta y vuelve a estar disponible.', false, { pid: p.id }); } return; }
     var c = p.club >= 0 ? S.clubs[p.club] : null, intR = c ? [1.25, 1, 0.82][c.train.int] * (0.86 + G.sv(c, 'PF', 'rec') / 70) : 1;
-    p.cond = Math.min(100, p.cond + (3.2 + p.a.sta / 20 * 2.5) * intR);
+    p.cond = Math.min(100, p.cond + (3.2 + p.a.sta / 20 * 2.5) * intR * (p.job ? G.jobRecF : 1)); // el que también trabaja se recupera peor
   });
   if (o.wd === 1) {
     S.userMins = S.fixtures.filter(function (f) { return f.done && f.comp !== 'AMI' && (f.h === S.user || f.a === S.user); }).length * 90;
     S.weekGames = true;
+    if (G.jobSync) G.jobSync(); // Ascenso: quiénes también trabajan
     S.clubs.forEach(G.weeklyClub);
     if (G.weeklyAcad && S.user >= 0) G.weeklyAcad(S.clubs[S.user]); // juveniles de inferiores
     G.weeklyUserReport();

@@ -30,6 +30,7 @@ U.status = function (p) {
   var s = '';
   if (p.inj) s += '<span class="tag r" title="' + G.esc(p.inj.n) + '">Lesión ' + p.inj.d + 'd</span>';
   if (p.sus > 0) s += '<span class="tag r">Susp. ' + p.sus + '</span>';
+  if (p.job) s += '<span class="tag" title="También trabaja: ' + G.esc(p.job) + '. Entrena menos y se recupera peor.">Trabaja</span>';
   if (p.listed) s += '<span class="tag y">Transferible</span>';
   if (p.loanListed) s += '<span class="tag y">Cedible</span>';
   if (p.prom) s += '<span class="tag" title="Le prometiste minutos hasta el ' + G.fmtDate(p.prom.until) + '">Prometido</span>';

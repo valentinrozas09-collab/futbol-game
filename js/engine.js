@@ -120,6 +120,8 @@ G.Match.prototype.units = function (side) {
   // marca personal: un mediocampista dedicado a seguir a la figura rival aporta menos al juego
   if (side.plan && side.plan.mark) { var mk = side.plan.mark, op = this.sides[1 - side.idx]; if (op.on.some(function (s) { return s.id === mk; })) M *= 0.97; }
   if (side.idx === 0 && !this.opt.neutral) { var cr = this.opt.crowd || 1; A *= 1.07 * cr; M *= 1.03; D *= 1.03 * cr; } // localía (y humor de la hinchada)
+  // cancha en mal estado (Ascenso): complica el pase corto, sobre todo al visitante
+  if (this.opt.pitch && this.opt.pitch < 0.8) { var bad = 0.8 - this.opt.pitch; M *= 1 - bad * (side.idx === 1 ? 0.1 : 0.03) - (t.pass === 0 ? bad * 0.12 : 0); }
   // preparación de la semana (sesiones de ataque, defensa y previa)
   var pr = side.prep; A *= pr.A * pr.P; D *= pr.D * pr.P; M *= pr.P;
   return { D: D * f, M: M * f, A: A * f, GK: gk, spd: n ? spd / n : 10 };
