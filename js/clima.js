@@ -28,8 +28,8 @@ G.weatherFor = function (fx) {
   if (k === 'lluvia') pitch = Math.min(base, 0.74); if (k === 'temporal') pitch = Math.min(base, 0.6) - (base < 0.7 ? 0.08 : 0);
   return { k: k, temp: temp, alt: alt, pitch: Math.round(Math.max(0.35, pitch) * 100) / 100 };
 };
-G.pitchTxt = function (q) { return q >= 0.9 ? 'en muy buen estado' : q >= 0.8 ? 'en condiciones' : q >= 0.68 ? 'pesada' : q >= 0.5 ? 'muy pesada, con charcos' : 'embarrada, casi injugable'; };
-G.wxTxt = function (w) { return G.WX[w.k].i + ' ' + G.WX[w.k].n + ', ' + w.temp + '°' + (w.alt ? ' · en la altura' : '') + ' · cancha ' + G.pitchTxt(w.pitch); };
+G.wxPitchTxt = function (q) { return q >= 0.9 ? 'en muy buen estado' : q >= 0.8 ? 'en condiciones' : q >= 0.68 ? 'pesada' : q >= 0.5 ? 'muy pesada, con charcos' : 'embarrada, casi injugable'; };
+G.wxTxt = function (w) { return G.WX[w.k].i + ' ' + G.WX[w.k].n + ', ' + w.temp + '°' + (w.alt ? ' · en la altura' : '') + ' · cancha ' + G.wxPitchTxt(w.pitch); };
 
 (function () {
   var mm = G.makeMatch;
@@ -46,7 +46,7 @@ G.wxTxt = function (w) { return G.WX[w.k].i + ' ' + G.WX[w.k].n + ', ' + w.temp 
         if ((w.k === 'calor' || (w.alt && i === 1)) && sd.tac.tempo === 2 && G.rand() < 0.6) sd.tac.tempo = 1;
       }
     });
-    mt.ev[0].x += ' ' + G.WX[w.k].i + ' ' + G.WX[w.k].n + ', ' + w.temp + '°' + (w.pitch < 0.8 ? '; la cancha está ' + G.pitchTxt(w.pitch) : '') + (w.alt ? '; se juega en la altura' : '') + '.';
+    mt.ev[0].x += ' ' + G.WX[w.k].i + ' ' + G.WX[w.k].n + ', ' + w.temp + '°' + (w.pitch < 0.8 ? '; la cancha está ' + G.wxPitchTxt(w.pitch) : '') + (w.alt ? '; se juega en la altura' : '') + '.';
     return mt;
   };
 })();
