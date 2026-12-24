@@ -99,23 +99,15 @@ G.OPTH.dirmeet = function (m, k) {
   if (k === 'no') return { txt: 'La reunión terminó sin pedidos.' };
   if (D.asked[k] >= 2) return { err: 'Ya hiciste ese pedido dos veces esta temporada.' };
   D.asked[k] = (D.asked[k] || 0) + 1;
-  if (k === 'tbud') {
-    var extra = Math.round(Math.max(0, c.bal) * 0.12 / 10000) * 10000;
-    if (c.conf >= 55 && extra >= 50000) { c.tBud += extra; return { txt: 'Aprobado: suman ' + G.money(extra) + ' al presupuesto de fichajes (ahora ' + G.money(c.tBud) + ').' }; }
-    if (c.conf < 40) c.conf = Math.max(0, c.conf - 2);
-    return { txt: extra < 50000 ? 'No hay caja para más refuerzos.' : 'Por ahora no: primero quieren ver resultados.' };
+  if (k === 'tbud' || k === 'supp') { // mismos pedidos (y mismo cupo por temporada) que las Reuniones con la directiva de Club
+    D.asked[k]--;
+    var bk = k === 'tbud' ? 'fichajes' : 'respaldo', B = G.boardState(), before = B.used[bk], res = G.boardRequest(bk);
+    return B.used[bk] === before ? { err: res } : { txt: res };
   }
   if (k === 'wbud') {
     if (c.conf >= 60 && c.bal > c.wBud * 20) { var add = Math.round(c.wBud * 0.08 / 100) * 100; c.wBud += add; return { txt: 'Aprobado: la masa salarial sube ' + G.money(add) + '/sem (ahora ' + G.money(c.wBud) + ').' }; }
     if (c.conf < 40) c.conf = Math.max(0, c.conf - 2);
     return { txt: 'No: la masa salarial no se toca por ahora.' };
-  }
-  if (k === 'supp') {
-    if (D.supp) return { err: 'La directiva ya te respaldó públicamente esta temporada.' };
-    D.supp = 1;
-    if (c.conf >= 30 && c.conf < 65) { c.conf = Math.min(100, c.conf + 5); G.news('La directiva de ' + c.n + ' ratificó al entrenador.'); return { txt: 'El presidente salió a respaldarte en los medios. La confianza sube.' }; }
-    if (c.conf >= 65) return { txt: 'Te respaldan, pero no hacía falta: la confianza ya es alta.' };
-    return { txt: 'Prefirieron no salir a hablar: la situación es delicada.' };
   }
   return { txt: 'Sin cambios.' };
 };
