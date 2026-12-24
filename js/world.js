@@ -393,7 +393,7 @@ G.develop = function (p, c) {
   if (age <= 21) coachF *= 0.88 + G.sv(c, 'ET', 'yth') / 80;
   if (G.gkCoachF) coachF *= G.gkCoachF(c, p); // entrenador de arqueros
   var physF = 0.75 + G.sv(c, 'PF', 'fis') / 40;
-  var gain = rest ? 0 : base * G.clamp((p.pa - o) / 6, 0, 1.6) * intF * minF * persF * facF * coachF * daysF * (p.job ? G.jobDevF : 1);
+  var gain = rest ? 0 : base * G.clamp((p.pa - o) / 6, 0, 1.6) * intF * minF * persF * facF * coachF * daysF * (p.job ? (G.jobDevOf ? G.jobDevOf(p) : G.jobDevF) : 1);
   var w = G.PW[p.pos], ind = p.train;
   if (gain > 0) {
     G.ATTRS.forEach(function (at) {
@@ -500,7 +500,7 @@ G.endDay = function () {
     var p = S.players[id];
     if (p.inj) { p.inj.d--; if (p.inj.d <= 0) { p.inj = null; p.cond = 70; p.retDay = S.day; if (p.club === S.user) G.msg('Cuerpo médico', 'Alta médica: ' + G.fullname(p), G.esc(G.fullname(p)) + ' recibió el alta y vuelve a estar disponible.', false, { pid: p.id }); } return; }
     var c = p.club >= 0 ? S.clubs[p.club] : null, intR = c ? [1.25, 1, 0.82][c.train.int] * (0.86 + G.sv(c, 'PF', 'rec') / 70) : 1;
-    p.cond = Math.min(100, p.cond + (3.2 + p.a.sta / 20 * 2.5) * intR * (p.job ? G.jobRecF : 1)); // el que también trabaja se recupera peor
+    p.cond = Math.min(100, p.cond + (3.2 + p.a.sta / 20 * 2.5) * intR * (p.job ? (G.jobRecOf ? G.jobRecOf(p) : G.jobRecF) : 1)); // el que también trabaja se recupera peor
   });
   if (o.wd === 1) {
     S.userMins = S.fixtures.filter(function (f) { return f.done && f.comp !== 'AMI' && (f.h === S.user || f.a === S.user); }).length * 90;
