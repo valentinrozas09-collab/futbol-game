@@ -69,7 +69,7 @@ G.Match.prototype.eff = function (s) {
   var morF = 0.95 + (p.morale / 100) * 0.09;
   var sharpF = 0.95 + (p.sharp / 100) * 0.05;
   var famF = s.posA && s.posA !== s.pos ? (G.famFactor(p.fam[s.pos] || 1) + G.famFactor(p.fam[s.posA] || 1)) / 2 * (1 - G.dualPen(p, s.dA)) : G.famFactor(p.fam[s.pos] || 1);
-  return famF * condF * morF * sharpF * s.nz * (s.mk || 1) * (s.mot || 1) * (s.tf || 1) * (s.sf || 1) * (p.cfx ? G.pfx(p) : 1);
+  return famF * condF * morF * sharpF * s.nz * (s.mk || 1) * (s.mot || 1) * (s.tf || 1) * (s.sf || 1) * (p.cfx ? G.pfx(p) : 1) * (s.rlf || 1);
 };
 /* Esquema con pelota: cada jugador de campo tiene su puesto sin pelota (s.pos, el dibujo base) y, si el DT
    definió otro dibujo para atacar (tac.formOff), un puesto con pelota (s.posA). Defender aporta según el
@@ -102,6 +102,7 @@ G.Match.prototype.units = function (side) {
   side.on.forEach(function (s) {
     var p = G.S.players[s.id], e = self.eff(s), c = G.insContrib(G.CONTRIB[s.pos], s.ins);
     if (s.posA && s.posA !== s.pos) { var cA = G.insContrib(G.CONTRIB[s.posA], s.ins); c = [c[0], (c[1] + cA[1]) / 2, cA[2]]; }
+    if (s.role) c = G.roleContrib(c, s); // rol táctico del jugador
     if (s.pos === 'POR') { gk = (p.a.ref * 2 + p.a.han + p.a.one + p.a.aer + p.a.pos + p.a.cnt) / 7 * e; return; }
     var dS = G.avgA(p, ['tck', 'mar', 'pos', 'ant', 'cnt', 'hea', 'str']) * 0.85 + p.a.pac * 0.15;
     var mS = G.avgA(p, ['pas', 'vis', 'dec', 'fir', 'tec', 'tea', 'wor']) * 0.85 + p.a.sta * 0.15;
@@ -187,7 +188,7 @@ G.insContrib = function (c, ins) {
   return [c[0] * 0.9, c[1] * 0.85, c[2] * 1.08];
 };
 // cuánto espacio deja atrás un jugador con indicación de subir (para el contragolpe rival)
-G.insOpen = function (s) { var c = G.CONTRIB[s.pos]; return s.ins === 'att' ? 0.02 + 0.15 * c[0] : s.ins === 'dri' ? 0.07 : 0; };
+G.insOpen = function (s) { var c = G.CONTRIB[s.pos]; return (s.ins === 'att' ? 0.02 + 0.15 * c[0] : s.ins === 'dri' ? 0.07 : 0) + (s.role ? G.roleOpen(s) : 0); };
 G.defQ = function (p) { return (p.a.tck + p.a.mar + p.a.pos + p.a.pac) / 4; };
 G.Match.prototype.tgtF = function (aS) {
   if (aS.tgt == null) return 1;
@@ -299,14 +300,14 @@ G.Match.prototype.pickShooter = function (side, type) {
     var p = G.S.players[s.id], w = G.SHOOT_W[s.pos] * (s.ins === 'dri' ? 1.6 : s.ins === 'att' ? 1.3 : s.ins === 'def' ? 0.5 : 1);
     if (type === 'cross' || type === 'corner') w = w * 0.6 + (s.pos === 'DFC' ? 0.9 : 0) + (p.a.hea + p.a.jmp) / 20;
     var sk = type === 'long' ? p.a.lon : type === 'cross' || type === 'corner' ? p.a.hea : (p.a.fin + p.a.otb) / 2;
-    return w * Math.pow(sk / 10, 2);
+    return w * Math.pow(sk / 10, 2) * (s.role ? G.roleShootW(s, type) : 1);
   });
 };
 G.Match.prototype.pickCreator = function (side, shooter, type) {
   var c = this.outfield(side).filter(function (s) { return s !== shooter && !s.rc; });
   return G.wpick(c, function (s) {
     var p = G.S.players[s.id], k = type === 'cross' ? p.a.cro * (s.pos === 'MD' || s.pos === 'MI' || s.pos === 'LD' || s.pos === 'LI' || s.pos === 'ED' || s.pos === 'EI' ? 2 : 0.5) : (p.a.pas + p.a.vis) / 2 * (s.pos === 'MCO' || s.pos === 'MC' ? 1.8 : 1);
-    return Math.pow(k / 10, 2);
+    return Math.pow(k / 10, 2) * (s.role ? G.roleCreateW(s, type) : 1);
   });
 };
 
@@ -464,7 +465,7 @@ G.Match.prototype.fatigue = function (side) {
   if (side.medF == null) side.medF = 1.3 - (G.sv(side.club, 'MD', 'prev') + G.sv(side.club, 'MD', 'fis')) / 70;
   side.on.slice().forEach(function (s) {
     var p = G.S.players[s.id];
-    var d = (s.pos === 'POR' ? 0.08 : 0.34) * (1.45 - p.a.sta / 20 * 0.8) * mult * (self.min > 90 ? 1.2 : 1) * (s.ins === 'att' || s.ins === 'dri' ? 1.1 : 1) * (1 + Math.max(0, (s.dA || 0) - 10) / 90);
+    var d = (s.pos === 'POR' ? 0.08 : 0.34) * (1.45 - p.a.sta / 20 * 0.8) * mult * (self.min > 90 ? 1.2 : 1) * (s.ins === 'att' || s.ins === 'dri' ? 1.1 : 1) * (s.role ? G.roleFat(s) : 1) * (1 + Math.max(0, (s.dA || 0) - 10) / 90);
     s.cond = Math.max(20, s.cond - d);
     var ip = 0.00011 * (p.hid.inj / 9) * (s.cond < 60 ? 2.2 : 1) * (1 + 0.3 * (t.press - 1)) * side.medF * G.relapseF(p);
     if (!s.inj && G.rand() < ip) {
