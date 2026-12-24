@@ -114,7 +114,7 @@ G.Match.prototype.units = function (side) {
   // liderazgo: el capitán en cancha (y hasta dos referentes más) sostienen al equipo
   var capS = null, refs = 0, tt = this.tot ? this.tot() : [0, 0], losing = tt[side.idx] < tt[1 - side.idx];
   side.on.forEach(function (s) { if (s.id === side.cap) capS = s; else if (G.S.players[s.id].a.ldr >= 15) refs++; });
-  f *= (capS ? G.leadF(G.S.players[capS.id].a.ldr, losing) : 0.995) * (1 + 0.004 * Math.min(2, refs));
+  f *= (capS ? G.leadF(G.capLdr ? G.capLdr(side, capS) : G.S.players[capS.id].a.ldr, losing) : 0.995) * (1 + 0.004 * Math.min(2, refs));
   var D = d / G.NORM[0], M = m / G.NORM[1], A = a / G.NORM[2];
   // la mentalidad mueve poco la calidad de cada línea: su efecto principal está en cuántas llegadas hay (ver G.styleRate)
   A *= 1 + 0.03 * ment; D *= 1 - 0.03 * ment;
