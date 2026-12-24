@@ -123,10 +123,13 @@ G.promoteYouth = function (pid, auto) {
 G.weeklyAcad = function (c) {
   var S = G.S; if (!S.acad || c.id !== S.user) return;
   var extra = (G.sv(c, 'CI', 'yth') + (c.youth || 10)) / 200; // plus de la cantera: entre 5% y 20% de semanas con doble trabajo
+  // el desarrollo del plantel ya vació el registro de la semana: los chicos usan los días que se entrenó
+  var wk = c.wk; c.wk = { _days: c.wkLast != null ? c.wkLast : 4 };
   S.acad.pl.forEach(function (p) {
     p.minsW = 0; G.develop(p, c); // solo entrenan: se desarrollan como un juvenil del plantel que no juega
     if (G.rand() < extra) { p.minsW = 0; G.develop(p, c); }
   });
+  c.wk = wk;
 };
 
 // fin de temporada: cumplen años; los que llegan a 19 suben solos al plantel

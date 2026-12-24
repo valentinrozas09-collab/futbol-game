@@ -463,6 +463,7 @@ G.weeklyClub = function (c) {
   if (c.id === S.user && G.reserveWeek && !(S.preseason && !S.preseason.done)) { G.reserveWeek(c); G.competitionWeek(c); }
   if (c.id === S.user && G.vestWeek) G.vestWeek(c);
   if (c.id === S.user && G.careerWeek) G.careerWeek(c);
+  c.wkLast = (c.wk && c.wk._days) || 0; // días entrenados la semana pasada (los usan los juveniles de inferiores)
   c.wk = {}; // las sesiones de la semana ya se aplicaron al desarrollo
   G.weeklyFinance(c);
 };
