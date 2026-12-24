@@ -144,7 +144,7 @@ G.ddRecommend = function (c) {
       if (cl && Math.abs(cl.div - c.div) > (red >= 12 ? 2 : 1) && cl.div !== 2) return false;
       if (cl && cl.div === 2 && red < 10) return false;
       return G.ovr(p) > w.v + 2 && p.value <= Math.max(budget, 0) * 1.1 && G.interest(p, c);
-    }).sort(function (a, b) { return (G.ovr(b) - b.value / 2e6) - (G.ovr(a) - a.value / 2e6); }).slice(0, 2);
+    }).sort(function (a, b) { var k = G.idtOf ? G.idtOf(c).k : null, f = function (p) { return k && G.styleFit ? G.styleFit(p, k) * 3 : 0; }; return (G.ovr(b) - b.value / 2e6 + f(b)) - (G.ovr(a) - a.value / 2e6 + f(a)); }).slice(0, 2);
     cands.forEach(function (p) { recs.push({ pid: p.id, pos: w.pos, need: w.v }); });
   });
   return { targets: targets, recs: recs };

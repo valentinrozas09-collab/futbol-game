@@ -216,7 +216,7 @@ G.dailyTransfers = function () {
       return !p.loan && !p.leaveDay && p.pos === weakest && p.club !== c.id && p.age <= 31 && G.ovr(p) >= bestNow + 2 && G.ovr(p) <= str + 10 && (p.club < 0 || S.clubs[p.club].rep <= c.rep + 8);
     });
     if (!cands.length) return;
-    var p = G.pick(cands);
+    var p = G.idtPick ? G.idtPick(c, cands) : G.pick(cands); // busca jugadores que encajen con la identidad del club
     if (p.club < 0) {
       if (G.wageBill(c) + G.calcWage(p, c.rep) > c.wBud * 1.05) return;
       G.signPlayer(p, c, G.calcWage(p, c.rep), G.ri(1, 3), G.ROLES[G.expectedRole(p, c)]);
