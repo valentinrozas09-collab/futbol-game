@@ -613,7 +613,7 @@ G.endSeason = function () {
     p.hist.push({ y: G.seasonLabel(Y), c: p.club >= 0 ? S.clubs[p.club].ab : '—', apps: p.st.apps + p.st.sub, g: p.st.g, as: p.st.as, rt: p.st.apps + p.st.sub ? +(p.st.rt / (p.st.apps + p.st.sub)).toFixed(2) : 0 });
     if (p.hist.length > 12) p.hist.shift();
     p.age++;
-    var ret = p.age >= 38 || (p.age >= 34 && G.rand() < (p.age - 32) * 0.18) || (p.club < 0 && p.age >= 32 && G.rand() < 0.4);
+    var ret = p.retFix != null ? p.retFix : p.age >= 38 || (p.age >= 34 && G.rand() < (p.age - 32) * 0.18) || (p.club < 0 && p.age >= 32 && G.rand() < 0.4);
     if (ret) {
       if (p.club === S.user) G.msg(G.fullname(p), 'Anuncio mi retiro', G.esc(G.fullname(p)) + ' anunció que se retira del fútbol profesional a los ' + p.age + ' años. ¡Gracias por todo!', false);
       G.removePlayer(p); return;
@@ -625,7 +625,7 @@ G.endSeason = function () {
         G.releasePlayer(p);
       }
     }
-    p.ycAcc = 0; p.sus = 0; p.unhappy = 0; p.capMed = 0; delete p.prom; p.indis = 0;
+    p.ycAcc = 0; p.sus = 0; p.unhappy = 0; p.capMed = 0; delete p.prom; p.indis = 0; delete p.retFix; delete p.noRenew;
   });
   if (released.length) G.msg('Secretaría técnica', 'Jugadores que se van libres', 'Terminaron su contrato y dejan el club: ' + released.map(G.esc).join(', ') + '.', true);
   // cantera
