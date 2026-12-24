@@ -465,9 +465,9 @@ G.Match.prototype.fatigue = function (side) {
   if (side.medF == null) side.medF = 1.3 - (G.sv(side.club, 'MD', 'prev') + G.sv(side.club, 'MD', 'fis')) / 70;
   side.on.slice().forEach(function (s) {
     var p = G.S.players[s.id];
-    var d = (s.pos === 'POR' ? 0.08 : 0.34) * (1.45 - p.a.sta / 20 * 0.8) * mult * (self.min > 90 ? 1.2 : 1) * (s.ins === 'att' || s.ins === 'dri' ? 1.1 : 1) * (s.role ? G.roleFat(s) : 1) * (1 + Math.max(0, (s.dA || 0) - 10) / 90);
+    var d = (s.pos === 'POR' ? 0.08 : 0.34) * (1.45 - p.a.sta / 20 * 0.8) * mult * (self.min > 90 ? 1.2 : 1) * (s.ins === 'att' || s.ins === 'dri' ? 1.1 : 1) * (s.role ? G.roleFat(s) : 1) * (side.fatW || 1) * (1 + Math.max(0, (s.dA || 0) - 10) / 90);
     s.cond = Math.max(20, s.cond - d);
-    var ip = 0.00011 * (p.hid.inj / 9) * (s.cond < 60 ? 2.2 : 1) * (1 + 0.3 * (t.press - 1)) * side.medF * G.relapseF(p);
+    var ip = 0.00011 * (p.hid.inj / 9) * (s.cond < 60 ? 2.2 : 1) * (1 + 0.3 * (t.press - 1)) * side.medF * G.relapseF(p) * (side.injW || 1);
     if (!s.inj && G.rand() < ip) {
       s.inj = true;
       self.log(self.min, side.idx, 'inj', self.nm(s) + ' se toma la pierna y pide asistencia médica. No puede seguir.', s.id);
