@@ -37,6 +37,7 @@ G.initStaff = function () {
     if (!c.loanOut) c.loanOut = [];
     G.ROLE_KEYS.forEach(function (r) {
       if (c.staff[r] != null) return;
+      if (G.roleOptional && G.roleOptional(c, r)) return; // los clubes chicos no tienen todos los puestos
       var s = G.newStaff(r, 3 + c.rep / 8 + G.gauss() * 1.5);
       S.staff[s.id] = s; G.hireStaff(s, c, s.wage, G.ri(1, 3));
     });
@@ -95,6 +96,7 @@ G.staffSeasonEnd = function () {
     if (c.id === S.user) return;
     G.ROLE_KEYS.forEach(function (r) {
       if (G.staffOf(c, r)) return;
+      if (G.roleOptional && G.roleOptional(c, r)) return;
       var s = G.newStaff(r, 3 + c.rep / 8 + G.gauss() * 1.5); S.staff[s.id] = s; G.hireStaff(s, c, s.wage, G.ri(1, 3));
     });
   });
@@ -208,6 +210,7 @@ G.migrate = function (S) {
   G.S = S;
   if (G.syncForms) G.syncForms(); // formaciones propias de esta partida
   if (!S.staff) G.initStaff();
+  if (G.staffMigrate) G.staffMigrate(); // puestos nuevos del cuerpo técnico y personalidades
   if (G.migrateIntl) G.migrateIntl();
   // calendario de la Nacional: la final por el ascenso debe jugarse antes de la 1ª fase del Reducido
   if (S.dates && S.dates.RED && S.dates.PNfin >= S.dates.RED[0] && !S.fixtures.some(function (f) { return f.comp === 'PN' && f.stage === 'fin'; })) { S.dates.PNfin = S.dates.RED[0] - 3; S.redFinalLoser = null; }

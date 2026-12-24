@@ -93,7 +93,7 @@ G.processNegotiations = function () {
     if (!p || p.club !== n.club) return false;
     if (n.t === 'loan') { G.loanAnswer(n); return false; }
     if (n.t === 'bid') {
-      var ask = G.askingPrice(p), cl = S.clubs[p.club];
+      var ask = G.askingPrice(p) * (G.ddNegF ? G.ddNegF(S.clubs[S.user]) : 1), cl = S.clubs[p.club]; // el director deportivo negocia
       var bigger = cl.rep > S.clubs[S.user].rep + 10 && G.squadOf(cl).sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).indexOf(p) < 5;
       if (n.fee >= ask && !(bigger && n.fee < ask * 1.3)) {
         S.pending.push({ pid: p.id, fee: n.fee, until: S.day + 7 });

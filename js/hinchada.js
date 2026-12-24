@@ -134,6 +134,7 @@ G.derbyMatch = function (fx, mt) {
       var p = S.players[s.id], nerv = Math.max(0, 10 - p.hid.pres) * 0.006 + (p.age <= 21 ? 0.008 : 0);
       if (k === 'open' && p.age <= 21) nerv += 0.01;
       if (calm) nerv *= 0.5;
+      if (G.psyNerveF) nerv *= G.psyNerveF(side.club); // el psicólogo calma los nervios
       var f = 1 - nerv;
       if (k === 'heat' && p.a.det >= 14) f *= 1.01;
       s.mot = (s.mot || 1) * f;

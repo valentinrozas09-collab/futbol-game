@@ -389,6 +389,7 @@ G.develop = function (p, c) {
   // cuerpo técnico: entrenador de campo (técnica/mental, juveniles) y preparador físico
   var coachF = 0.8 + (G.sv(c, 'ET', 'tec') + G.sv(c, 'ET', 'men')) / 100;
   if (age <= 21) coachF *= 0.88 + G.sv(c, 'ET', 'yth') / 80;
+  if (G.gkCoachF) coachF *= G.gkCoachF(c, p); // entrenador de arqueros
   var physF = 0.75 + G.sv(c, 'PF', 'fis') / 40;
   var gain = rest ? 0 : base * G.clamp((p.pa - o) / 6, 0, 1.6) * intF * minF * persF * facF * coachF * daysF * (p.job ? G.jobDevF : 1);
   var w = G.PW[p.pos], ind = p.train;
@@ -516,6 +517,7 @@ G.endDay = function () {
   if (G.derbyWeek && S.user >= 0) G.derbyWeek();
   if (G.dirDaily && S.user >= 0) G.dirDaily(o); // elecciones y promesas de la directiva
   if (G.euroDaily && S.user >= 0) G.euroDaily(); // ofertas de Europa por los juveniles
+  if (S.user >= 0) (G.DAILY || []).forEach(function (f) { f(o); }); // módulos diarios
   if (S.day === S.seasonEnd) G.endSeason();
 };
 G.weeklyUserReport = function () {
@@ -528,6 +530,7 @@ G.weeklyUserReport = function () {
   if (G.fansWeek) G.fansWeek(c);
   if (G.arrearsWeek) G.arrearsWeek(c); // sueldos atrasados
   if (G.euroWeek) G.euroWeek(c); // el que se quedó con las ganas de irse
+  (G.WEEKLY || []).forEach(function (f) { f(c); }); // módulos semanales (cuerpo técnico, vestuario, físico...)
 };
 // libro de pases: enero-febrero y julio
 G.windowOpenOn = function (day) { var m = G.dateOf(day).m; return m === 1 || m === 2 || m === 7; };
@@ -592,6 +595,7 @@ G.endSeason = function () {
   // vuelven los préstamos y se renueva el cuerpo técnico
   G.returnAllLoans();
   G.staffSeasonEnd();
+  (G.SEASON_END || []).forEach(function (f) { f(); }); // módulos de fin de temporada
   // contratos, edad, retiros
   S.clubs.forEach(function (c) {
     G.squadOf(c).forEach(function (p) {

@@ -271,6 +271,7 @@ G.Match.prototype.step = function () {
   this.plannedSubs(H); this.plannedSubs(A);
   // IA: cambios y ajustes
   if (m >= 46 && m % 3 === 0) { this.aiSubs(H); this.aiSubs(A); }
+  if (this.opt.live && G.atLiveTip && m % 4 === 0) { G.atLiveTip(this, H); G.atLiveTip(this, A); } // el asistente sugiere un cambio
   this.aiAdjust(H, 0); this.aiAdjust(A, 1);
   if (m === 45) { this.half = true; this.log(45, -1, 'ht', 'Final del primer tiempo: ' + G.esc(H.club.n) + ' ' + this.score[0] + '-' + this.score[1] + ' ' + G.esc(A.club.n) + '.'); }
   if (m >= this.maxMin) this.endCheck();
@@ -353,7 +354,7 @@ G.Match.prototype.shot = function (at, shooter, creator, xg, type) {
   var aS = this.sides[at], dS = this.sides[1 - at], m = this.min, sp = G.S.players[shooter.id];
   var gk = this.gkOf(dS), gp = G.S.players[gk.id];
   var gkv = (gp.a.ref * 2 + gp.a.han + gp.a.one + gp.a.aer) / 5 * this.eff(gk);
-  if (gk.pos !== 'POR') gkv = 3;
+  if (gk.pos !== 'POR') gkv = 3; else if (G.gkPosF) gkv *= G.gkPosF(dS.club); // ubicación trabajada con el entrenador de arqueros
   this.st[at].sh++; this.st[at].xg += xg; shooter.sh++;
   // de qué tipo de jugada salió cada remate y cada gol (para el análisis del partido)
   this.ty = this.ty || [{}, {}]; var ty = this.ty[at][type] = this.ty[at][type] || { sh: 0, g: 0, xg: 0 }; ty.sh++; ty.xg += xg;

@@ -6,6 +6,11 @@ G.matchAnalysis = function (fx, m) {
   var gf = m.score[ui], ga = m.score[oi], xf = st[ui].xg, xa = st[oi].xg, ty = m.ty || [{}, {}];
   var why = [], fix = [], add = function (a, t) { a.push(t); };
   var res = gf > ga ? 'G' : gf < ga ? 'P' : 'E';
+  var ucl = S.clubs[S.user];
+  if (G.staffOf && G.staffOf(ucl, 'AN') && G.sv(ucl, 'AN', 'dat') >= 10) { // datos del analista
+    var rr = us.on.concat(us.gone).filter(function (s) { return s.off - s.on >= 30; }).sort(function (a, b) { return b.rt - a.rt; });
+    if (rr.length >= 2) add(why, 'Datos del analista: el más sólido fue ' + G.esc(G.pname(S.players[rr[0].id])) + ' (' + rr[0].rt.toFixed(1) + ') y el que más sufrió, ' + G.esc(G.pname(S.players[rr[rr.length - 1].id])) + ' (' + rr[rr.length - 1].rt.toFixed(1) + ', ' + rr[rr.length - 1].pos + ').' + (st[oi].sh > st[ui].sh + 5 ? ' Nos remataron ' + st[oi].sh + ' veces: el bloque quedó largo.' : ''));
+  }
   if (op.tac.studied && G.STUDY_TRAITS) { var stT = op.tac.studied.map(function (k) { return G.STUDY_TRAITS[k].n.toLowerCase(); }).join(' y '); add(why, res === 'P' ? 'El rival te tenía estudiado: preparó el partido contra tu ' + stT + ' y le salió. Conviene variar el planteo unas fechas.' : 'El rival te tenía estudiado (preparó el partido contra tu ' + stT + '), y aun así ' + (res === 'G' ? 'lo ganaste.' : 'sacaste un punto.')); }
   // 1) merecimiento: goles contra xG (siempre "tuyo" primero, y el texto según quién generó más)
   var xs = '(xG: vos ' + xf.toFixed(2) + ', rival ' + xa.toFixed(2) + ')', dx = xf - xa, close = Math.abs(dx) < 0.3;
