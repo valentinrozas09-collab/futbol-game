@@ -247,6 +247,8 @@ G.Match.prototype.step = function () {
   var pc = rate * Math.pow(ratio, 1.15);
   var xOpen = 0; aS.on.forEach(function (s) { xOpen += G.insOpen(s); });
   var counterChance = false, rv = G.rand(), tr = G.transitions(t, dS.tac, ua, ud, xOpen);
+  // el que te estudió entrenó la respuesta: sale mejor de tu presión, no se abre a tus contras y busca la espalda de tu línea alta
+  if (aS.tac.anti) { if (aS.tac.anti.press) tr.press *= 0.7; if (aS.tac.anti.counter) tr.counter *= 0.75; if (aS.tac.anti.line) tr.behind *= 1.3; }
   if (rv < tr.press) {
     // presión alta: el que defiende roba arriba ante una salida corta y ataca con el arco cerca
     at = df; df = 1 - at; aS = this.sides[at]; dS = this.sides[df]; ua = u[at]; ud = u[df]; counterChance = 'press'; pc = 1;
@@ -342,6 +344,8 @@ G.Match.prototype.chance = function (at, ua, ud, counter) {
   if (zn === 'bandas' && type === 'cross') xg *= 1.3;
   if (type === 'cross' && t.width === 2) xg *= dS.tac.line === 0 || dS.tac.width === 0 ? 1.25 : 1.1; // mucha gente llegando al área
   if (inZone && aS.zoneF) xg *= Math.pow(aS.zoneF, 0.7);
+  if (dS.tac.anti && dS.tac.anti[type]) xg *= 0.88; // el rival preparó el partido contra esa jugada tuya
+  if (type === 'cross' && aS.tac.anti && aS.tac.anti.block) xg *= 1.12; // y carga el área contra tu bloque bajo
   xg = G.clamp(xg, 0.01, 0.8);
   this.shot(at, shooter, creator, xg, type);
 };

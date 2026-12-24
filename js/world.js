@@ -204,6 +204,7 @@ G.applyResult = function (fx, m) {
   fx.stats = { poss: m.poss, sh: [m.st[0].sh, m.st[1].sh], sot: [m.st[0].sot, m.st[1].sot], xg: [+m.st[0].xg.toFixed(2), +m.st[1].xg.toFixed(2)], cor: [m.st[0].cor, m.st[1].cor], fl: [m.st[0].fl, m.st[1].fl] };
   var involved = fx.h === S.user || fx.a === S.user;
   if (involved && fx.comp !== 'AMI' && G.mgrTrack) G.mgrTrack(m.sides[fx.h === S.user ? 0 : 1].tac); // estilo del DT
+  if (involved && fx.comp !== 'AMI' && G.studyRecord) G.studyRecord(fx, m); // lo que los rivales aprenden de vos
   if (involved) fx.rat = [0, 1].map(function (i) { return m.sides[i].on.concat(m.sides[i].gone).map(function (s) { return [s.id, s.rt, s.pos, s.on, s.off]; }); });
   if (fx.comp === 'AMI') { // amistoso: suma ritmo y minutos de rodaje, sin estadísticas, tarjetas ni efecto en la directiva
     [0, 1].forEach(function (i) {

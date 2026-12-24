@@ -6,6 +6,7 @@ G.matchAnalysis = function (fx, m) {
   var gf = m.score[ui], ga = m.score[oi], xf = st[ui].xg, xa = st[oi].xg, ty = m.ty || [{}, {}];
   var why = [], fix = [], add = function (a, t) { a.push(t); };
   var res = gf > ga ? 'G' : gf < ga ? 'P' : 'E';
+  if (op.tac.studied && G.STUDY_TRAITS) { var stT = op.tac.studied.map(function (k) { return G.STUDY_TRAITS[k].n.toLowerCase(); }).join(' y '); add(why, res === 'P' ? 'El rival te tenía estudiado: preparó el partido contra tu ' + stT + ' y le salió. Conviene variar el planteo unas fechas.' : 'El rival te tenía estudiado (preparó el partido contra tu ' + stT + '), y aun así ' + (res === 'G' ? 'lo ganaste.' : 'sacaste un punto.')); }
   // 1) merecimiento: goles contra xG (siempre "tuyo" primero, y el texto según quién generó más)
   var xs = '(xG: vos ' + xf.toFixed(2) + ', rival ' + xa.toFixed(2) + ')', dx = xf - xa, close = Math.abs(dx) < 0.3;
   if (res === 'G') add(why, dx >= 0.3 ? 'Victoria merecida: generaste más y mejores situaciones ' + xs + '.' : close ? 'Partido parejo en situaciones ' + xs + ': lo ganaste por aprovechar mejor las que tuviste.' : 'Ganaste con eficacia más que con juego: el rival generó más ' + xs + '. Tu arquero y tu puntería hicieron la diferencia.');
