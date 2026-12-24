@@ -158,3 +158,61 @@ U.pitchBox = function (c) {
     v.querySelectorAll('[data-pt2]').forEach(function (b) { b.onclick = function () { U.toast(G.pitchAct(b.dataset.pt2)); U.render(); }; });
   };
 })();
+
+/* 3) Imprevistos del micro. Cuatro días antes de un viaje de 3 horas o más por el Ascenso se elige cómo viajar:
+      el micro del club (no cuesta, pero es viejo: llegan con las piernas de siempre y a veces se rompe), alquilar
+      un micro cama (cuesta, llegan más descansados y casi nunca falla) o, si el viaje pasa las 7 horas, avión
+      (muy caro, casi no se cansan y no hay ruta que cortar). En la ruta puede pasar de todo: el micro se rompe,
+      un corte de ruta, una goma pinchada. Según qué pase, llegan sobre la hora y sin entrar en calor, más
+      cansados o con un susto nomás. Si no se elige, se viaja en el micro del club. */
+G.BUS = {
+  club: { n: 'el micro del club', fat: 0, risk: 0.16 },
+  cama: { n: 'un micro cama alquilado', fat: 0.45, risk: 0.04 },
+  avion: { n: 'avión', fat: 0.8, risk: 0 }
+};
+G.busCost = function (c, hrs, k) { var b = 2500 + c.rep * 120; return Math.round((k === 'cama' ? hrs * b : k === 'avion' ? hrs * b * 4.5 : 0) / 1000) * 1000; };
+G.busDaily = function () {
+  var S = G.S, c = G.ascUser(); if (!c) return;
+  S.bus = S.bus || {};
+  var fx = G.dayMatches(S.day + 4).filter(function (f) { return f.a === S.user && G.isAsc(f.comp) && !f.neutral; })[0];
+  if (!fx || S.bus[G.labKey(fx)]) return;
+  var hrs = G.tripHours(S.clubs[fx.h], c); if (hrs < 3) return;
+  S.bus[G.labKey(fx)] = { k: 'club', hrs: hrs };
+  var opts = [['Micro del club (gratis)', 'club'], ['Micro cama alquilado (' + G.money(G.busCost(c, hrs, 'cama')) + ')', 'cama']];
+  if (hrs >= 7) opts.push(['Avión (' + G.money(G.busCost(c, hrs, 'avion')) + ')', 'avion']);
+  G.msg('Utilero', '¿Cómo viajamos a ' + (S.clubs[fx.h].city || S.clubs[fx.h].n) + '?', '<p>Son unas <b>' + hrs + ' horas</b> de ruta. El micro del club anda, pero tiene sus años: a veces nos deja a pie. ' +
+    'Un micro cama alquilado sale plata pero llegamos enteros' + (hrs >= 7 ? '; en avión casi ni se cansan, aunque es caro' : '') + '. Si no me decís nada, vamos en el nuestro.</p>', false,
+    { act: 'opt', fn: 'bus', fx: fx.id, opts: opts });
+};
+G.OPTH.bus = function (m, k) {
+  var S = G.S, B = S.bus && S.bus['f' + m.fx]; if (!B) return { err: 'Ya pasó el viaje.' };
+  if (B.done) return { err: 'Ya viajamos.' };
+  B.k = k;
+  return { txt: 'Viajamos en ' + G.BUS[k].n + '.' + (k === 'club' ? ' Crucemos los dedos.' : '') };
+};
+G.BUS_EV = [
+  { n: 'Se rompió el micro en la ruta y hubo que esperar otro: llegamos sobre la hora y sin entrar en calor.', cond: 7, mot: 0.965 },
+  { n: 'Un corte de ruta nos tuvo dos horas parados: el plantel llegó más cansado.', cond: 4, mot: 0.985 },
+  { n: 'Pinchamos una goma en el medio de la nada. Se cambió rápido, pero llegamos justos.', cond: 2, mot: 0.99 }
+];
+(function () {
+  var mm = G.makeMatch;
+  G.makeMatch = function (fx) {
+    var mt = mm.apply(this, arguments), S = G.S, B = S.bus && S.bus[G.labKey(fx)];
+    if (!B || B.done || fx.a !== S.user) return mt;
+    B.done = true;
+    var c = S.clubs[S.user], bus = G.BUS[B.k], side = mt.sides[1], pen = Math.min(10, B.hrs * 0.7);
+    var cost = G.busCost(c, B.hrs, B.k); if (cost) G.expense(c, 'Viajes', cost);
+    if (bus.fat) side.on.forEach(function (s) { s.cond = Math.min(100, s.cond + pen * bus.fat); });
+    S.inbox.forEach(function (m) { if (m.fn === 'bus' && m.fx === fx.id && !m.done) { m.done = true; m.result = 'Viajamos en ' + bus.n + '.'; } });
+    if (G.rand() < bus.risk * (c.div === 4 ? 1.15 : 1)) {
+      var ev = G.rand() < 0.4 ? G.BUS_EV[0] : G.rand() < 0.6 ? G.BUS_EV[1] : G.BUS_EV[2];
+      side.on.forEach(function (s) { s.cond = Math.max(40, s.cond - ev.cond); s.mot = (s.mot || 1) * ev.mot; });
+      B.ev = ev.n;
+      if (mt.ev && mt.ev[0]) mt.ev[0].x += ' ' + ev.n;
+      G.msg('Utilero', 'Lío en el viaje', '<p>' + ev.n + '</p>', false);
+    }
+    return mt;
+  };
+})();
+G.DAILY.push(G.busDaily);
