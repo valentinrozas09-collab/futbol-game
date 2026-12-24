@@ -10,7 +10,7 @@ G.HIER = {
 G.tenOf = function (p) { return p.ten != null ? p.ten : (p.id * 7) % 6; };
 (function () {
   var base = G.signPlayer;
-  G.signPlayer = function (p, club, wage, years, role) { var moved = p.club !== club.id; var r = base.apply(this, arguments); if (moved) p.ten = 0; return r; };
+  G.signPlayer = function (p, club, wage, years, role) { var moved = p.club !== club.id; var r = base.apply(this, arguments); if (moved && G.S && G.S.user >= 0) p.ten = 0; return r; }; // en la generación del mundo no: cada uno trae su antigüedad
 })();
 // influencia en el vestuario (0-100)
 G.influence = function (p, c) {

@@ -69,7 +69,7 @@ G.Match.prototype.eff = function (s) {
   var morF = 0.95 + (p.morale / 100) * 0.09;
   var sharpF = 0.95 + (p.sharp / 100) * 0.05;
   var famF = s.posA && s.posA !== s.pos ? (G.famFactor(p.fam[s.pos] || 1) + G.famFactor(p.fam[s.posA] || 1)) / 2 * (1 - G.dualPen(p, s.dA)) : G.famFactor(p.fam[s.pos] || 1);
-  return famF * condF * morF * sharpF * s.nz * (s.mk || 1) * (s.mot || 1) * (s.tf || 1) * (s.sf || 1);
+  return famF * condF * morF * sharpF * s.nz * (s.mk || 1) * (s.mot || 1) * (s.tf || 1) * (s.sf || 1) * (p.cfx ? G.pfx(p) : 1);
 };
 /* Esquema con pelota: cada jugador de campo tiene su puesto sin pelota (s.pos, el dibujo base) y, si el DT
    definió otro dibujo para atacar (tac.formOff), un puesto con pelota (s.posA). Defender aporta según el

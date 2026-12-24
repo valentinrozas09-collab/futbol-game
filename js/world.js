@@ -254,6 +254,7 @@ G.applyResult = function (fx, m) {
       if (!playedIds[p.id] && p.sus > 0) p.sus--;
       if (!playedIds[p.id]) p.morale = G.clamp(p.morale + res * 1.5, 5, 100);
     });
+    if (club.id === S.user && G.mlogRecord) G.mlogRecord(club, fx, all); // historial partido a partido de cada jugador
     if (club.id !== S.user) G.boardAfterMatch(club, fx, i, m); else G.boardAfterMatch(club, fx, i, m);
     if (!fx.neutral && i === 0) G.gate(club, fx);
   });
