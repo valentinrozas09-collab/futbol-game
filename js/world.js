@@ -95,6 +95,7 @@ G.autoRoles = function (c) {
   // capitán del club (elegido por el DT): lleva la cinta cuando juega; si no, la lleva el de más liderazgo en cancha
   var cap = G.clubCaptain(c);
   if (cap && inXI(cap.id)) c.captain = cap.id;
+  else if (c.vice != null && inXI(c.vice)) c.captain = c.vice; // sin el capitán, la cinta es del segundo capitán
   else if (!inXI(c.captain)) c.captain = on.slice().sort(function (a, b) { return (b.a.ldr + b.age / 3) - (a.a.ldr + a.age / 3); })[0].id;
   if (!inXI(c.pk)) c.pk = on.slice().sort(function (a, b) { return (b.a.fin + b.a.cmp) - (a.a.fin + a.a.cmp); })[0].id;
   if (!inXI(c.fkt)) c.fkt = on.slice().sort(function (a, b) { return b.a.fk - a.a.fk; })[0].id;
