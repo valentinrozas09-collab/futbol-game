@@ -75,3 +75,86 @@ G.OPTH.flexjob = function (m, k) {
   return { txt: n ? n + ' jugador' + (n > 1 ? 'es pasaron' : ' pasó') + ' a trabajar en el comercio del sponsor con horario flexible.' : 'Ya no quedaba nadie para ese trabajo.' };
 };
 G.DAILY = G.DAILY || []; G.DAILY.push(G.labDaily, G.sponsorJobs);
+
+/* 2) La cancha propia. Cada cancha del Ascenso arranca con su estado (según el club). Desde Club se puede:
+      - resembrar (mejora bastante; una vez cada dos meses),
+      - hacer el drenaje (obra cara, una sola vez: con lluvia la cancha se pone mucho menos pesada y no se rompe),
+      - elegir el cuidado semanal: mantenimiento (cuesta por semana y la va mejorando), normal (vuelve a su estado
+        de siempre) o dejarla pesada a propósito (pasto largo y sin regar: baja hasta quedar castigada).
+      La cancha en mal estado complica el pase corto, sobre todo al visitante: dejarla pesada es una ventaja de
+      local si tu equipo juega directo, y un problema si te gusta tocar. Sin drenaje, cada partido con lluvia en
+      casa la rompe un poco más. */
+G.pitchOf = function (c) {
+  if (!c.pitch) { var q = G.pitchQBase ? G.pitchQBase(c) : 1; c.pitch = { q: q, base: q, mode: 'normal', drain: false, seed: -999 }; }
+  return c.pitch;
+};
+(function () {
+  G.pitchQBase = G.pitchQ;
+  G.pitchQ = function (c) {
+    var S = G.S;
+    if (!c || !S || c.id !== S.user || !G.isAscClub(c)) return G.pitchQBase(c);
+    return Math.round(G.pitchOf(c).q * 100) / 100;
+  };
+})();
+G.pitchCost = function (c, k) { var b = G.wageBill(c); return Math.round((k === 'seed' ? b * 2 : k === 'drain' ? b * 8 : b * 0.25) / 1000) * 1000; };
+G.pitchAct = function (k) {
+  var S = G.S, c = G.ascUser(); if (!c) return 'Solo en el Ascenso.';
+  var P = G.pitchOf(c);
+  if (k === 'seed') {
+    if (S.day - P.seed < 60) return 'Ya se resembró hace poco: hay que esperar que agarre.';
+    G.expense(c, 'Obras', G.pitchCost(c, 'seed')); P.seed = S.day; P.q = Math.min(0.95, P.q + 0.12);
+    return 'Se resembró la cancha: quedó ' + G.pitchTxt(P.q) + '.';
+  }
+  if (k === 'drain') {
+    if (P.drain) return 'La cancha ya tiene drenaje.';
+    G.expense(c, 'Obras', G.pitchCost(c, 'drain')); P.drain = true;
+    return 'Se hizo el drenaje: con lluvia la cancha aguanta mucho mejor.';
+  }
+  if (['care', 'normal', 'heavy'].indexOf(k) >= 0) { P.mode = k; return k === 'care' ? 'Mantenimiento semanal: la cancha va a ir mejorando.' : k === 'heavy' ? 'Pasto largo y sin regar: la cancha se va a poner pesada.' : 'Cuidado normal.'; }
+  return '';
+};
+G.WEEKLY = G.WEEKLY || [];
+G.WEEKLY.push(function (c) {
+  if (!G.isAscClub(c)) return;
+  var P = G.pitchOf(c);
+  if (P.mode === 'care') { G.expense(c, 'Obras', G.pitchCost(c, 'care')); P.q = Math.min(0.95, P.q + 0.015); }
+  else if (P.mode === 'heavy') P.q = Math.max(0.5, P.q - 0.025);
+  else P.q += (P.base - P.q) * 0.08;
+});
+// con lluvia: el drenaje la salva; sin drenaje, cada partido con lluvia en casa la rompe un poco más
+(function () {
+  var wf = G.weatherFor;
+  if (wf) G.weatherFor = function (fx) {
+    var w = wf.apply(this, arguments), S = G.S, h = S.clubs[fx.h];
+    if (h && h.id === S.user && G.isAscClub(h) && G.pitchOf(h).drain && (w.k === 'lluvia' || w.k === 'temporal')) {
+      var b = G.pitchQ(h); w.pitch = Math.round(Math.max(0.35, Math.min(b, w.k === 'lluvia' ? 0.86 : 0.76)) * 100) / 100;
+    }
+    return w;
+  };
+  var ar = G.applyResult;
+  G.applyResult = function (fx, m) {
+    var r = ar.apply(this, arguments), S = G.S, h = S.clubs[fx.h];
+    if (h && h.id === S.user && G.isAscClub(h) && G.weatherFor) {
+      var w = G.weatherFor(fx), P = G.pitchOf(h);
+      if (!P.drain && (w.k === 'lluvia' || w.k === 'temporal')) P.q = Math.max(0.45, P.q - (w.k === 'temporal' ? 0.06 : 0.03));
+    }
+    return r;
+  };
+})();
+U.pitchBox = function (c) {
+  var P = G.pitchOf(c), S = G.S, seedWait = S.day - P.seed < 60;
+  var mode = function (k, n) { return '<button data-pt2="' + k + '" class="' + (P.mode === k ? 'grn' : '') + '">' + n + '</button>'; };
+  return '<div class="box" style="margin-top:14px"><h3>Tu cancha</h3><p class="small" style="margin-top:0">Estado: <b>' + G.pitchTxt(P.q) + '</b> (' + Math.round(P.q * 100) + '/100)' + (P.drain ? ' · con drenaje' : ' · sin drenaje') + '. Una cancha pesada complica el pase corto, más al visitante que a vos: si jugás directo es ventaja de local; si te gusta tocar, te perjudica.' + (P.drain ? '' : ' Sin drenaje, cada partido con lluvia la rompe un poco más.') + '</p>' +
+    '<div class="row small" style="flex-wrap:wrap;gap:6px;margin-bottom:8px"><span>Cuidado semanal:</span>' + mode('care', 'Mantenimiento (' + G.money(G.pitchCost(c, 'care')) + '/sem)') + mode('normal', 'Normal') + mode('heavy', 'Dejarla pesada') + '</div>' +
+    '<div class="row small" style="flex-wrap:wrap;gap:6px"><button data-pt2="seed"' + (seedWait ? ' disabled' : '') + '>Resembrar (' + G.money(G.pitchCost(c, 'seed')) + ')</button>' + (P.drain ? '' : '<button data-pt2="drain">Hacer el drenaje (' + G.money(G.pitchCost(c, 'drain')) + ')</button>') + '</div></div>';
+};
+(function () {
+  var base = U.vClub;
+  U.vClub = function () {
+    base.apply(this, arguments);
+    var c = G.ascUser(), v = document.getElementById('view'); if (!c || !v) return;
+    var rq = [].filter.call(v.querySelectorAll('.box'), function (x) { var h = x.querySelector('h3'); return h && /Renunciar/.test(h.textContent); })[0];
+    if (rq) rq.insertAdjacentHTML('beforebegin', U.pitchBox(c)); else v.insertAdjacentHTML('beforeend', U.pitchBox(c));
+    v.querySelectorAll('[data-pt2]').forEach(function (b) { b.onclick = function () { U.toast(G.pitchAct(b.dataset.pt2)); U.render(); }; });
+  };
+})();
