@@ -652,7 +652,7 @@ G.endSeason = function () {
 G.assignRolesAI = function (c) { if (c.id !== G.S.user) G.assignRoles(c); };
 G.removePlayer = function (p) {
   if (p.loan) G.endLoan(p, true);
-  if (p.club >= 0) { var c = G.S.clubs[p.club]; c.squad = c.squad.filter(function (x) { return x !== p.id; }); }
+  if (p.club >= 0) { var c = G.S.clubs[p.club]; c.squad = c.squad.filter(function (x) { return x !== p.id; }); if (c.xi) c.xi = c.xi.filter(function (s) { return s.id !== p.id; }); if (c.bench) c.bench = c.bench.filter(function (x) { return x !== p.id; }); } // el que se retira sale también del once y del banco
   delete G.S.players[p.id]; delete G.S.know[p.id];
 };
 G.releasePlayer = function (p) {
