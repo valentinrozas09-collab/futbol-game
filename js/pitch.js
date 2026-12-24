@@ -202,6 +202,7 @@ G.PitchView.prototype.draw = function (st, w, h, dpr, now) {
     cx.fillStyle = 'rgba(255,255,255,.9)'; cx.fillRect(30.35, d > 0 ? -2.2 : 100, 7.3, 2.2);
     cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(30.85, d > 0 ? -1.8 : 100.2, 6.3, 1.6);
   });
+  if (this.drawShape) this.drawShape(st); // líneas defensivas y presión (movimientos colectivos)
   // jugadores
   var self = this, carrier = this.carrier && !this.replay ? this.pid(this.carrier.i, this.carrier.s) : null;
   var keys = Object.keys(st.pl);
