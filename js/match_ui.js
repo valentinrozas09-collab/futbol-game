@@ -102,10 +102,12 @@ U.preMatch = function (fx) {
   var tst = G.talkState(fx, c.xi.map(function (s) { return s.id; }));
   html += '<div class="box"><h3>Charla previa</h3><p class="small mute" style="margin-top:0">' + G.talkStateTxt(tst) + '</p><div class="row">' + G.TALKS.pre.map(function (t, i) { return '<button data-tk="' + i + '">' + t[0] + '</button>'; }).join('') + '</div><div id="tkr"></div><h3 style="margin-top:14px">Tu once (' + c.tactic.form + ')</h3><p class="small">' + c.xi.map(function (s) { return G.esc(G.S.players[s.id].ln); }).join(', ') + '</p><button id="tt">Ir a Táctica</button></div></div>';
   if (U.atRecHtml) html += U.atRecHtml(c);
+  if (U.reportHtml) html += U.reportHtml(fx, c, opp, ot);
   html += U.planHtml(fx, c, opp, jud);
   html += '<div class="row mact" style="margin-top:14px;justify-content:flex-end"><button id="quick">Resultado rápido</button><button class="pri" id="live">Jugar en vivo</button></div></div>';
   U.modal(html);
   U.planBind(fx, c);
+  if (U.reportBind) U.reportBind(fx);
   if (U.atRecBind) U.atRecBind(c, function () { U.close(); U.preMatch(fx); });
   var talked = false;
   document.querySelectorAll('[data-tk]').forEach(function (b) { b.onclick = function () { if (talked) return; talked = true; $('#tkr').innerHTML = '<div class="note">' + U.applyTalk(c.xi.map(function (s) { return s.id; }).concat(c.bench || []), G.TALKS.pre[+b.dataset.tk], ctx, (S.talk = { k: G.fxKey(fx), d: {} }).d, { fx: fx, st: tst }) + '</div>'; document.querySelectorAll('[data-tk]').forEach(function (x) { x.disabled = true; }); }; });

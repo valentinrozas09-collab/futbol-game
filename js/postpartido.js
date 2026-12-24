@@ -4,14 +4,16 @@ G.TY_NAME = { through: 'pases entre líneas', cross: 'centros', long: 'remates d
 G.matchAnalysis = function (fx, m) {
   var S = G.S, ui = fx.h === S.user ? 0 : 1, oi = 1 - ui, st = m.st, us = m.sides[ui], op = m.sides[oi];
   var gf = m.score[ui], ga = m.score[oi], xf = st[ui].xg, xa = st[oi].xg, ty = m.ty || [{}, {}];
-  var why = [], fix = [], add = function (a, t) { a.push(t); };
+  var why = [], fix = [], add = function (a, t) { a.push(t); }, late = [];
   var res = gf > ga ? 'G' : gf < ga ? 'P' : 'E';
   var ucl = S.clubs[S.user];
   if (G.staffOf && G.staffOf(ucl, 'AN') && G.sv(ucl, 'AN', 'dat') >= 10) { // datos del analista
     var rr = us.on.concat(us.gone).filter(function (s) { return s.off - s.on >= 30; }).sort(function (a, b) { return b.rt - a.rt; });
-    if (rr.length >= 2) add(why, 'Datos del analista: el más sólido fue ' + G.esc(G.pname(S.players[rr[0].id])) + ' (' + rr[0].rt.toFixed(1) + ') y el que más sufrió, ' + G.esc(G.pname(S.players[rr[rr.length - 1].id])) + ' (' + rr[rr.length - 1].rt.toFixed(1) + ', ' + rr[rr.length - 1].pos + ').' + (st[oi].sh > st[ui].sh + 5 ? ' Nos remataron ' + st[oi].sh + ' veces: el bloque quedó largo.' : ''));
+    if (rr.length >= 2) add(late, 'Datos del analista: el más sólido fue ' + G.esc(G.pname(S.players[rr[0].id])) + ' (' + rr[0].rt.toFixed(1) + ') y el que más sufrió, ' + G.esc(G.pname(S.players[rr[rr.length - 1].id])) + ' (' + rr[rr.length - 1].rt.toFixed(1) + ', ' + rr[rr.length - 1].pos + ').' + (st[oi].sh > st[ui].sh + 5 ? ' Nos remataron ' + st[oi].sh + ' veces: el bloque quedó largo.' : ''));
   }
-  if (op.tac.studied && G.STUDY_TRAITS) { var stT = op.tac.studied.map(function (k) { return G.STUDY_TRAITS[k].n.toLowerCase(); }).join(' y '); add(why, res === 'P' ? 'El rival te tenía estudiado: preparó el partido contra tu ' + stT + ' y le salió. Conviene variar el planteo unas fechas.' : 'El rival te tenía estudiado (preparó el partido contra tu ' + stT + '), y aun así ' + (res === 'G' ? 'lo ganaste.' : 'sacaste un punto.')); }
+  var xpl = S.plan && S.plan.fx === fx.id && S.plan.exploit;
+  if (xpl && xpl.length && G.SCOUT_TRAITS) { var okX = xpl.filter(function (e) { return e.real; }), badX = xpl.filter(function (e) { return !e.real; }); add(late, (okX.length ? 'Plan contra sus debilidades: ' + okX.map(function (e) { return G.SCOUT_TRAITS[e.k].ex.toLowerCase(); }).join(' y ') + '.' : '') + (badX.length ? ' El informe se equivocó: ' + badX.map(function (e) { return G.SCOUT_TRAITS[e.k].ex.toLowerCase(); }).join(' y ') + ' no tenía sentido contra este rival (un mejor analista evita esos errores).' : '')); }
+  if (op.tac.studied && G.STUDY_TRAITS) { var stT = op.tac.studied.map(function (k) { return G.STUDY_TRAITS[k].n.toLowerCase(); }).join(' y '); add(late, res === 'P' ? 'El rival te tenía estudiado: preparó el partido contra tu ' + stT + ' y le salió. Conviene variar el planteo unas fechas.' : 'El rival te tenía estudiado (preparó el partido contra tu ' + stT + '), y aun así ' + (res === 'G' ? 'lo ganaste.' : 'sacaste un punto.')); }
   // 1) merecimiento: goles contra xG (siempre "tuyo" primero, y el texto según quién generó más)
   var xs = '(xG: vos ' + xf.toFixed(2) + ', rival ' + xa.toFixed(2) + ')', dx = xf - xa, close = Math.abs(dx) < 0.3;
   if (res === 'G') add(why, dx >= 0.3 ? 'Victoria merecida: generaste más y mejores situaciones ' + xs + '.' : close ? 'Partido parejo en situaciones ' + xs + ': lo ganaste por aprovechar mejor las que tuviste.' : 'Ganaste con eficacia más que con juego: el rival generó más ' + xs + '. Tu arquero y tu puntería hicieron la diferencia.');
@@ -49,7 +51,7 @@ G.matchAnalysis = function (fx, m) {
   var rc = m.ev.filter(function (e) { return e.t === 'rc' && e.s === ui; }).length;
   if (rc) add(why, 'Jugaste con uno menos ' + (rc > 1 ? '(dos expulsados)' : 'por una expulsión') + ', y eso pesó.');
   if (!fix.length) add(fix, res === 'G' ? ['PRE', 'Preparación del partido', 'El equipo funciona: mantené la base y prepará bien el próximo rival.'] : ['TAC', 'Trabajo táctico', 'Afinar el sistema: más familiaridad con la formación.']);
-  return { res: res, why: why, fix: fix.slice(0, 2) };
+  return { res: res, why: why.concat(late), fix: fix.slice(0, 2) };
 };
 // agrega una sesión al primer día libre de entrenamiento de la semana
 G.planSession = function (code) {

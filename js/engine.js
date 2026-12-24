@@ -17,6 +17,7 @@ G.Match = function (home, away, opt) {
 G.Match.prototype.applyPlan = function (pl) {
   var me = this.sides[pl.side], op = this.sides[1 - pl.side], self = this;
   me.plan = pl;
+  me.ex = pl.exploit || null; // debilidades del rival que elegiste explotar (solo las reales)
   if (pl.mark) op.on.forEach(function (s) { if (s.id === pl.mark) { s.mk = 0.85; self.log(0, pl.side, 'info', 'Marca personal: ' + G.esc(G.pname(G.S.players[me.on.filter(function (x) { return G.LINE[x.pos] === 'M'; }).map(function (x) { return x.id; })[0] || me.on[1].id])) + ' sigue a ' + self.nm(s) + ' por toda la cancha.'); } });
   if (pl.oppMot) op.on.forEach(function (s) { s.mot = 1 + pl.oppMot * 0.01; });
   me.zoneF = 1;
@@ -249,6 +250,9 @@ G.Match.prototype.step = function () {
   var counterChance = false, rv = G.rand(), tr = G.transitions(t, dS.tac, ua, ud, xOpen);
   // el que te estudió entrenó la respuesta: sale mejor de tu presión, no se abre a tus contras y busca la espalda de tu línea alta
   if (aS.tac.anti) { if (aS.tac.anti.press) tr.press *= 0.7; if (aS.tac.anti.counter) tr.counter *= 0.75; if (aS.tac.anti.line) tr.behind *= 1.3; }
+  // plan contra las debilidades del rival (informe previo)
+  if (dS.ex && dS.ex.dm) tr.press += 0.018 * (t.pass === 0 ? 1.5 : 1);
+  if (aS.ex) { if (aS.ex.early && m < 20) tr.press *= 0.3; if (aS.ex.slowcb) tr.behind += 0.022 * G.clamp((ua.spd - ud.spd + 3) / 5, 0.4, 2); if (aS.ex.late && m >= 60) pc *= 1.15; }
   if (rv < tr.press) {
     // presión alta: el que defiende roba arriba ante una salida corta y ataca con el arco cerca
     at = df; df = 1 - at; aS = this.sides[at]; dS = this.sides[df]; ua = u[at]; ud = u[df]; counterChance = 'press'; pc = 1;
@@ -346,6 +350,8 @@ G.Match.prototype.chance = function (at, ua, ud, counter) {
   if (type === 'cross' && t.width === 2) xg *= dS.tac.line === 0 || dS.tac.width === 0 ? 1.25 : 1.1; // mucha gente llegando al área
   if (inZone && aS.zoneF) xg *= Math.pow(aS.zoneF, 0.7);
   if (dS.tac.anti && dS.tac.anti[type]) xg *= 0.88; // el rival preparó el partido contra esa jugada tuya
+  if (aS.ex) { if (aS.ex.air && type === 'cross') xg *= 1.3; if (aS.ex.gk && type === 'long') xg *= 1.45; if (aS.ex.slowcb && type === 'through') xg *= 1.15; }
+  if (dS.ex && dS.ex.flank && (type === 'cross' || type === 'dribble')) xg *= 0.78;
   if (type === 'cross' && aS.tac.anti && aS.tac.anti.block) xg *= 1.12; // y carga el área contra tu bloque bajo
   xg = G.clamp(xg, 0.01, 0.8);
   this.shot(at, shooter, creator, xg, type);

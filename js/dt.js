@@ -17,7 +17,7 @@ G.planFor = function (fx) {
   var S = G.S, pl = S.plan;
   if (!pl || pl.fx !== fx.id || (fx.h !== S.user && fx.a !== S.user)) return null;
   var lim = {}; Object.keys(pl.limits || {}).forEach(function (k) { lim[k] = pl.limits[k]; });
-  return { side: fx.h === S.user ? 0 : 1, mark: pl.mark, zone: pl.zone, limits: lim, oppMot: pl.oppMot || 0 };
+  return { side: fx.h === S.user ? 0 : 1, mark: pl.mark, zone: pl.zone, limits: lim, oppMot: pl.oppMot || 0, exploit: G.exploitsFor ? G.exploitsFor(fx) : null };
 };
 
 /* ---------- PARTE MÉDICO ----------
