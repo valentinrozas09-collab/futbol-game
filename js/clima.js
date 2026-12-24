@@ -19,7 +19,7 @@ G.WX = {
 G.weatherFor = function (fx) {
   var S = G.S, o = G.dateOf(fx.day), h = S.clubs[fx.h], r1 = G.pairHash(fx.day * 7 + 1, fx.h * 131 + fx.a + 3), r2 = G.pairHash(fx.day * 3 + 11, fx.a * 97 + fx.h + 5), r3 = G.pairHash(fx.day + 101, fx.h + fx.a * 7 + 17);
   var alt = h && G.ALTITUDE.indexOf(h.city) >= 0;
-  var temp = Math.round(G.TEMP_M[o.m - 1] + (r2 - 0.5) * 12 - (alt ? 10 : 0) - (fx.ko && fx.ko >= 21 ? 3 : 0));
+  var temp = Math.round(G.TEMP_M[o.m - 1] + (r2 - 0.5) * 12 - (alt ? 10 : 0) - (G.kickoff && G.kickoff(fx) >= 21 ? 3 : 0));
   var k = 'sol', rain = G.RAIN_M[o.m - 1];
   if (r1 < rain * 0.3) k = 'temporal'; else if (r1 < rain) k = 'lluvia';
   else if (temp >= 31) k = 'calor'; else if (temp <= 6) k = 'frio';
