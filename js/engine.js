@@ -254,6 +254,8 @@ G.Match.prototype.step = function () {
   // plan contra las debilidades del rival (informe previo)
   if (dS.ex && dS.ex.dm) tr.press += 0.018 * (t.pass === 0 ? 1.5 : 1);
   if (aS.ex) { if (aS.ex.early && m < 20) tr.press *= 0.3; if (aS.ex.slowcb) tr.behind += 0.022 * G.clamp((ua.spd - ud.spd + 3) / 5, 0.4, 2); if (aS.ex.late && m >= 60) pc *= 1.15; }
+  // otros módulos (ejercicios de la semana, clima...) ajustan transiciones y llegadas
+  if (G.TR_MODS.length) { var mo = { pc: pc }; for (var ti = 0; ti < G.TR_MODS.length; ti++) G.TR_MODS[ti](this, aS, dS, tr, mo); pc = mo.pc; }
   if (rv < tr.press) {
     // presión alta: el que defiende roba arriba ante una salida corta y ataca con el arco cerca
     at = df; df = 1 - at; aS = this.sides[at]; dS = this.sides[df]; ua = u[at]; ud = u[df]; counterChance = 'press'; pc = 1;
@@ -357,8 +359,10 @@ G.Match.prototype.chance = function (at, ua, ud, counter) {
   xg = G.clamp(xg, 0.01, 0.8);
   this.shot(at, shooter, creator, xg, type);
 };
+G.TR_MODS = []; G.XG_MODS = [];
 G.Match.prototype.shot = function (at, shooter, creator, xg, type) {
   var aS = this.sides[at], dS = this.sides[1 - at], m = this.min, sp = G.S.players[shooter.id];
+  for (var xi = 0; xi < G.XG_MODS.length; xi++) xg = G.XG_MODS[xi](this, aS, dS, type, xg);
   var gk = this.gkOf(dS), gp = G.S.players[gk.id];
   var gkv = (gp.a.ref * 2 + gp.a.han + gp.a.one + gp.a.aer) / 5 * this.eff(gk);
   if (gk.pos !== 'POR') gkv = 3; else if (G.gkPosF) gkv *= G.gkPosF(dS.club); // ubicación trabajada con el entrenador de arqueros
