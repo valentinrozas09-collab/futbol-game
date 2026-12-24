@@ -164,6 +164,8 @@ G.mgrDisplayName = function () {
     var box = row.closest('.row');
     box.insertAdjacentHTML('afterend', '<style>#mgc select,#mgc input{color:#0d1a12;background:#fff}#mgc .mute{color:rgba(255,255,255,.78)}</style><details id="mgc" style="margin:10px 0"><summary style="cursor:pointer;font-weight:700">Creá tu entrenador (opcional)</summary><div style="margin-top:10px">' + U.mgrFormHtml(P) + '</div></details>');
     var chosen = function () { var b = document.querySelector('.cc.on'); var c = b && G.S.clubs[+b.dataset.pick]; return c ? [c.c1, c.c2] : null; };
+    var F = U.fromPlayer; U.fromPlayer = null;
+    if (F) { Object.keys(F.prof).forEach(function (k) { P[k] = F.prof[k]; }); row.value = F.name; var d0 = document.getElementById('mgc'); d0.open = true; d0.querySelector('div').innerHTML = U.mgrFormHtml(P); d0.querySelector('summary').insertAdjacentHTML('afterend', '<p class="small" style="margin:6px 0">Venís de tu carrera de jugador: el apodo, la edad y el pasado ya están cargados.</p>'); }
     U.mgrFormBind(P, chosen);
     document.getElementById('cl').addEventListener('click', function () { setTimeout(function () { var a = document.getElementById('mgav'); if (a) a.innerHTML = U.avatar(P.look, 110, chosen()); }, 0); });
     var st = document.getElementById('st'), go = st.onclick;
