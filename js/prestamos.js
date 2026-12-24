@@ -17,7 +17,8 @@
     if (mine && ev && !silent) {
       var d = G.ovr(p) - ev.o0, sh = ev.tg ? ev.min / (ev.tg * 90) : 0;
       G.msg('Secretaría técnica', 'Informe final del préstamo: ' + G.fullname(p), 'En ' + G.esc(to ? to.n : 'su club') + ' jugó el <b>' + Math.round(sh * 100) + '%</b> de los minutos (' + ev.min + '\' en ' + ev.tg + ' partidos del equipo). Su nivel pasó de ' + ev.o0 + ' a <b>' + G.ovr(p) + '</b> (' + (d > 0 ? '+' : '') + d + '). ' +
-        (sh >= 0.6 && d > 0 ? 'El préstamo cumplió su objetivo: vuelve con rodaje y mejor.' : sh < 0.25 ? 'Casi no jugó: el préstamo no le sirvió para crecer.' : 'Un préstamo con altibajos.'), false, { pid: p.id });
+        (sh >= 0.6 && d > 0 ? 'El préstamo cumplió su objetivo: vuelve con rodaje y mejor.' : sh < 0.25 ? 'Casi no jugó: el préstamo no le sirvió para crecer.' : 'Un préstamo con altibajos.') + ' ¿Qué hacemos con él?', true,
+        { pid: p.id, act: 'opt', fn: 'loanend', opts: [['Que se quede en el plantel', 'stay'], ['Volver a cederlo', 'loan'], ['Ponerlo transferible', 'sell']] });
     }
     if (ev) delete p.loanEv; delete p.loanPush;
     return r;
@@ -74,6 +75,13 @@ G.OPTH.loanp = function (m, k) {
   var ok = [], no = [];
   (m.ids || []).forEach(function (id) { var p = S.players[id]; if (!p || !p.loan || p.loan.from !== S.user) return; if (G.rand() < 0.65) { p.loanPush = 1; ok.push(G.pname(p)); } else no.push(G.pname(p)); });
   return { txt: (ok.length ? 'Se comprometieron a darle más minutos a ' + ok.join(', ') + '. ' : '') + (no.length ? 'No hubo respuesta favorable por ' + no.join(', ') + ' (podés repescarlo con el mercado abierto).' : '') };
+};
+G.OPTH.loanend = function (m, k) {
+  var S = G.S, p = S.players[m.pid];
+  if (!p || p.club !== S.user || p.loan) return { err: 'El jugador ya no está en el plantel.' };
+  if (k === 'loan') { p.loanListed = true; p.listed = false; return { txt: 'Queda ofrecido a préstamo: cuando abra el mercado llegarán pedidos de otros clubes.' }; }
+  if (k === 'sell') { p.listed = true; p.loanListed = false; return { txt: 'Queda en la lista de transferibles.' }; }
+  p.listed = false; p.loanListed = false; return { txt: 'Se queda en el plantel.' };
 };
 G.recallLoan = function (p) {
   var S = G.S;
