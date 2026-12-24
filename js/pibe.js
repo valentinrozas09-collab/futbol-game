@@ -7,7 +7,9 @@
       semanas llega la noticia del debut, y cada fin de temporada se cuenta cómo le fue (partidos, goles, si
       creció, si lo convocaron a la Selección). Si rinde puede pasar a un club más grande: si el club guardó un
       porcentaje, cobra su parte. Pasados los 31 años, puede querer volver al club donde nació: llega libre.
-      */
+   3) Despedida. Cuando el pibe se va, se elige cómo despedirlo: en la cancha con la gente (la hinchada lo valora,
+      el plantel se emociona y el pibe se va agradecido: más chance de que algún día vuelva), un saludo en el
+      vestuario o nada (la gente lo toma mal). */
 
 G.PIBE_TIERS = [
   { n: 'un club chico', str: 68, fee: 1 },
@@ -46,10 +48,30 @@ G.pibeList = function () { var S = G.S; S.pibes = S.pibes || []; return S.pibes;
       var s = p.euroSale, tier = G.ovr(p) >= 72 ? 1 : 0;
       G.pibeList().push({ name: G.fullname(p), fn: p.fn, ln: p.ln, pos: p.pos, age: p.age, ovr: G.ovr(p), pa: p.pa, country: s.country, tier: tier, tier0: tier, ovr0: G.ovr(p), pct: s.pct, fee: s.fee,
         from: c.id, fromN: c.n, year: S.year, left: S.day, gp: 0, gl: 0, caps: 0, value: s.fee, hist: [], grat: 0, debut: false, back: false, amb: p.hid.amb });
+      G.pibeFarewell(G.pibeList().length - 1);
     }
     return lv.apply(this, arguments);
   };
 })();
+
+// 3) despedida
+G.pibeFarewell = function (i) {
+  var R = G.pibeList()[i];
+  G.msg('Prensa del club', '¿Cómo despedimos a ' + R.name + '?', '<p>' + G.esc(R.name) + ' se va a ' + G.esc(R.country) + '. La gente quiere saber cómo lo vamos a despedir. Salió del club y es de acá: una buena despedida queda en la memoria (de él y de la hinchada).</p>', false,
+    { act: 'opt', fn: 'pibebye', idx: i, opts: [['Despedida en la cancha, con la gente', 'cancha'], ['Un saludo en el vestuario', 'vest'], ['Sin despedida', 'none']] });
+};
+G.OPTH.pibebye = function (m, k) {
+  var S = G.S, c = S.clubs[S.user], R = G.pibeList()[m.idx]; if (!R) return { err: 'Ya no corresponde.' };
+  if (k === 'cancha') {
+    R.grat = 2; if (G.fansAdd) G.fansAdd(c, 'yth', 3);
+    G.squadOf(c).forEach(function (p) { if (p.age <= 23) p.morale = G.clamp(p.morale + 3, 5, 100); else p.morale = G.clamp(p.morale + 1, 5, 100); });
+    G.news(c.n + ' despidió a ' + R.name + ' en la cancha: vuelta olímpica, aplausos y lágrimas antes de viajar a ' + R.country + '.');
+    return { txt: 'Lo despidieron en la cancha: vuelta, aplausos y lágrimas. La gente valora que el club cuide a los suyos, a los pibes del plantel se les movió algo y ' + R.name + ' se fue agradecido.' };
+  }
+  if (k === 'vest') { R.grat = 1; G.squadOf(c).forEach(function (p) { p.morale = G.clamp(p.morale + 1, 5, 100); }); return { txt: 'Saludo en el vestuario, entre compañeros. Algo íntimo, sin ruido.' }; }
+  R.grat = 0; if (G.fansAdd) G.fansAdd(c, 'yth', -2);
+  return { txt: 'Se fue sin despedida. En la tribuna no cayó bien: es un pibe del club.' };
+};
 
 // 2) seguirlo en Europa: el debut y la temporada
 G.pibeDaily = function () {
