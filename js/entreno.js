@@ -70,14 +70,15 @@ G.dailyTraining = function (c, day) {
   G.squadOf(c).forEach(function (p) {
     p.load = (p.load || 0) * 0.8; // la carga se va disipando día a día
     if (p.inj || code === 'PAR') return;
-    var d = se.cond < 0 ? se.cond * iL : se.cond;
+    var lpF = G.lplanOf ? G.lplanOf(p).load : 1; // plan individual de carga
+    var d = se.cond < 0 ? se.cond * iL * lpF : se.cond;
     p.cond = G.clamp(p.cond + d, 30, 100);
-    p.load += se.load * iL;
+    p.load += se.load * iL * lpF;
     if (code === 'DES') p.morale = Math.min(100, p.morale + 0.6);
     if (code === 'PRE') p.sharp = Math.min(100, p.sharp + 2);
     // riesgo de lesión: crece con la carga de la sesión y con la sobrecarga acumulada
     var over = Math.max(0, p.load - 7);
-    var risk = 0.00024 * se.load * iL * p.hid.inj / 10 * prev * (1 + over * 0.45) * evalF;
+    var risk = 0.00024 * se.load * iL * p.hid.inj / 10 * prev * (1 + over * 0.45) * evalF * (G.loadRiskF ? G.loadRiskF(p) : 1);
     if (risk > 0 && G.rand() < risk) {
       G.injure(p, c);
       if (c.id === S.user && over > 0) G.msg('Cuerpo médico', 'Lesión por sobrecarga: ' + G.fullname(p), G.esc(G.fullname(p)) + ' se lesionó en la sesión de ' + se.n.toLowerCase() + '. Venía con mucha carga acumulada: conviene meter más recuperación.', true, { pid: p.id });
