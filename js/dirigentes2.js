@@ -15,7 +15,7 @@ G.intimWeek = function (c) {
   var cand = sq.sort(function (a, b) { return G.ovr(b) - G.ovr(a); }).slice(0, 8).filter(function (p) { return G.rand() < 0.25 + (p.hid.amb - 10) * 0.03 + (60 - p.morale) / 200; })[0];
   if (!cand) return;
   c.intimD = S.day;
-  var debt = Math.round((cand.wage || 0) * c.arr / 1000) * 1000;
+  var debt = Math.round((cand.contract ? cand.contract.wage : 0) * c.arr / 1000) * 1000;
   G.msg('Abogado del club', 'Carta documento de ' + G.fullname(cand), '<p>' + G.esc(G.fullname(cand)) + ' intimó al club por carta documento: le debemos <b>' + c.arr + ' semanas</b> de sueldo (' + G.money(debt) + '). Si no le pagamos, puede considerarse despedido y quedar <b>libre</b>, sin que cobremos nada.</p>' +
     '<p>Podemos pagarle lo que se le debe (el resto del plantel lo va a ver), ofrecerle un plan de pagos (puede aceptar o no) o dejarlo ir. Tenemos una semana para responder.</p>', true,
     { act: 'opt', fn: 'intim', pid: cand.id, debt: debt, d0: S.day, opts: [['Pagarle lo adeudado (' + G.money(debt) + ')', 'pay'], ['Ofrecerle un plan de pagos', 'plan'], ['Dejarlo ir libre', 'free']] });
@@ -128,3 +128,86 @@ G.OPTH.cash = function (m, k) {
   return { txt: 'Entró el adelanto de la televisión: ' + G.money(m.adv) + '. Durante 20 semanas se descuentan ' + G.money(c.tvAdv.q) + ' por semana.' };
 };
 G.DAILY.push(G.assemblyDaily, G.cashDaily);
+
+/* 4) El dirigente que mete jugadores. Un dirigente con un amigo representante presiona:
+      - Con el mercado abierto (una vez por mercado, a veces): te recomienda fichar a un jugador libre de su amigo,
+        que no es mejor que lo que tenés y pide un sueldo inflado. Ficharlo deja contento al dirigente (sube la
+        confianza de la directiva) pero pagás de más y en el vestuario se habla; probarlo una semana deja decidir
+        según cómo rinda (si no da la talla, el dirigente se molesta un poco); negarse le cae mal.
+      - Durante el torneo (una vez por año, a veces): pide que pongas de titular a un jugador del plantel que es
+        de su representante amigo. Si aceptás, queda la promesa: tiene que ser titular en al menos dos de los
+        próximos tres partidos oficiales; si se cumple, la directiva te respalda; si no, se enoja más que si te
+        hubieras negado. */
+G.dirFriendDaily = function (o) {
+  var S = G.S, c = S.clubs[S.user]; if (!c || S.inbox.some(function (m) { return (m.fn === 'dirsign' || m.fn === 'dirxi') && !m.done; })) return;
+  var who = G.dirName ? G.dirName() : 'Un dirigente';
+  // fichaje recomendado
+  var win = G.windowOpen(), wk = S.year + (o.m <= 3 ? 'a' : 'b');
+  if (win && c.dirSignK !== wk && G.rand() < 0.012) {
+    c.dirSignK = wk;
+    var sq = G.squadOf(c), str = G.clubStrength(c);
+    var all = Object.keys(S.players).map(function (k) { return S.players[k]; }).filter(function (q) { return q && !q.loan && q.age >= 22 && q.age <= 32 && G.ovr(q) >= str - 9 && G.ovr(q) <= str - 2; });
+    var p = all.filter(function (q) { return q.club < 0; }).sort(function () { return G.rand() - 0.5; })[0] ||
+      all.filter(function (q) { return q.club >= 0 && q.club !== c.id && S.clubs[q.club].rep < c.rep && S.clubs[q.club].div !== 2; }).sort(function () { return G.rand() - 0.5; })[0];
+    if (!p) return;
+    var fee = p.club >= 0 ? Math.round(p.value * G.rf(1.25, 1.5) / 10000) * 10000 : 0, from = p.club >= 0 ? S.clubs[p.club] : null;
+    var wage = Math.round(Math.max(500, G.calcWage(p, c.rep)) * G.rf(1.5, 1.9) / 100) * 100;
+    G.msg(who, 'Te recomiendo un jugador', '<p>Míster, soy ' + G.esc(who) + ', de la comisión directiva. Un amigo representa a <a data-p="' + p.id + '">' + G.esc(G.fullname(p)) + '</a> (' + G.POS_NAME[p.pos].toLowerCase() + ', ' + p.age + ' años), ' + (from ? 'que juega en ' + G.esc(from.n) + ' y se puede traer por ' + G.money(fee) : 'que está libre') + '. Le haría muy bien al club.</p><p>Pide ' + G.money(wage) + ' por semana. Si lo fichás, en la directiva no nos vamos a olvidar.</p>', true,
+      { act: 'opt', fn: 'dirsign', pid: p.id, from: from ? from.id : -1, fee: fee, wage: wage, who: who, opts: [['Ficharlo', 'sign'], ['Probarlo una semana', 'trial'], ['No, gracias', 'no']] });
+    return;
+  }
+  // titular recomendado
+  if (!win && o.m >= 4 && o.m <= 10 && c.dirXiY !== S.year && G.rand() < 0.006 && G.leagueGames(c.id) >= 3) {
+    var xi = (c.xi || []).map(function (s) { return s.id; });
+    var q = G.squadOf(c).filter(function (x) { return xi.indexOf(x.id) < 0 && !x.inj && x.age >= 20 && G.available(x); }).sort(function () { return G.rand() - 0.5; })[0];
+    if (!q) return;
+    c.dirXiY = S.year;
+    G.msg(who, 'Un pedido', '<p>Míster, le hablo con confianza. ' + G.esc(G.fullname(q)) + ' es representado por un amigo mío y está buscando club afuera: necesita minutos para que lo vean. ¿Lo podés poner de titular en los próximos partidos?</p><p>Le haría un favor a la directiva.</p>', true,
+      { act: 'opt', fn: 'dirxi', pid: q.id, who: who, opts: [['Le prometo que va a jugar', 'ok'], ['Juega el que esté mejor', 'no']] });
+  }
+};
+G.OPTH.dirsign = function (m, k) {
+  var S = G.S, c = S.clubs[S.user], p = S.players[m.pid];
+  if (!p || p.club !== (m.from == null ? -1 : m.from)) return { err: 'El jugador ya firmó con otro club.' };
+  var sign = function () {
+    if (p.club >= 0) G.sellPlayer(p, c, m.fee); else G.signPlayer(p, c, m.wage, 2, G.ROLES[G.expectedRole(p, c)]);
+    p.contract.wage = m.wage; S.know[p.id] = 100;
+    c.conf = G.clamp(c.conf + 6, 0, 100);
+    G.squadOf(c).forEach(function (q) { if (q !== p && q.contract && q.contract.wage < m.wage && G.ovr(q) >= G.ovr(p)) q.morale = G.clamp(q.morale - 2, 5, 100); });
+    if (G.vestLog) G.vestLog('Llegó ' + G.fullname(p) + ', recomendado por un dirigente. En el vestuario se habla de su sueldo.');
+  };
+  if (k === 'sign') { if (!G.windowOpen()) return { err: 'El mercado ya cerró.' }; sign(); return { txt: 'Fichaste a ' + G.fullname(p) + '. ' + m.who + ' quedó muy agradecido (la confianza de la directiva subió), pero cobra más que otros que juegan mejor y en el vestuario se nota.' }; }
+  if (k === 'trial') {
+    var sq = G.squadOf(c).filter(function (q) { return q.pos === p.pos; }).map(G.ovr).sort(function (a, b) { return b - a; }), ref = sq[1] || sq[0] || 0;
+    if (G.ovr(p) >= ref - 1) { if (!G.windowOpen()) return { err: 'El mercado ya cerró.' }; sign(); c.conf = G.clamp(c.conf - 2, 0, 100); return { txt: 'Lo probaste una semana y anduvo bien: lo fichaste. El dirigente contento, y esta vez con razón.' }; }
+    c.conf = G.clamp(c.conf - 2, 0, 100);
+    return { txt: 'Lo probaste una semana y no da la talla para el plantel. Le dijiste que no; ' + m.who + ' no quedó del todo conforme.' };
+  }
+  c.conf = G.clamp(c.conf - 4, 0, 100);
+  return { txt: 'Le dijiste que no. ' + m.who + ' no lo tomó bien: en la directiva hay uno menos que te banca.' };
+};
+G.OPTH.dirxi = function (m, k) {
+  var S = G.S, c = S.clubs[S.user], p = S.players[m.pid];
+  if (!p || p.club !== S.user) return { txt: 'El jugador ya no está en el club.' };
+  if (k === 'ok') { c.dirXi = { pid: p.id, n: 0, st: 0, who: m.who }; return { txt: 'Le prometiste minutos a ' + G.fullname(p) + ': tiene que ser titular en al menos dos de los próximos tres partidos oficiales.' }; }
+  c.conf = G.clamp(c.conf - 3, 0, 100);
+  return { txt: 'Le dijiste que juega el que esté mejor. ' + m.who + ' entendió, pero no le gustó.' };
+};
+// seguimiento de la promesa
+(function () {
+  var ar = G.applyResult;
+  G.applyResult = function (fx, m) {
+    var r = ar.apply(this, arguments), S = G.S, c = S.clubs[S.user], P = c && c.dirXi;
+    if (!P || fx.comp === 'AMI' || (fx.h !== S.user && fx.a !== S.user)) return r;
+    var side = m.sides[fx.h === S.user ? 0 : 1], started = side.on.concat(side.gone || []).some(function (s) { return s.id === P.pid && (s.on || 0) === 0; });
+    P.n++; if (started) P.st++;
+    if (P.st >= 2 || P.n >= 3) {
+      var p = S.players[P.pid], n = p ? G.fullname(p) : 'el jugador';
+      if (P.st >= 2) { c.conf = G.clamp(c.conf + 5, 0, 100); G.msg(P.who, 'Gracias, míster', '<p>Vi que ' + G.esc(n) + ' está jugando. No me voy a olvidar: en la directiva tenés un amigo.</p>', false); }
+      else { c.conf = G.clamp(c.conf - 6, 0, 100); G.msg(P.who, 'Me fallaste', '<p>Me prometiste que ' + G.esc(n) + ' iba a jugar y no cumpliste. Esto se habla en la directiva.</p>', true); }
+      c.dirXi = null;
+    }
+    return r;
+  };
+})();
+G.DAILY.push(G.dirFriendDaily);

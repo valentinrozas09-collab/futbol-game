@@ -24,7 +24,7 @@ G.labDaily = function (o) {
   var out = core.filter(function (p) { return p && p.job && p.job !== G.JOB_FLEX && !p.loan && G.rand() < (G.JOB_FIXED[p.job] != null ? G.JOB_FIXED[p.job] : 0.3); }).slice(0, 3);
   if (!out.length) return;
   var day = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][wd], opp = S.clubs[fx.h === S.user ? fx.a : fx.h];
-  var cost = out.reduce(function (a, p) { return a + Math.max(10000, Math.round((p.wage || 0) * 0.5 / 1000) * 1000); }, 0);
+  var cost = out.reduce(function (a, p) { return a + Math.max(10000, Math.round((p.contract ? p.contract.wage : 0) * 0.5 / 1000) * 1000); }, 0);
   S.lab[G.labKey(fx)] = { st: 'pend', pids: out.map(function (p) { return p.id; }), day: fx.day, cost: cost };
   G.msg('Ayudante de campo', 'No les dan permiso en el laburo', '<p>El partido con ' + G.esc(opp.n) + ' es el <b>' + day + '</b> y a ' + out.map(function (p) { return '<b>' + G.esc(G.pname(p)) + '</b> (' + G.esc(p.job) + ')'; }).join(', ') +
     ' no les dan permiso en el trabajo.</p><p>Podemos pagarles el día (' + G.money(cost) + ' en total), pedirle al presidente que hable con los patrones (a veces sale, a veces no) o jugar sin ellos. Si no decidimos nada, van a trabajar.</p>', true,
