@@ -144,7 +144,7 @@ G.cjOffers = function () {
 };
 
 /* ---------- pantallas ---------- */
-U.cjWrap = function (h) { document.body.innerHTML = '<style>.start .kv b,.start .kv small,.start .note{color:#0d1a12}.start .kv small{opacity:.7}.start select{max-width:100%}</style><div class="start" style="max-width:640px;margin:0 auto">' + h + '</div>'; window.scrollTo(0, 0); };
+U.cjWrap = function (h) { document.body.innerHTML = '<style>.start .kv div,.start .note,.start .startbox button:not(.pri){background:rgba(0,0,0,.28);color:#fff;border:1px solid rgba(255,255,255,.4)}.start .kv b,.start .kv small,.start .note,.start .note *{color:#fff}.start .kv small{opacity:.8}.start th,.start td{color:#fff}.start th{opacity:.85}.start select{max-width:100%}</style><div class="start" style="max-width:640px;margin:0 auto">' + h + '</div>'; window.scrollTo(0, 0); };
 U.cjHead = function () {
   var C = G.CJ;
   return '<div class="startbox" style="display:flex;gap:12px;align-items:center"><div style="flex:1"><b style="font-size:19px">' + G.esc(C.name) + (C.nick ? ' "' + G.esc(C.nick) + '"' : '') + '</b><div class="small">' + C.age + ' años · ' + G.POS_NAME[C.pos] + ' · ' + G.esc(G.cjClubName(C.cur)) + (C.cur.loan ? ' (a préstamo)' : '') + '</div><div class="small" style="opacity:.85">Nivel ' + Math.round(C.ovr) + ' · ' + C.pjT + ' partido' + (C.pjT === 1 ? '' : 's') + ' · ' + C.goals + ' gol' + (C.goals === 1 ? '' : 'es') + (C.caps ? ' · ' + C.caps + ' con la Selección' : '') + (C.titles.length ? ' · ' + C.titles.length + ' título' + (C.titles.length > 1 ? 's' : '') : '') + '</div></div></div>';
@@ -241,7 +241,7 @@ U.cjEnd = function (why) {
     base.apply(this, arguments);
     var boxes = document.querySelectorAll('.startbox'), nb = [].filter.call(boxes, function (b) { var h = b.querySelector('h3'); return h && /Nueva partida/.test(h.textContent); })[0];
     var html = '<div class="startbox" id="cjbox"><h3>Carrera de jugador <span class="small" style="opacity:.8">(en minutos)</span></h3><p class="small" style="margin-top:0">Del debut en las inferiores al retiro en unos minutos: decisiones, ofertas, Europa y la Selección. Después podés seguir como DT con el mismo personaje.</p><button class="pri" id="cjgo">Jugar una carrera</button></div>';
-    if (nb) nb.insertAdjacentHTML('afterend', html); else document.querySelector('.start').insertAdjacentHTML('beforeend', html);
+    if (nb) nb.insertAdjacentHTML('beforebegin', html); else document.querySelector('.start').insertAdjacentHTML('beforeend', html);
     $('#cjgo').onclick = function () { U.cjStart(); };
   };
 })();
