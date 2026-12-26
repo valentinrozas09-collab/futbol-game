@@ -84,7 +84,7 @@ G.arrearsWeek = function (c) {
     c.arr++;
     var hit = Math.min(4, 1 + c.arr * 0.5) * (c.arrCalm > 0 ? 0.5 : 1);
     if (c.arrCalm > 0) c.arrCalm--;
-    sq.forEach(function (p) { p.morale = G.clamp(p.morale - hit * (p.wage > bill / sq.length * 1.5 ? 1.3 : 1), 5, 100); });
+    sq.forEach(function (p) { p.morale = G.clamp(p.morale - hit * ((p.contract ? p.contract.wage : 0) > bill / sq.length * 1.5 ? 1.3 : 1), 5, 100); });
     if (c.arr === 2) G.msg('Capitán', 'El plantel reclama los sueldos', '<p>Míster, hace semanas que no cobramos. El grupo está caliente y quiere saber qué va a pasar.</p>', true,
       { act: 'opt', fn: 'arr', opts: [['Dar la cara y pedir paciencia', 'face'], ['Presionar a la directiva', 'push'], ['Ponerme del lado de la directiva', 'board']] });
     if (c.arr === 5) {
