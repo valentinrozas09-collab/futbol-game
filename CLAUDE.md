@@ -38,3 +38,16 @@ Reglas:
 - Los puntos que tocan el mismo archivo se hacen uno después del otro, no en paralelo.
 - Los cambios chicos, como un color o un texto, se hacen sin agentes, salvo que el dueño pida lo contrario.
 - Antes de subir a `main` o de actualizar el juego publicado, se le pregunta al dueño.
+
+## Herramientas de Claude Code en este repositorio
+
+| Qué | Dónde | Para qué |
+|---|---|---|
+| Skill `probar-juego` | `.claude/skills/probar-juego/` | Las tres pruebas de siempre: partida nueva hasta un partido en vivo, celular y partida vieja. |
+| Skill `publicar` | `.claude/skills/publicar/` | El protocolo de «Publicar todo». Solo la invoca el dueño. |
+| Agente `probador` | `.claude/agents/probador.md` | Corre las pruebas y devuelve solo resultados y errores. |
+| Agente `revisor` | `.claude/agents/revisor.md` | Revisa cada cambio antes del commit. |
+| Hook de sintaxis | `.claude/hooks/sintaxis.js` | Después de editar un `.js`, corre `node --check` y avisa si quedó un error. |
+| Hook de autoría | `.claude/hooks/autoria.js` | Frena un commit que no cumpla la regla de autoría de arriba. |
+
+La carpeta `.claude/` es solo para trabajar: no va al juego publicado.
