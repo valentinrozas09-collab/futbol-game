@@ -13,9 +13,8 @@ Rutas relativas a la raíz del repositorio. **[V]** = leído en el código. **[D
 7. **`S.clubs` es un array indexado por id; `S.players` y `S.staff` son objetos** (usar `Object.keys/values`).
 8. Todo texto en HTML pasa por `G.esc`; `m.body` y `U.toast` se insertan como HTML.
 
-### Errores conocidos sin corregir (los decide el dueño; no tocarlos sin preguntar) [V lectura; efecto D]
-- `js/ascensovida.js:44` y `:48` usan `p.wage || 0`: la mediana da 0 y `0 <= 0` es siempre verdadero, así que el factor "sueldo bajo" vale siempre 1.
-- `js/dirigentes.js:87` usa `p.wage > ...`: siempre falso, el multiplicador 1.3 nunca se aplica.
+### Errores de este tipo ya corregidos
+- `js/ascensovida.js` (`G.jobSync`) y `js/dirigentes.js` (`G.arrearsWeek`) leían `p.wage`: corregido en diciembre de 2026 para que lean `p.contract.wage`.
 
 ## 1. Estado `G.S`
 
