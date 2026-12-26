@@ -34,6 +34,7 @@ correr(async (errs, lanzar) => {
     const pg = await b.newPage({ viewport: { width: 1280, height: 900 } }); escuchar(pg, errs);
     await pg.goto(urlJuego()); await pg.waitForSelector('[data-pick]');
     await pg.evaluate(j => G.U.load(j), guardado.json);
+    if (await pg.evaluate(() => !(G.S && G.S.user >= 0))) throw new Error('La versión actual rechazó la partida vieja por formato (aviso G.OLD_FMT_MSG). Es lo esperado si fue creada antes del commit f0d4cff (17/12/2026), cuando cambió el formato: probá con un commit más nuevo.');
     await pg.waitForSelector('#go', { timeout: 10000 }).catch(() => errs.push('La versión actual no abrió la partida vieja.'));
     await pg.screenshot({ path: out + '/1_partida_vieja_abierta.png' });
     for (const v of ['plantel', 'tactica', 'calendario', 'torneos', 'fichajes', 'finanzas', 'club', 'inicio']) { await pg.evaluate(v => G.U.go(v), v); await pg.waitForTimeout(150); }
