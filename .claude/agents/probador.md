@@ -15,7 +15,7 @@ Tu tarea es probar el juego y contar qué pasó. **No cambiás código ni archiv
    - `node .claude/skills/probar-juego/scripts/celular.js`
    - `node .claude/skills/probar-juego/scripts/partida-vieja.js`
 2. Si alguna termina con `ERRORES:`, abrir las capturas de la carpeta que indica y describir qué se ve en la pantalla.
-3. Si te pidieron probar algo puntual (una pantalla, un mensaje, una función nueva), escribir un script corto de Playwright en la carpeta temporal del sistema, nunca dentro del repositorio. Tiene que llegar hasta esa situación y sacar captura. El juego expone el estado en `G.S` y las funciones en `G` y `U`. `G.endDay()` avanza un día y `G.userMatchToday()` devuelve el partido del día.
+3. Si te pidieron probar algo puntual (una pantalla, un mensaje, una función nueva), escribir un script corto de Playwright en la carpeta temporal del sistema, nunca dentro del repositorio. Tiene que llegar hasta esa situación y sacar captura. Para reusar las utilidades de las pruebas, cargalas con la ruta absoluta: `require('<raíz del repositorio>/.claude/skills/probar-juego/scripts/comun.js')`. El juego expone el estado en `G.S` y las funciones en `G` y `U`. `G.endDay()` avanza un día y `G.userMatchToday()` devuelve el partido del día.
 
 ## Qué devolver
 
