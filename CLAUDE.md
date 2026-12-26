@@ -60,6 +60,9 @@ Reglas:
 |---|---|---|
 | Skill `probar-juego` | `.claude/skills/probar-juego/` | Las tres pruebas de siempre: partida nueva hasta un partido en vivo, celular y partida vieja. |
 | Skill `publicar` | `.claude/skills/publicar/` | El protocolo de «Publicar todo». Solo la invoca el dueño, escribiendo `/publicar`. |
+| Skill `mapa-del-juego` | `.claude/skills/mapa-del-juego/` | Guía del código: trampas, modelo de datos, funciones clave, orden de carga y envoltorios. Claude la lee antes de programar. |
+| Skill `nueva-funcion` | `.claude/skills/nueva-funcion/` | Pasos para agregar algo al juego, con recetas para probar lo que tarda meses en aparecer. |
+| Skill `partidas-guardadas` | `.claude/skills/partidas-guardadas/` | Reglas para no romper las partidas de los jugadores. |
 | Agente `probador` | `.claude/agents/probador.md` | Corre las pruebas y devuelve solo resultados y errores. |
 | Agente `revisor` | `.claude/agents/revisor.md` | Revisa cada cambio antes del commit. |
 | Hook de sintaxis | `.claude/hooks/sintaxis.js` | Después de editar un `.js`, lo revisa como lo lee el navegador y avisa si quedó un error de sintaxis. |
