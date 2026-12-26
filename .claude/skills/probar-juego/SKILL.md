@@ -1,6 +1,6 @@
 ---
 name: probar-juego
-description: Prueba Fubol Manager en el navegador después de un cambio de código: partida nueva hasta la fecha 1 con un partido en vivo, recorrido en tamaño celular y apertura de una partida vieja. Usala después de cada cambio, antes de cada commit, o cuando el dueño pida "probá el juego".
+description: "Prueba Fubol Manager en el navegador después de un cambio de código: partida nueva hasta la fecha 1 con un partido en vivo, recorrido en tamaño celular y apertura de una partida vieja. Usala después de cada cambio, antes de cada commit, o cuando el dueño pida \"probá el juego\"."
 ---
 
 # Probar el juego

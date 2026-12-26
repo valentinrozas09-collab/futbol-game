@@ -1,6 +1,7 @@
 ---
 name: partidas-guardadas
-description: Reglas para que un cambio en Fubol Manager no rompa las partidas guardadas de los jugadores (qué se guarda, cómo se migra, valores por defecto, qué no puede ir en G.S). Usala siempre que un cambio agregue, cambie o borre datos en G.S, en un jugador o en un club, o toque G.ATTRS, G.migrate, G.pack o las listas de clubes.
+description: "Reglas para que un cambio en Fubol Manager no rompa las partidas guardadas de los jugadores (qué se guarda, cómo se migra, valores por defecto, qué no puede ir en G.S). Usala siempre que un cambio agregue, cambie o borre datos en G.S, en un jugador o en un club, o toque G.ATTRS, G.migrate, G.pack o las listas de clubes."
+user-invocable: false
 ---
 
 # Partidas guardadas
@@ -15,7 +16,7 @@ Un jugador que pierde su partida no tiene cómo recuperarla, sobre todo en el ce
 
 - Se guarda **todo `G.S`** como JSON (`G.pack`, en `js/ui.js`), comprimido en `localStorage`. Es automático al terminar cada «Continuar», después de un partido en vivo y en algunas acciones más.
 - Al abrir, `U.load` llama a `G.migrate` (`js/staff.js`). Las migraciones no tienen número de versión: cada una corre **si falta un campo**.
-- Solo se rechaza una partida si `S.fmt < G.FMT` (hoy 2). Las anteriores al 17/12/2026 (commit `f0d4cff`) se rechazan **a propósito**, con un aviso al jugador.
+- Solo se rechaza una partida si `!S.fmt || S.fmt < G.FMT` (hoy `G.FMT` es 2): sin `fmt` también se rechaza. Las anteriores al 17/12/2026 (commit `f0d4cff`) se rechazan **a propósito**, con un aviso al jugador.
 
 ## Reglas al programar
 

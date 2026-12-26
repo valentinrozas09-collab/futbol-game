@@ -9,7 +9,7 @@ Leer el sistema que se va a tocar y buscar si ya existe un gancho (`G.DAILY`, `G
 ## 1. Estructura del archivo
 - Script clásico: sin `import` ni IIFE global. Todo cuelga de `G` (lógica y datos) y `U` (pantallas), así que los nombres llevan prefijo (`pibeX`, `cjX`, `mgrX`).
 - Cabecera en comentario con las reglas en castellano, numeradas, con probabilidades y topes en palabras (`pibe.js:1-11`, `dirigentes2.js:1-7`).
-- Constantes en `G.MAYUSCULAS`: `G.PIBE_TIERS = [...]` (`pibe.js:13`), `G.BUS` (`ascenso2.js:168`).
+- Constantes en `G.MAYUSCULAS`: `G.PIBE_TIERS = [...]` (`pibe.js:14`), `G.BUS` (`ascenso2.js:168`).
 - IIFE solo para envolver una función existente (sección 5).
 - El estado se lee al entrar en cada función, nunca al cargar el archivo (todavía no hay partida):
   `var S = G.S, c = S.user >= 0 ? S.clubs[S.user] : null;` (`ascenso2.js:10`).
@@ -29,7 +29,7 @@ El orden importa porque lo que se envuelve o extiende tiene que existir ya:
 |---|---|---|
 | `G.DAILY` | `f(o)`, con `o = G.dateOf(S.day)` (`o.m`, `o.d`, `o.wd`) | cada día, solo si `S.user >= 0` |
 | `G.WEEKLY` | `f(c)`, club del usuario | lunes |
-| `G.SEASON_END` | `f()` | dentro de `G.endSeason`: antes de contratos, edad y retiros, y antes de `S.year++` |
+| `G.SEASON_END` | `f()` | dentro de `G.endSeason`: antes de contratos, edad y retiros, y antes de `S.year++` (los juveniles de inferiores ya cumplieron años) |
 
 ```js
 G.DAILY = G.DAILY || []; G.DAILY.push(G.pibeDaily);            // pibe.js:147
@@ -86,7 +86,7 @@ G.OPTH.bus = function (m, k) { ...; return { txt: 'Lo que pasó.' }; };  // asce
 - Nada de funciones ni referencias a objetos dentro de `S`.
 
 ## 7. UI
-- Caja: `'<div class="box" style="margin-top:14px"><h3>Tu cancha</h3>…'` (`ascenso2.js:148`), insertada antes de la caja "Renunciar", con respaldo al final de `#view` (`pibe.js:142-144`).
+- Caja: `'<div class="box" style="margin-top:14px"><h3>Tu cancha</h3>…'` (`ascenso2.js:147`), insertada antes de la caja "Renunciar", con respaldo al final de `#view` (`pibe.js:142-144`).
 - Clics: atributo propio con prefijo único y enlace después de insertar:
   `v.querySelectorAll('[data-pt2]').forEach(function (b) { b.onclick = function () { U.toast(G.pitchAct(b.dataset.pt2)); U.render(); }; });` (`ascenso2.js:158`).
   La lógica va en `G.algoAct(k)` y devuelve el texto del aviso. Si cambia estado fuera de una respuesta de mensaje, revisar que se guarde (`U.save(true)`, `entrenador.js:172`).

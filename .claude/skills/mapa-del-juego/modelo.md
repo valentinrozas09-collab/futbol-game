@@ -23,7 +23,7 @@ Se crea en `G.newWorld` (gen.js:147-175). Globales: `G` (core.js:2), `G.U` (ui.j
 
 | Campo | Contenido |
 |---|---|
-| `v`, `fmt` | versión y formato (`G.FMT = 2`, liga.js:21). Sin `fmt` la partida no se migra (staff.js:207) |
+| `v`, `fmt` | versión y formato (`G.FMT = 2`, liga.js:21). Sin `fmt` (o con `fmt < G.FMT`) la partida se **rechaza** al abrirla (staff.js:209) |
 | `day`, `year` | día (entero) y año de temporada (arranca en 2026) |
 | `user` | id del club del usuario; -1 antes de elegir |
 | `manager` | `{name, hist[], trophies[]}` |
@@ -33,7 +33,7 @@ Se crea en `G.newWorld` (gen.js:147-175). Globales: `G` (core.js:2), `G.U` (ui.j
 | `fixtures` | array; `id` = índice (`G.addFx`, liga.js:89). Se vacía cada temporada (liga.js:171) |
 | `inbox`, `msgId` | mensajes, el más nuevo primero, máx. 150 |
 | `news` | `[{day,t}]`, máx. 60 |
-| `history` | un registro por temporada, el más nuevo primero (world.js:560, 586) |
+| `history` | un registro por temporada, el más nuevo primero (world.js:560, 585) |
 | `know` | `{pid: 0-100}` conocimiento de ojeo |
 | `scouts`, `neg`, `pending` | ojeadores, negociaciones en curso, acuerdos pendientes de contrato |
 | `comps`, `lastResults` | inicializados en `newWorld`; no verifiqué su uso |
@@ -50,7 +50,7 @@ Muchos módulos agregan campos propios (`S.lab`, `S.bus`, `S.pibes`, `S.acad`, `
 - `G.seasonLabel(y)` = `String(y)` (liga.js:25). Libro de pases: meses 1, 2 y 7 (world.js:539, `G.windowOpen()`).
 
 ### Guardado
-`G.pack` (ui.js:54-59) es JSON: **redondea todo no entero a 2 decimales** y guarda `p.a` (objetos con `hid`) como array en el orden de `G.ATTRS`; `G.unpack` (ui.js:61) lo revierte. No guardar funciones ni referencias a objetos, solo ids. [D] Un atributo nuevo debe ir **al final** de `G.ATTRS`; insertarlo en el medio corre los valores guardados.
+`G.pack` (ui.js:54-59) es JSON: **redondea todo no entero a 2 decimales** y guarda `p.a` (objetos con `hid`) como array en el orden de `G.ATTRS`; `G.unpack` (ui.js:61) lo revierte, pero **solo en `S.players`** (los juveniles de `S.acad` los rearma `G.acadMigrate`, cantera.js:145). No guardar funciones ni referencias a objetos, solo ids. [D] Un atributo nuevo debe ir **al final** de `G.ATTRS` (insertarlo en el medio corre los valores guardados) y en las partidas viejas vuelve en 0: hay que darle valor en la migración (ver skill `partidas-guardadas`).
 
 ## 2. Jugador
 
@@ -105,7 +105,7 @@ G.signPlayer(p, c, wage, years, G.ROLES[G.expectedRole(p, c)]);  // omitir si es
 
 `G.newClub` (gen.js:75-87) más lo que agregan otros:
 - Identidad: `id, n, ab, c1, c2, c3?, city, kit?` (`kit` = liso|franjas|banda|faja|mitades|v; lo pone `nombres.js` vía `applyNamesToSave`, intl.js:386-399).
-- Categoría: `div` (0 Primera, 1 Nacional, 2 extranjeros, 3 B Metro, 4 Federal A, >=5 pozo no simulado [D por world.js:425]), `zone`, `lg`, `reg?`, `nat?`/`country?` (extranjeros).
+- Categoría: `div` (0 Primera, 1 Nacional, 2 extranjeros, 3 B Metro, 4 Federal A, >=5 pozo no simulado [D por world.js:322 y :438]), `zone`, `lg`, `reg?`, `nat?`/`country?` (extranjeros).
 - `rep` (0-100), `stadium` (**string**), `cap`, `ticket`, `facil`, `youth` (3-20).
 - Plantel: `squad` (array de **ids**), `loanOut`, `xi` (`[{id,pos,x,y}]`), `bench` (ids), `captain`, `pk`, `fkt`.
 - Juego: `tactic` (`G.defaultTactic`, core.js:115), `fam` (`{formación: 0-100}`), `train {focus,int}`, `wk`, `planOv`.
@@ -129,7 +129,7 @@ Mover plata con `G.income(c,cat,v)` / `G.expense(c,cat,v)` (world.js:288-289), n
 | `G.news(t)` world.js:375 | Noticia con texto plano (se escapa al dibujar) |
 | `G.fullname(p)` / `G.pname(p)` gen.js:63-64 | "Nombre Apellido" / "N. Apellido". Sin escapar |
 | `G.esc(s)` core.js:21 | Escapa `& < > " '` |
-| `G.money(v)` core.js:24 | "$1,2 M" con punto decimal: `$1.2 M`, `$350 mil` |
+| `G.money(v)` core.js:24 | Formato con punto decimal: `$1.2 M`, `$350 mil` |
 | Azar core.js:4-20 | `G.rand()` [0,1) con semilla `G.seed`; `G.ri(a,b)` entero inclusivo; `G.rf`, `G.pick`, `G.wpick(items,pesoFn)`, `G.gauss`, `G.shuffle` (muta), `G.clamp` |
 
 ### Mensajes con opciones (hinchada.js:83-93)
@@ -142,7 +142,7 @@ G.OPTH.clave = function (m, k) { ...; return { txt: 'Resultado' }; /* o { err: '
 - `{err}`: el mensaje **no** queda resuelto. `{txt}` o nada: `m.done=true`, `m.result = txt || 'Hecho.'`. `m.result` se muestra escapado.
 - El manejador debe revalidar (el jugador pudo irse, el partido pudo jugarse).
 - `G.OPTH = {}` se define en hinchada.js:85: un archivo que cargue antes en `index.html` no puede registrar manejadores.
-- Otros `act`: aioffer, loanoffer, negotiate, pretemp, career, vest, rebid (ui.js:316-322).
+- Otros `act`: aioffer, loanoffer, negotiate, pretemp, career, vest, rebid (ui.js:316-323).
 
 ### Partidos
 - `G.userMatchToday()` world.js:481: primer fixture **sin jugar** del usuario con `day === S.day`, o `undefined`. Incluye amistosos.
@@ -173,12 +173,12 @@ G.OPTH.clave = function (m, k) { ...; return { txt: 'Resultado' }; /* o { err: '
 
 ### Fin de temporada (`G.endSeason`, world.js:559-653)
 1. `Y = S.year`; premios, evaluación, ascensos y descensos, `history.unshift`, mensaje de balance, contrato del DT.
-2. Vuelven préstamos, `staffSeasonEnd`.
+2. `G.natSeasonEnd` y `G.acadSeasonEnd` (world.js:586-587): este último **ya hace cumplir años a los juveniles de inferiores** y sube al plantel a los de 19. Después vuelven préstamos y `staffSeasonEnd`.
 3. **`SEASON_END` (world.js:601)**. En ese momento:
    - `S.year` = **año que termina** (`Y`); el nuevo es `S.year + 1`.
    - `S.day` = 22/12/`Y`.
-   - `p.age`, `contract.years`, `p.st` **sin actualizar**; no hubo retiros ni salidas por contrato.
-   - Las categorías (`c.div`, `c.zone`) **ya son las nuevas** (`applyMoves`, :585).
+   - `p.age`, `contract.years`, `p.st` de los jugadores del plantel **sin actualizar** (los de inferiores ya cumplieron años); no hubo retiros ni salidas por contrato.
+   - Las categorías (`c.div`, `c.zone`) **ya son las nuevas** (`applyMoves`, :583).
    - Fixtures y tablas son todavía los viejos.
 4. Renovaciones de la máquina, edad +1, retiros, `contract.years--` (libera a los que llegan a 0), cantera, libres, presupuestos.
 5. **`S.year++` (world.js:646)**, `S.day = dayNum(S.year,1,2) - 1` (1/1), `setupSeason()`, mensajes de objetivos y pretemporada.
@@ -190,7 +190,7 @@ G.OPTH.clave = function (m, k) { ...; return { txt: 'Resultado' }; /* o { err: '
 - `U.go(v)` (ui.js:218): `U.view=v`, hash, `U.render()`, scroll arriba.
 - `U.render()` (ui.js:176-192): cabecera, pestañas, llama a la vista (`vInicio, vPlantel, vTactica, vEntreno, vAgenda, vVestuario, vCal, vTorneos, vFichajes, vCantera, vStaff, vFin, vClub`) y `U.bindLinks($('#view'))`. Si `S.sacked`, `U.sackedView()`.
 - Cada vista reescribe `#view` con `innerHTML` y después asigna `onclick`. Cajas: `<div class="box"><h3>Título</h3>...</div>`.
-- `$` es un alias **local** de `querySelector` (ui.js:3).
+- `$` es un alias **global** de `querySelector` (ui.js:3), usado en muchos archivos: no redefinirlo.
 
 ### Agregar una caja envolviendo una vista (ascenso2.js:144-160, pibe.js:130-146)
 ```js
@@ -210,7 +210,7 @@ U.miBox = function (c) { return '<div class="box" style="margin-top:14px"><h3>T�
 
 ### Clics
 - Globales vía `U.bindLinks(root)` (ui.js:219): `data-p="idJugador"` (ficha), `data-c="idClub"` (club), `data-go="vista"`. Llamarlo tras insertar HTML fuera de `render`.
-- Propios: un atributo `data-xxx` único y `onclick` manual; `dataset` devuelve strings (usar `+`). Elegir un nombre que no choque (`data-a, data-m, data-h, data-t, data-r, data-pt, data-pt2, data-fx, data-ld` ya se usan).
+- Propios: un atributo `data-xxx` único y `onclick` manual; `dataset` devuelve strings (usar `+`). Elegir un nombre que no choque: hay unos 70 `data-` en uso (por ejemplo `data-a`, `data-m`, `data-s`, `data-pt`, `data-pick`, `data-bv`). Buscalo con grep antes (`grep -rho "data-[a-z0-9]*" js | sort -u`).
 
 ### Avisos y modales
 - `U.toast(html, ms)` (ui.js:44): 2600 ms por defecto; inserta HTML.

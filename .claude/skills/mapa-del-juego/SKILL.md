@@ -16,7 +16,7 @@ Leelas siempre, aunque no abras el resto.
 2. **Nombre:** `p.fn` (nombre) y `p.ln` (apellido). Para mostrar, `G.fullname(p)` o `G.pname(p)`, y dentro de HTML siempre con `G.esc(...)`.
 3. **Nacionalidad:** códigos de `G.NATS` (`'ARG'`, `'URU'`, `'BRA'`…), nunca el nombre del país.
 4. **`G.newPlayer` no agrega el jugador al mundo:** después hay que hacer `S.players[p.id] = p`. Y `G.signPlayer` no lo saca del club anterior: antes va `G.releasePlayer(p)`.
-5. **Fin de temporada:** cuando corre `G.SEASON_END`, `S.year` todavía es el año que termina y `S.day` es el 22/12. Edades, contratos y estadísticas todavía no se actualizaron, pero las categorías (`c.div`) ya son las nuevas.
+5. **Fin de temporada:** cuando corre `G.SEASON_END`, `S.year` todavía es el año que termina y `S.day` es el 22/12. Edades, contratos y estadísticas del plantel todavía no se actualizaron (los juveniles de inferiores sí cumplieron años), pero las categorías (`c.div`) ya son las nuevas.
 6. **`S.clubs` es un array** (`clubs[id]`); **`S.players` y `S.staff` son objetos** (`Object.values`).
 7. **No hay `p.ovr` ni `c.bud`:** la valoración es `G.ovr(p)` (en pantalla, `G.ovrShown(p)` por el ojeo) y el tope salarial es `c.wBud`.
 8. **Plata:** `G.income(c, cat, v)` y `G.expense(c, cat, v)`, no tocar `c.bal` a mano.

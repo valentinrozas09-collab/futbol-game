@@ -53,7 +53,7 @@ No hay números de versión por migración: cada una se activa mirando si falta 
 | 213 | siempre | `G.staffMigrate` (js/cuerpo.js:42-47): `per` en cada empleado, `S.deleg`, puestos nuevos (`initStaff`) |
 | 214 | sin `S.conm` | `G.migrateConm` (js/intl.js:339-353): clubes extranjeros y su staff y presupuesto, cancela partidos `INT` pendientes, borra `S.intl`, crea `S.conm` |
 | 216 | `dates.PNfin >= dates.RED[0]` y sin final jugada o programada | Adelanta `PNfin` y pone `redFinalLoser = null` |
-| 217 | siempre | `G.applyNamesToSave` (js/intl.js:386-400): **sobrescribe** nombre, sigla, colores, camiseta, ciudad y estadio de los clubes desde los datos actuales; luego nombres de jugadores (`S.nameMap`, :409) |
+| 217 | siempre | `G.applyNamesToSave` (js/intl.js:386-400): **sobrescribe** nombre, sigla, colores, camiseta, ciudad y estadio de los clubes desde los datos actuales; luego nombres de jugadores (`S.nameMap`, :412) |
 | 218 | por club | `loanOut = []`, `staff = {}` |
 | 220 | `obj === 'Pelear arriba en la tabla anual'` | Cambia `obj` y `objPos` al objetivo nuevo |
 | 222 | sin `S.nat`, con `user >= 0` y `champs` | `G.natMigrate` (js/titulos.js:136-141): `S.nat`, `S.natHist` |
