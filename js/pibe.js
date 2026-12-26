@@ -106,7 +106,7 @@ G.pibeSeason = function () {
       line += ' · ' + moved;
     }
     R.hist.push(line);
-    if (uc && uc.id === R.from) G.msg('Prensa', 'Cómo le fue a ' + R.name + ' en Europa', '<p>' + G.esc(line) + '.</p>', !!(moved && R.pct));
+    if (uc && uc.id === R.from) G.msg('Prensa', 'Cómo le fue a ' + R.name + ' en Europa', '<p>' + G.esc(line) + (/\.$/.test(line) ? '' : '.') + '</p>', !!(moved && R.pct));
     // la vuelta al club donde nació
     if (R.age >= 31 && uc && uc.id === R.from && !R.offered && G.rand() < 0.25 + R.grat * 0.2) {
       R.offered = true;
