@@ -1,9 +1,9 @@
 // Prueba básica: partida nueva -> avanzar hasta la fecha 1 -> partido en vivo completo -> informe.
 // Uso: node partida.js [carpeta-de-capturas] [id-de-club]
-const { playwright, carpeta, urlJuego, escuchar, cerrar } = require('./comun');
-(async () => {
-  const out = carpeta('partida'), club = process.argv[3] || '0', errs = [];
-  const b = await playwright.chromium.launch(), pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
+const { carpeta, urlJuego, escuchar, correr } = require('./comun');
+correr(async (errs, lanzar) => {
+  const out = carpeta('partida'), club = process.argv[3] || '0';
+  const b = await lanzar(), pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
   escuchar(pg, errs);
   const shot = n => pg.screenshot({ path: out + '/' + n + '.png' });
   await pg.goto(urlJuego()); await pg.waitForSelector('[data-pick]'); await shot('0_inicio');
@@ -27,5 +27,5 @@ const { playwright, carpeta, urlJuego, escuchar, cerrar } = require('./comun');
     if (await pg.$('#fin')) await pg.click('#fin'); await pg.waitForTimeout(400); await shot('5_informe');
   }
   const st = await pg.evaluate(() => ({ fecha: G.fmtDate(G.S.day, true), jugados: G.S.fixtures.filter(f => f.done && (f.h === G.S.user || f.a === G.S.user)).length }));
-  await b.close(); cerrar(errs, 'Estado: ' + JSON.stringify(st) + '\nCapturas: ' + out);
-})();
+  await b.close(); return 'Estado: ' + JSON.stringify(st) + '\nCapturas: ' + out;
+});

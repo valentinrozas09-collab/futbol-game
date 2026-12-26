@@ -1,9 +1,9 @@
 // Recorre todas las pantallas con un iPhone emulado, juega un partido y avisa si algo se sale del ancho de la pantalla.
 // Uso: node celular.js [carpeta-de-capturas]
-const { playwright, carpeta, urlJuego, escuchar, cerrar } = require('./comun');
-(async () => {
-  const out = carpeta('celular'), errs = [], desbordes = [];
-  const b = await playwright.chromium.launch(), ctx = await b.newContext({ ...playwright.devices['iPhone 13'], deviceScaleFactor: 1 }), pg = await ctx.newPage();
+const { playwright, carpeta, urlJuego, escuchar, correr } = require('./comun');
+correr(async (errs, lanzar) => {
+  const out = carpeta('celular'), desbordes = [];
+  const b = await lanzar(), ctx = await b.newContext({ ...playwright.devices['iPhone 13'], deviceScaleFactor: 1 }), pg = await ctx.newPage();
   escuchar(pg, errs);
   const shot = async (n, full) => {
     await pg.screenshot({ path: out + '/' + n + '.png', fullPage: !!full });
@@ -24,5 +24,5 @@ const { playwright, carpeta, urlJuego, escuchar, cerrar } = require('./comun');
     await shot('5_final', 1); if (await pg.$('#fin')) await pg.click('#fin'); await pg.waitForTimeout(400); await shot('6_informe');
   } else errs.push('No se llegó a un partido en 40 pasos de «Continuar».');
   await b.close();
-  cerrar(errs, (desbordes.length ? 'Se sale del ancho del celular:\n- ' + desbordes.join('\n- ') : 'Nada se sale del ancho del celular.') + '\nCapturas: ' + out);
-})();
+  return (desbordes.length ? 'Se sale del ancho del celular:\n- ' + desbordes.join('\n- ') : 'Nada se sale del ancho del celular.') + '\nCapturas: ' + out;
+});
