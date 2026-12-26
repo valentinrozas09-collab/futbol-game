@@ -44,7 +44,7 @@ Reglas:
 | Qué | Dónde | Para qué |
 |---|---|---|
 | Skill `probar-juego` | `.claude/skills/probar-juego/` | Las tres pruebas de siempre: partida nueva hasta un partido en vivo, celular y partida vieja. |
-| Skill `publicar` | `.claude/skills/publicar/` | El protocolo de «Publicar todo». Solo la invoca el dueño. |
+| Skill `publicar` | `.claude/skills/publicar/` | El protocolo de «Publicar todo». Solo la invoca el dueño, escribiendo `/publicar`. |
 | Agente `probador` | `.claude/agents/probador.md` | Corre las pruebas y devuelve solo resultados y errores. |
 | Agente `revisor` | `.claude/agents/revisor.md` | Revisa cada cambio antes del commit. |
 | Hook de sintaxis | `.claude/hooks/sintaxis.js` | Después de editar un `.js`, corre `node --check` y avisa si quedó un error. |
