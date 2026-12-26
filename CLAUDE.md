@@ -33,6 +33,21 @@ El asistente principal:
 - hace un commit por cada punto, con la autoría indicada más arriba;
 - al final le da al dueño el resumen: qué se arregló, qué no se pudo y qué queda para que decida él.
 
+### Qué modelo usa cada agente
+
+Se elige el modelo según lo que pide la tarea: rapidez y costo para lo mecánico, más capacidad para lo que requiere criterio.
+
+| Agente | Modelo | Por qué |
+|---|---|---|
+| Lector: inventarios y búsquedas (listar archivos, encontrar dónde se usa algo) | **Haiku** | Tarea mecánica: rápido y barato. |
+| Lector: explicar cómo funciona una parte | **Sonnet** | Hay que entender la lógica, no solo encontrarla. |
+| Programadores | **Sonnet** | Buen equilibrio para cambios acotados. **Opus** si el punto es complejo o toca el motor del partido, el guardado o varias partes a la vez. |
+| Probador | **Haiku** | Corre las pruebas y resume: no necesita más. |
+| Revisor | **Opus** | Es el último control antes del commit: tiene que encontrar lo que a los demás se les pasó. |
+| Asistente principal | El de la sesión | Coordina, decide y le explica al dueño. |
+
+Si un agente con Haiku devuelve algo dudoso o incompleto, se repite con Sonnet en lugar de adivinar.
+
 Reglas:
 
 - Los puntos que tocan el mismo archivo se hacen uno después del otro, no en paralelo.
