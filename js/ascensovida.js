@@ -41,11 +41,12 @@ G.jobSync = function () {
   S.clubs.forEach(function (c) {
     var sq = G.squadOf(c);
     if (!G.isAscClub(c)) { sq.forEach(function (p) { if (p.job) { delete p.job; } delete p.jobC; }); return; }
-    var ws = sq.map(function (p) { return p.wage || 0; }).sort(function (x, y) { return x - y; }), med = ws[Math.floor(ws.length / 2)] || 0;
+    var wg = function (p) { return p.contract ? p.contract.wage || 0 : 0; }; // sueldo semanal del jugador
+    var ws = sq.map(wg).sort(function (x, y) { return x - y; }), med = ws[Math.floor(ws.length / 2)] || 0;
     sq.forEach(function (p) {
       if (p.jobC === c.id || p.loan) return;
       p.jobC = c.id;
-      var pr = (c.div === 4 ? 0.4 : 0.22) * (p.age >= 20 ? 1 : 0.3) * ((p.wage || 0) <= med * 1.1 ? 1 : 0.25);
+      var pr = (c.div === 4 ? 0.4 : 0.22) * (p.age >= 20 ? 1 : 0.3) * (wg(p) <= med * 1.1 ? 1 : 0.25);
       if (G.rand() < pr) p.job = G.pick(G.JOBS); else delete p.job;
     });
   });
