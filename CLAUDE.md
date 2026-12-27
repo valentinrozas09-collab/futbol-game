@@ -65,6 +65,7 @@ Reglas:
 | Skill `partidas-guardadas` | `.claude/skills/partidas-guardadas/` | Reglas para no romper las partidas de los jugadores. |
 | Agente `probador` | `.claude/agents/probador.md` | Corre las pruebas y devuelve solo resultados y errores. |
 | Agente `revisor` | `.claude/agents/revisor.md` | Revisa cada cambio antes del commit. |
+| Agente `opencode` | `.claude/agents/opencode.md` | Le pasa una tarea a OpenCode (modelos gratuitos) y devuelve su respuesta sin verificar. Para lecturas y segundas opiniones; código solo en un worktree aparte. El código que se le pasa va a los servidores de OpenCode. |
 | Hook de sintaxis | `.claude/hooks/sintaxis.js` | Después de editar un `.js`, lo revisa como lo lee el navegador y avisa si quedó un error de sintaxis. |
 | Hook de autoría | `.claude/hooks/autoria.js` | Frena un commit que no cumpla la regla de autoría de arriba. |
 
