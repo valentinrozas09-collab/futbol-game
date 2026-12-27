@@ -48,6 +48,27 @@ Se elige el modelo según lo que pide la tarea: rapidez y costo para lo mecánic
 
 Si un agente con Haiku devuelve algo dudoso o incompleto, se repite con Sonnet en lugar de adivinar.
 
+### OpenCode como ayudante extra
+
+El agente `opencode` usa modelos gratuitos de OpenCode. Suma una segunda mirada, pero no reemplaza a ningún agente de Claude.
+
+| Momento | Qué se le pide |
+|---|---|
+| Antes de programar | Una segunda lectura de la parte a tocar, en paralelo con el lector. |
+| Antes del commit | Una revisión independiente del cambio, en paralelo con el revisor. |
+| Búsquedas amplias | Revisar todo el juego buscando un tipo de error. |
+| Puntos con dos soluciones posibles | Una versión propia en un worktree aparte, para comparar con la de un programador. |
+
+Reglas:
+
+- No reemplaza al revisor (Opus): el último control antes del commit lo hace siempre Claude.
+- Nunca escribe en la carpeta principal del repositorio ni hace commits: solo en un worktree aparte.
+- En lo delicado (motor del partido, guardado de partidas, autoría) solo opina, no decide.
+- Lo que devuelve llega como «sin verificar»: el asistente principal comprueba en el código cada afirmación importante antes de usarla o de contársela al dueño.
+- Si contradice a un agente de Claude, se resuelve mirando el código, no eligiendo a ciegas.
+- El código que se le pasa sale a servidores de terceros: no se usa con información sensible.
+- En las sesiones en la nube hay que reinstalarlo cada vez (`npm i -g opencode-ai`); el agente lo hace solo.
+
 Reglas:
 
 - Los puntos que tocan el mismo archivo se hacen uno después del otro, no en paralelo.
