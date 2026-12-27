@@ -84,6 +84,14 @@ Reglas:
 | Skill `mapa-del-juego` | `.claude/skills/mapa-del-juego/` | Guía del código: trampas, modelo de datos, funciones clave, orden de carga y envoltorios. Claude la lee antes de programar. |
 | Skill `nueva-funcion` | `.claude/skills/nueva-funcion/` | Pasos para agregar algo al juego, con recetas para probar lo que tarda meses en aparecer. |
 | Skill `partidas-guardadas` | `.claude/skills/partidas-guardadas/` | Reglas para no romper las partidas de los jugadores. |
+| Skill `buscar-errores` | `.claude/skills/buscar-errores/` | Reproduce un error, busca la causa y propone el arreglo. |
+| Skill `comparar-juegos` | `.claude/skills/comparar-juegos/` | Compara con otros juegos y elige qué conviene adaptar. |
+| Skill `disenar-mejora` | `.claude/skills/disenar-mejora/` | Evalúa una idea y la deja escrita para programar. |
+| Skill `escribir-contenido` | `.claude/skills/escribir-contenido/` | Textos originales en el formato del juego. |
+| Skill `medir-balance` | `.claude/skills/medir-balance/` | Simula miles de partidos y busca tácticas tramposas o sin efecto. |
+| Skill `planificar-version` | `.claude/skills/planificar-version/` | Ordena los pendientes y escribe las novedades. |
+| Skill `revisar-juego` | `.claude/skills/revisar-juego/` | Compara la versión publicada con la última revisada. |
+| Skill `simular-temporada` | `.claude/skills/simular-temporada/` | Juega temporadas enteras: errores, mensajes y decisiones sin efecto. |
 | Agente `probador` | `.claude/agents/probador.md` | Corre las pruebas y devuelve solo resultados y errores. |
 | Agente `revisor` | `.claude/agents/revisor.md` | Revisa cada cambio antes del commit. |
 | Agente `opencode` | `.claude/agents/opencode.md` | Le pasa una tarea a OpenCode (modelos gratuitos) y devuelve su respuesta sin verificar. Para lecturas y segundas opiniones; código solo en un worktree aparte. El código que se le pasa va a los servidores de OpenCode. |
