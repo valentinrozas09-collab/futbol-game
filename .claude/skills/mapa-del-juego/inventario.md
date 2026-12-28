@@ -4,7 +4,7 @@ Números de línea de diciembre de 2026. Si no coinciden, buscar el nombre con g
 
 ## 1. Orden de carga (`<script src>` de index.html)
 
-Orden tal como aparece en index.html (líneas 47 a 106). Hay 60 `<script src>`, todos existen y todos los `js/*.js` están cargados. El bloque `<script>` inline de index.html empieza en la línea 107 (no registra hooks).
+Orden tal como aparece en index.html (líneas 47 a 107). Hay 61 `<script src>`, todos existen y todos los `js/*.js` están cargados. El bloque `<script>` inline de index.html empieza en la línea 108 (no registra hooks).
 
 | # | Archivo | Líneas (wc -l) | Descripción (cabecera del archivo) |
 |---|---|---|---|
@@ -65,9 +65,10 @@ Orden tal como aparece en index.html (líneas 47 a 106). Hay 60 `<script src>`, 
 | 55 | js/entrenador.js | 207 | Creador de entrenador (DT) al empezar una partida. |
 | 56 | js/carrerajug.js | 247 | Carrera de jugador en minutos (modo aparte). |
 | 57 | js/ambiente.js | 174 | Ambientación de partidos en vivo: hinchada sintetizada con Web Audio. |
-| 58 | js/pitch.js | 244 | Cancha animada del partido en vivo (canvas). |
-| 59 | js/movcol.js | 80 | Movimientos colectivos en la cancha animada. |
-| 60 | js/match_ui.js | 327 | Interfaz del día de partido: previa, charla, en vivo, entretiempo, final. |
+| 58 | js/tutorial.js | 215 | Tutorial «Tu primera semana» en Inicio: solo partidas nuevas (`S.tuto`). |
+| 59 | js/pitch.js | 244 | Cancha animada del partido en vivo (canvas). |
+| 60 | js/movcol.js | 80 | Movimientos colectivos en la cancha animada. |
+| 61 | js/match_ui.js | 327 | Interfaz del día de partido: previa, charla, en vivo, entretiempo, final. |
 
 Todos los archivos js tienen cabecera de comentario; no hay ninguno "sin cabecera".
 
@@ -94,6 +95,7 @@ Comando de búsqueda: `G.DAILY|G.WEEKLY|G.SEASON_END` con `.push`, `.unshift` o 
 | js/planificacion.js:108 | `G.planDaily` |
 | js/prestamos.js:93 | `G.loanMonthly` |
 | js/scouting.js:88 | `G.watchDaily` |
+| js/tutorial.js:60 | función anónima (`G.tutoSync`) |
 
 ### G.WEEKLY
 
@@ -187,15 +189,17 @@ Cadena en orden de carga. La primera fila es la definición original. Cada fila 
 | G.agendaUse | agenda.js:38 (orig) → especialidades.js:64 |
 | G.promoteYouth | cantera.js:109 (orig) → especialidades.js:65 |
 | G.pitchQ | ascensovida.js:20 (orig) → ascenso2.js:92-93 (guarda `G.pitchQBase = G.pitchQ` en ascenso2.js:92) |
-| U.vPlantel | ui.js:370 (orig) → minutos.js:85 → prestamos.js:107 |
-| U.vEntreno | ui2.js:90 (orig) → carga.js:95 → ejercicios.js:101 |
-| U.vTactica | ui2.js:20 (orig) → roles.js:98 |
-| U.vClub | ui2.js:401 (orig) → ascenso2.js:153 → pibe.js:140 → planificacion.js:125 → especialidades.js:112 → filosofia.js:105 → entrenador.js:187 |
+| U.vPlantel | ui.js:370 (orig) → minutos.js:85 → prestamos.js:107 → tutorial.js:174 |
+| U.vEntreno | ui2.js:90 (orig) → carga.js:95 → ejercicios.js:101 → tutorial.js:174 |
+| U.vTactica | ui2.js:20 (orig) → roles.js:98 → tutorial.js:174 |
+| U.vClub | ui2.js:401 (orig) → ascenso2.js:153 → pibe.js:140 → planificacion.js:125 → especialidades.js:112 → filosofia.js:105 → entrenador.js:187 → tutorial.js:196 |
 | U.vCantera | ui2.js:600 (orig) → juveniles.js:144 |
 | U.vFichajes | ui2.js:353 (orig) → scouting.js:102 |
 | U.dirBox | dirigentes.js:121 (orig) → directiva.js:145 |
 | U.clubView | ui.js:500 (orig) → direccion.js:98 |
-| U.startScreen | ui2.js:429 (orig) → entrenador.js:161 → carrerajug.js:240 |
+| U.vInicio | ui.js:280 (orig) → tutorial.js:109 |
+| U.player | ui.js:398 (orig) → tutorial.js:183 |
+| U.startScreen | ui2.js:429 (orig) → entrenador.js:161 → carrerajug.js:240 → tutorial.js:209 |
 | U.halfTime (*) | match_ui.js:259 (orig) → arbitraje.js:94 (dentro de `DOMContentLoaded`, arbitraje.js:92) |
 
 Casos especiales:
@@ -243,7 +247,7 @@ Total: 27 claves distintas, 28 asignaciones (`euro` aparece dos veces: la origin
 ## 5. Definición y recorrido de G.DAILY, G.WEEKLY, G.SEASON_END
 
 Definición (siempre perezosa, con `|| []`; no hay ninguna asignación directa `= []` que pise la lista):
-- G.DAILY: js/ascenso2.js:77, js/cuerpo.js:201, js/directiva.js:139, js/dirigentes2.js:60, js/imprevistos.js:158, js/jerarquia.js:127, js/juveniles.js:124, js/logistica.js:104, js/pibe.js:147, js/planificacion.js:107, js/prestamos.js:93, js/scouting.js:88.
+- G.DAILY: js/ascenso2.js:77, js/cuerpo.js:201, js/directiva.js:139, js/dirigentes2.js:60, js/imprevistos.js:158, js/jerarquia.js:127, js/juveniles.js:124, js/logistica.js:104, js/pibe.js:147, js/planificacion.js:107, js/prestamos.js:93, js/scouting.js:88, js/tutorial.js:60.
 - G.WEEKLY: js/ascenso2.js:116, js/capitan.js:109, js/carga.js:79, js/charla.js:157, js/cuerpo.js:201, js/direccion.js:57, js/dirigentes2.js:59, js/ejercicios.js:86, js/especialidades.js:91, js/filosofia.js:81, js/identidad.js:104, js/imprevistos.js:158, js/jerarquia.js:127, js/minutos.js:64.
 - G.SEASON_END: js/calificaciones.js:101, js/cuerpo.js:201, js/direccion.js:93, js/directiva.js:139, js/especialidades.js:98, js/filosofia.js:90, js/identidad.js:104, js/jerarquia.js:127, js/juveniles.js:124, js/logistica.js:120, js/pibe.js:148, js/planificacion.js:107.
 

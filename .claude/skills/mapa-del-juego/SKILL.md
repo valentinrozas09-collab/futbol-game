@@ -28,7 +28,7 @@ Leelas siempre, aunque no abras el resto.
 | Archivo | Qué tiene |
 |---|---|
 | [modelo.md](modelo.md) | Estado `G.S`, campos del jugador y del club, valoración y dinero, firmas de las funciones clave, mensajes con opciones, partidos, orden exacto de `G.endDay` y `G.endSeason`, cómo agregar cajas y clics a la interfaz. También los errores conocidos que siguen sin corregir. |
-| [inventario.md](inventario.md) | Los 60 archivos en orden de carga con su función; quién se registra en `G.DAILY`, `G.WEEKLY` y `G.SEASON_END`; todas las cadenas de funciones envueltas; todos los manejadores de `G.OPTH`. |
+| [inventario.md](inventario.md) | Los 61 archivos en orden de carga con su función; quién se registra en `G.DAILY`, `G.WEEKLY` y `G.SEASON_END`; todas las cadenas de funciones envueltas; todos los manejadores de `G.OPTH`. |
 
 ## Cómo usar esta guía
 
